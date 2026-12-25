@@ -25,8 +25,12 @@ type level struct {
 	ID   string   `json:"id"`
 	Rows []string `json:"rows"`
 	// Hive's: none for hexagons
-	Tiling string   `json:"tiling"`
+	Tiling string `json:"tiling"`
+	// Hive's (of the tiling "blocks") and Escape's
 	Blocks []string `json:"blocks"`
+	// Escape's
+	Kinds []string `json:"kinds"`
+	Exits []string `json:"exits"`
 }
 
 func readJSON(files fs.FS, name string, into any) error {
@@ -41,7 +45,7 @@ func readJSON(files fs.FS, name string, into any) error {
 }
 
 // LayoutHash identifies a layout, so a rating can tell which version of a level it was given for: its rows and, when
-// given, more parts of it (HiveHashParts); without them the hash of the rows alone, as always.
+// given, more parts of it (HiveHashParts, EscapeHashParts); without them the hash of the rows alone, as always.
 func LayoutHash(rows []string, more ...string) string {
 	s := strings.Join(rows, "\n")
 	for _, p := range more {
@@ -60,8 +64,14 @@ func HiveHashParts(tiling string, blocks []string) []string {
 	return append([]string{"tiling:" + tiling}, blocks...)
 }
 
+// EscapeHashParts is what an Escape level's layout has besides its rows: where the blocks stand, what they are, and what
+// its special exits do.
+func EscapeHashParts(blocks, kinds, exits []string) []string {
+	return []string{strings.Join(blocks, "\n"), strings.Join(kinds, " "), strings.Join(exits, " ")}
+}
+
 // Import replaces the campaign levels with those of the files, in one transaction: Crates' (levels.json) and
-// Bubbles', Hive's and Jewels' (bubbles.json, hive.json and jewels.json, which the app bundles; the server keeps them so progress and the
+// Bubbles', Hive's, Jewels' and Escape's (bubbles.json, hive.json, jewels.json and escape.json, which the app bundles; the server keeps them so progress and the
 // leaderboard know them). Levels of the former AI lab are campaign levels now (they kept their ids); what is left of
 // the lab is switched off.
 //
@@ -75,8 +85,8 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	if err := readJSON(files, "levels.json", &campaign); err != nil {
 		return err
 	}
-	var bubbles, hiveLegacy, hive, jewels []json.RawMessage
-	for name, into := range map[string]*[]json.RawMessage{"bubbles.json": &bubbles, "hive-legacy.json": &hiveLegacy, "hive.json": &hive, "jewels.json": &jewels} {
+	var bubbles, hiveLegacy, hive, jewels, escape []json.RawMessage
+	for name, into := range map[string]*[]json.RawMessage{"bubbles.json": &bubbles, "hive-legacy.json": &hiveLegacy, "hive.json": &hive, "jewels.json": &jewels, "escape.json": &escape} {
 		if err := readJSON(files, name, into); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
@@ -87,7 +97,7 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab', 'bubbles-campaign', 'hive-campaign', ?, ?)`, games.HiveLegacy.Campaign, games.Jewels.Campaign); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab', 'bubbles-campaign', 'hive-campaign', ?, ?, ?)`, games.HiveLegacy.Campaign, games.Jewels.Campaign, games.Escape.Campaign); err != nil {
 		return err
 	}
 	put := func(collection string, position int, raw json.RawMessage) error {
@@ -95,13 +105,17 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 		if err := json.Unmarshal(raw, &l); err != nil || l.ID == "" || len(l.Rows) == 0 {
 			return fmt.Errorf("%s level %d: needs an id and rows (%v)", collection, position+1, err)
 		}
+		more := HiveHashParts(l.Tiling, l.Blocks)
+		if collection == games.Escape.Campaign {
+			more = EscapeHashParts(l.Blocks, l.Kinds, l.Exits)
+		}
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
 			VALUES (?, ?, ?, ?, ?, ?, ?, 1)
 			ON CONFLICT (id) DO UPDATE SET collection = excluded.collection, set_key = excluded.set_key,
 				position = excluded.position, rows = excluded.rows, data = excluded.data,
 				layout_hash = excluded.layout_hash, active = 1`,
-			l.ID, collection, "", position, strings.Join(l.Rows, "\n"), string(raw), LayoutHash(l.Rows, HiveHashParts(l.Tiling, l.Blocks)...))
+			l.ID, collection, "", position, strings.Join(l.Rows, "\n"), string(raw), LayoutHash(l.Rows, more...))
 		return err
 	}
 	for i, raw := range campaign.Levels {
@@ -126,6 +140,11 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	}
 	for i, raw := range jewels {
 		if err := put(games.Jewels.Campaign, i, raw); err != nil {
+			return err
+		}
+	}
+	for i, raw := range escape {
+		if err := put(games.Escape.Campaign, i, raw); err != nil {
 			return err
 		}
 	}

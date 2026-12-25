@@ -9,9 +9,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.json vite.config.ts ./
 COPY web ./web
-# the Bubbles, Hive and Jewels campaigns are kept with the server's level files
+# the Bubbles, Hive, Jewels and Escape campaigns are kept with the server's level files
 COPY server/internal/catalog/data/bubbles.json ./server/internal/catalog/data/bubbles.json
 COPY server/internal/catalog/data/hive.json ./server/internal/catalog/data/hive.json
+COPY server/internal/catalog/data/escape.json ./server/internal/catalog/data/escape.json
 COPY server/internal/catalog/data/hive-legacy.json ./server/internal/catalog/data/hive-legacy.json
 COPY server/internal/catalog/data/jewels.json ./server/internal/catalog/data/jewels.json
 RUN pnpm build

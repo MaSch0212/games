@@ -86,10 +86,10 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 14 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
-		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "jewels" || boards[4].Mode != "" || boards[5].Game != "hive" || boards[5].Mode != "legacy" || boards[5].Unit != "" ||
-		boards[6].Game != "bubbles" || boards[6].Mode != "zen" || boards[6].Unit != "points" || boards[7].Mode != "rush" || boards[7].Unit != "ms" ||
-		boards[8].Game != "jewels" || boards[8].Mode != "classic" || boards[8].Unit != "points" || boards[11].Mode != "whirl" || boards[12].Mode != "lanterns" || boards[13].Mode != "dig" {
+	if len(boards) != 15 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "jewels" || boards[4].Mode != "" || boards[5].Game != "escape" || boards[5].Mode != "" || boards[6].Game != "hive" || boards[6].Mode != "legacy" || boards[6].Unit != "" ||
+		boards[7].Game != "bubbles" || boards[7].Mode != "zen" || boards[7].Unit != "points" || boards[8].Mode != "rush" || boards[8].Unit != "ms" ||
+		boards[9].Game != "jewels" || boards[9].Mode != "classic" || boards[9].Unit != "points" || boards[12].Mode != "whirl" || boards[13].Mode != "lanterns" || boards[14].Mode != "dig" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {

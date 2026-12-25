@@ -16,7 +16,7 @@ import (
 type DailyResult struct {
 	Rank     int    `json:"rank"`
 	Username string `json:"username"`
-	Moves    int    `json:"moves,omitempty"`    // Crates: the fewest moves without a tip, else with one
+	Moves    int    `json:"moves,omitempty"`    // Crates and Escape: the fewest moves without a tip, else with one
 	Points   int    `json:"points,omitempty"`   // a scored game (Bubbles, Jewels): the highest score
 	Mistakes *int   `json:"mistakes,omitempty"` // Hive: the fewest mistakes without a tip, else with one (0 is sent)
 	Seconds  int    `json:"seconds,omitempty"`  // Hive: the fastest win without a tip, when known
@@ -31,7 +31,7 @@ type DailyResult struct {
 
 // LevelResults of a level: who solved it and how.
 type LevelResults struct {
-	Par     int           `json:"par"`    // Crates: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds; Jewels: the moves for Optimal
+	Par     int           `json:"par"`    // Crates and Escape: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds; Jewels: the moves for Optimal
 	Solved  int           `json:"solved"` // players with a username who solved it
 	Entries []DailyResult `json:"entries"`
 	Me      *DailyResult  `json:"me"`

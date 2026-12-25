@@ -174,7 +174,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			COALESCE(json_extract(data, '$.stars[0]'), 0)
 		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday',
 			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday',
-			'jewels-campaign', 'jewels-daily', 'jewels-holiday')
+			'jewels-campaign', 'jewels-daily', 'jewels-holiday', 'escape-campaign', 'escape-daily', 'escape-holiday')
 		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
@@ -215,7 +215,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy", "jewels-campaign":
+			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy", "jewels-campaign", "escape-campaign":
 				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
@@ -266,7 +266,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			}
 			flawless := best != nil && extra <= max(1, l.par/5) && r.Float64() < 0.4+0.6*p.Skill
 			optimal := flawless && extra == 0
-			onTime := l.collection == "daily" && r.Float64() < 0.7
+			onTime := (l.collection == "daily" || l.collection == "escape-daily") && r.Float64() < 0.7
 			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, best, assisted, flawless, optimal, on_time, updated_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, best, assisted, flawless, optimal, onTime, stamp); err != nil {
 				return 0, err
@@ -333,7 +333,7 @@ func seedPlayTime(ctx context.Context, tx *sql.Tx, users []int64, now time.Time)
 		r := draw(fmt.Sprint(n), "anonymous device")
 		devices = append(devices, device{id: fmt.Sprintf("devseed-anon-%d", n), start: int(r.Float64() * span), keen: 0.15 + 0.6*r.Float64()*r.Float64(), fade: 0.02 + 0.1*r.Float64()})
 	}
-	gamesBy := []string{"crates", "bubbles", "hive", "jewels"}
+	gamesBy := []string{"crates", "bubbles", "hive", "jewels", "escape"}
 	for _, dv := range devices {
 		r := draw(dv.id, "play time")
 		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64(), r.Float64()} // Crates first

@@ -42,6 +42,9 @@ var hiveScript string
 //go:embed jewels.js
 var jewelsScript string
 
+//go:embed escape.js
+var escapeScript string
+
 // Collection is the levels table's collection of the daily challenges.
 const Collection = "daily"
 
@@ -118,7 +121,8 @@ func setup() (node string, files map[string]string, err error) {
 			return path
 		}
 		paths = map[string]string{"crates": write("games-daily", script), "bubbles": write("games-bubbles", bubblesScript),
-			"hive": write("games-hive", hiveScript), "jewels": write("games-jewels", jewelsScript)}
+			"hive": write("games-hive", hiveScript), "jewels": write("games-jewels", jewelsScript),
+			"escape": write("games-escape", escapeScript)}
 	})
 	return nodePath, paths, setupErr
 }
@@ -136,6 +140,11 @@ func callHive(ctx context.Context, out any, name string, args ...any) error {
 }
 
 // run is call for the generator of any game.
+// callEscape is call for Escape's generator (escape.js).
+func callEscape(ctx context.Context, out any, name string, args ...any) error {
+	return run(ctx, "escape", out, name, args...)
+}
+
 func run(ctx context.Context, game string, out any, name string, args ...any) error {
 	node, files, err := setup()
 	if err != nil {

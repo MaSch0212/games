@@ -5,7 +5,7 @@ import (
 	"io/fs"
 )
 
-// The level files: Crates' campaign written by tools/build-levels.mjs, and beside it Bubbles', Hive's and Jewels' campaigns
+// The level files: Crates' campaign written by tools/build-levels.mjs, and beside it Bubbles', Hive's, Jewels' and Escape's campaigns
 // and Hive's Legacy levels (hive-legacy.json).
 //
 //go:embed data/*.json

@@ -1,7 +1,7 @@
 // Package community stores the levels players build in the editor: their drafts, synced between their devices, and
 // the levels they published for everyone to play. A published level never changes again.
 //
-// Each game with an editor (Crates, Bubbles, Hive, Jewels) has its own levels in the same table: a kind tells them apart, and one
+// Each game with an editor (Crates, Bubbles, Hive, Jewels, Escape) has its own levels in the same table: a kind tells them apart, and one
 // game's sync or publish never sees, changes or reveals a level of another.
 package community
 
@@ -55,6 +55,7 @@ var (
 	bubbles = book[BubblesLevel, BubblesShared]{kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}, bubblesLevel, bubblesShared}
 	hive    = book[HiveLevel, HiveShared]{kind{game: "hive", collection: "hive-community", reusable: []string{"hive-community"}}, hiveLevel, hiveShared}
 	jewels  = book[JewelsLevel, JewelsShared]{kind{game: "jewels", collection: "jewels-community", reusable: []string{"jewels-community"}}, jewelsLevel, jewelsShared}
+	escape  = book[EscapeLevel, EscapeShared]{kind{game: "escape", collection: "escape-community", reusable: []string{"escape-community"}}, escapeLevel, escapeShared}
 )
 
 // ownLevel is a level of a game in the shape the app keeps it.
@@ -132,7 +133,7 @@ type record struct {
 	author    string
 	published string
 	copied    bool
-	// what the layout hash takes besides the rows (Hive's tiling, catalog.HiveHashParts)
+	// what the layout hash takes besides the rows (catalog.HiveHashParts, catalog.EscapeHashParts)
 	hashed []string
 }
 
