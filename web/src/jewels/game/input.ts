@@ -1,0 +1,96 @@
+// Playing with the mouse, a finger or the keyboard, in the levels and the modes alike.
+// Swapping: drag a jewel towards a neighbour, or tap it and then the neighbour. Turning: tap where four jewels meet; the
+// block under the pointer has a frame. Keys: the arrows move the frame; Space or Enter picks a jewel up, the next arrow
+// swaps it (or, when turning, turns the block).
+import type { Move } from '../levels';
+import type { createRenderer } from './renderer.js';
+
+export type InputHandlers = {
+  renderer: () => ReturnType<typeof createRenderer>;
+  /** No moves now (a dialog is open, the game is over). */
+  blocked: () => boolean;
+  size: { cols: number; rows: number; turn: boolean };
+  /** Whether a jewel can be picked up. */
+  movable: (i: number) => boolean;
+  move: (move: Move) => void;
+  /** Keys of the screen itself (undo, restart, tip); true when handled. Asked first. */
+  key?: (e: KeyboardEvent) => boolean;
+};
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+/** How far a finger goes before a press is a drag, in px. */
+const DRAG_PX = 14;
+
+function forElement(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  return !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable || ((e.key === ' ' || e.key === 'Enter') && ['BUTTON', 'A'].includes(el.tagName) && el.matches(':focus-visible')));
+}
+
+/** Listens on the canvas and the window; returns what stops listening. */
+export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => void {
+  const { cols, rows, turn } = h.size;
+  let picked = -1, cursor = -1, press: { i: number; x: number; y: number; was: boolean } | null = null;
+  const pick = (i: number) => { picked = i; h.renderer().select(i); };
+  const beside = (i: number, dx: number, dy: number) => { const x = (i % cols) + dx, y = Math.floor(i / cols) + dy; return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : y * cols + x; };
+  const near = (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => beside(a, x!, y!) === b);
+  const swap = (a: number, b: number) => { pick(-1); if (b >= 0) h.move({ kind: 'swap', a, b }); };
+
+  const onDown = (e: PointerEvent) => {
+    if (h.blocked() || e.button > 0) return;
+    h.renderer().setCursor(-1);
+    cursor = -1;
+    const i = h.renderer().cellAt(e.clientX, e.clientY, turn);
+    if (i < 0) { pick(-1); return; }
+    canvas.setPointerCapture?.(e.pointerId);
+    if (!turn && picked >= 0 && near(picked, i)) { swap(picked, i); return; }
+    press = { i, x: e.clientX, y: e.clientY, was: picked === i };
+    if (turn) h.renderer().setCursor(i); else pick(h.movable(i) ? i : -1);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (h.blocked()) return;
+    if (turn) { if (e.pointerType === 'mouse' || press) h.renderer().setCursor(h.renderer().cellAt(e.clientX, e.clientY, true)); return; }
+    if (!press || picked !== press.i) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_PX) return;
+    const from = press.i;
+    press = null;
+    swap(from, Math.abs(dx) > Math.abs(dy) ? beside(from, Math.sign(dx), 0) : beside(from, 0, Math.sign(dy)));
+  };
+  const onUp = (e: PointerEvent) => {
+    const was = press;
+    press = null;
+    if (!was || h.blocked()) return;
+    if (turn) {
+      const at = h.renderer().cellAt(e.clientX, e.clientY, true);
+      if (e.pointerType !== 'mouse') h.renderer().setCursor(-1);
+      if (at >= 0) h.move({ kind: 'turn', at });
+    } else if (was.was) pick(-1); // a second tap puts it down
+  };
+  const onCancel = () => { press = null; pick(-1); };
+  const onLeave = () => { if (turn && !press) h.renderer().setCursor(-1); };
+  const onKey = (e: KeyboardEvent) => {
+    if (forElement(e) || h.key?.(e) || e.ctrlKey || e.metaKey || e.altKey || h.blocked()) return;
+    const way = ARROWS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (way) {
+      e.preventDefault();
+      if (cursor < 0) cursor = Math.floor((rows - 1) / 2) * cols + Math.floor((cols - 1) / 2);
+      else {
+        const to = beside(cursor, ...way);
+        if (to < 0 || (turn && (to % cols === cols - 1 || to >= (rows - 1) * cols))) return;
+        if (picked === cursor) swap(cursor, to);
+        cursor = to;
+      }
+      h.renderer().setCursor(cursor);
+    } else if ((e.key === ' ' || e.key === 'Enter') && cursor >= 0) {
+      e.preventDefault();
+      if (turn) h.move({ kind: 'turn', at: cursor });
+      else pick(picked === cursor || !h.movable(cursor) ? -1 : cursor);
+    } else if (e.key === 'Escape' && picked >= 0) pick(-1);
+  };
+  const on: [string, (e: never) => void][] = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel], ['pointerleave', onLeave]];
+  for (const [name, f] of on) canvas.addEventListener(name, f as unknown as EventListener);
+  window.addEventListener('keydown', onKey);
+  return () => {
+    for (const [name, f] of on) canvas.removeEventListener(name, f as unknown as EventListener);
+    window.removeEventListener('keydown', onKey);
+  };
+}
