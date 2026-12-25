@@ -298,7 +298,8 @@ that still works without a connection.
 ### `Message`
 
 Something a page has to tell or to ask, as a card at its top: how signing in went, a new version (`shared/UpdateMessage.tsx`, on the home page and the games'
-overviews). One at a time, only what was there when the page opened, so nothing moves under a finger. `cross` says in words what closing it means; `status` is
+overviews). One at a time, only what was there when the page opened, so nothing moves under a finger (at the first
+start also what comes while the sound setup covers the page). `cross` says in words what closing it means; `status` is
 news, read out by itself; `look` colours it: `ok`, `bad`, `quiet`. What to do about it stands below, beside it where the card is wide enough.
 
 ### `Loading`

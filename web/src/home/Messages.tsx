@@ -1,7 +1,8 @@
 // What the home page has to tell, as cards between the title and today's challenges, one at a time, the most important
 // first: how signing in went, choose a username, sign in, a new version, install. What is there when the page opens is
 // shown; what comes later waits for the next visit, or until a card before it is closed, so nothing moves under a
-// finger. The questions are asked once: the cross is an answer too (shared/account.ts, shared/InstallHint.tsx keep it).
+// finger. Only at the first start it may still come while the sound setup covers the page: the server's answer that there
+// is a sign-in is always later than the page then. The questions are asked once: the cross is an answer too (shared/account.ts, shared/InstallHint.tsx keep it).
 import { useSearchParams } from '@solidjs/router';
 import { createEffect, createSignal, For, Match, Show, Switch, untrack } from 'solid-js';
 import {
@@ -13,6 +14,7 @@ import { dismissInstall, offerInstall } from '../shared/InstallHint';
 import { pendingUpdate } from '../shared/pwa';
 import { Button } from '../shared/ui/Button';
 import { Message } from '../shared/ui/Message';
+import { soundSetupOpen } from '../shared/SoundSetup';
 import { UpdateMessage } from '../shared/UpdateMessage';
 import { UsernameField } from '../shared/UsernameField';
 
@@ -60,8 +62,10 @@ export function Messages() {
     update: () => !!pendingUpdate(),
     install,
   };
-  const first = () => untrack(() => ORDER.find((k) => due[k]()) ?? null);
+  const next = () => ORDER.find((k) => due[k]()) ?? null;
+  const first = () => untrack(next);
   const [shown, setShown] = createSignal<Kind | null>(first());
+  createEffect(() => { if (soundSetupOpen()) setShown(next()); });
   createEffect(() => { const k = shown(); if (k && !due[k]()) setShown(first()); });
 
   const forget = () => setParams({ signin: undefined }, { replace: true, scroll: false });

@@ -318,7 +318,7 @@ a dialog that you have to answer before you can play.
 The cross means “play without signing in”. It is asked only once; Settings, Account has it at any time.
 
 The card is there when the page opens. If it comes later, it waits for the next visit, so nothing moves under your
-finger.
+finger. At the first start it may still come while the question about sound covers the page.
 
 ### Messages: a new version
 
