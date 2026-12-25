@@ -328,6 +328,12 @@ export function idle(level, r, features, maxStates) {
   });
 }
 
+/** The draft with one more extra on it, or null when it does not go there. `n`: how much of it (1 to 3). */
+export function withExtra(D0, feature, rng, n = 1) {
+  const D = clone(D0);
+  return PUT[feature](D, rng, n) ? D : null;
+}
+
 /** Whether every coloured block has a way out on the empty field (a quick no before the search). */
 export function hopeful(B) {
   const S = start(B), empty = new Uint8Array(B.n);

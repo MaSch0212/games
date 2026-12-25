@@ -16,12 +16,13 @@ import { generate, PLAN } from '../../web/src/escape/core/generator.js';
 import { levelId, shape } from '../../web/src/escape/core/level.js';
 import { BAND } from '../../web/src/escape/core/seeded.js';
 import { solve } from '../../web/src/escape/core/solver.js';
-import { grow } from './grow.mjs';
+import { SEEDS as BASES } from '../../web/src/escape/core/seeds.js';
+import { graft, grow } from './grow.mjs';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
 const SEEDS = 10;
 /** How often a Master is tried, and how hard (`tough`, classify.js knots) the first and the last of them are at least; every try asks a little less. */
-const GROWN = 80, TOUGH = [BAND.from, 43], AIMS = [20.2, 23.5];
+const GROWN = 60, TOUGH = [BAND.from, 43], AIMS = [20.2, 23.5];
 
 /** The level of a slot: the first seed that is of its tier with every extra at work, else the nearest. */
 function make(slot, index, avoid) {
@@ -29,7 +30,9 @@ function make(slot, index, avoid) {
   // a Master has several knots, as Endless' have
   const aim = TOUGH[0] + ((slot.aim - AIMS[0]) / (AIMS[1] - AIMS[0])) * (TOUGH[1] - TOUGH[0]);
   for (let k = 0; slot.tier === 5 && k < GROWN && !best; k++) {
-    const g = grow(slot.features, 7919 * (index + 1) + k * 104729, Math.max(BAND.from, aim - k));
+    // from nothing at first, then every other time from a board that has several knots already
+    const args = [slot.features, 7919 * (index + 1) + k * 104729, Math.max(BAND.from, aim - k)];
+    const g = k > 5 && k % 2 ? graft(BASES, ...args) : grow(...args);
     if (g && !avoid.includes(levelId(g.level))) best = { ...g, exact: true };
   }
   for (let k = 0; k < SEEDS && !best?.exact; k++) {

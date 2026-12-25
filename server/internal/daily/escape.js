@@ -335,7 +335,8 @@ var gen = (function(exports) {
 	*   W, H, floor (1: floor), mat, paint (colour per cell), exitAt (exit per cell, -1: none)
 	*   exits   [{ cells, color, other, shutter, count, ice, lock, across }] (across: the exit runs from left to right)
 	*   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, crate, axis, key, lock, at }]
-	*   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses)
+	*   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses);
+	*           ways: the same as one list, [{ p, lane }]; edges: its cells that enter new ones on a step by 1, -1, W, -W
 	* @param {import('./types').Layout} level
 	* @returns {import('./types').Board}
 	*/
@@ -428,7 +429,14 @@ var gen = (function(exports) {
 					cells: off,
 					w,
 					h,
-					lanes: []
+					lanes: [],
+					ways: [],
+					edges: [
+						1,
+						-1,
+						W,
+						-W
+					].map((d) => off.filter((c) => !off.includes(c + d)))
 				});
 			}
 			if (!k.color && (k.inner || k.key || k.fuse)) say("stoneSpecial");
@@ -454,6 +462,7 @@ var gen = (function(exports) {
 			n,
 			rows,
 			floor,
+			walls: Uint8Array.from(floor, (x) => x ? 0 : 1),
 			mat,
 			paint,
 			exitAt,
@@ -470,7 +479,14 @@ var gen = (function(exports) {
 			mats: mat.some(Boolean),
 			layers: blocks.some((b) => b.inner)
 		};
-		for (const s of shapes) for (let p = 0; p < n; p++) s.lanes.push(lanesFrom(B, s, p));
+		for (const s of shapes) for (let p = 0; p < n; p++) {
+			const lanes = lanesFrom(B, s, p);
+			s.lanes.push(lanes);
+			for (const lane of lanes ?? []) s.ways.push({
+				p,
+				lane
+			});
+		}
 		return B;
 	}
 	function connected(cells, W) {
@@ -567,8 +583,11 @@ var gen = (function(exports) {
 	}
 	/** The field with the blocks on it: 0 free, 1 wall, else the block's index + 2. */
 	function occupancy(B, S, into = new Uint8Array(B.n)) {
-		for (let c = 0; c < B.n; c++) into[c] = B.floor[c] ? 0 : 1;
-		for (let b = 0; b < S.pos.length; b++) if (S.pos[b] >= 0) for (const o of B.blocks[b].cells) into[S.pos[b] + o] = b + 2;
+		into.set(B.walls);
+		for (let b = 0; b < S.pos.length; b++) {
+			const p = S.pos[b], { cells } = B.blocks[b];
+			if (p >= 0) for (let i = 0; i < cells.length; i++) into[p + cells[i]] = b + 2;
+		}
 		return into;
 	}
 	var queue = /* @__PURE__ */ new Int16Array(256);
@@ -583,23 +602,19 @@ var gen = (function(exports) {
 	function reach(B, S, b, occ, from = null) {
 		const block = B.blocks[b], { cells } = block, { W, mat, mats } = B, me = b + 2, color = colorOf(S, b), out = [S.pos[b]];
 		stamp++;
-		const steps = block.axis === "h" ? [1, -1] : block.axis === "v" ? [W, -W] : [
-			1,
-			-1,
-			W,
-			-W
-		];
+		const { edges } = B.shapes[block.shape], first = block.axis === "v" ? 2 : 0, last = block.axis === "h" ? 2 : 4;
 		let head = 0, tail = 0;
 		queue[tail++] = S.pos[b];
 		seen[S.pos[b]] = stamp;
 		if (from) from[S.pos[b]] = -1;
 		while (head < tail) {
 			const p = queue[head++];
-			next: for (const d of steps) {
-				const q = p + d;
+			next: for (let s = first; s < last; s++) {
+				const q = p + (s === 0 ? 1 : s === 1 ? -1 : s === 2 ? W : -W);
 				if (q < 0 || seen[q] === stamp) continue;
-				for (let i = 0; i < cells.length; i++) {
-					const c = q + cells[i], o = occ[c];
+				const front = mats ? cells : edges[s];
+				for (let i = 0; i < front.length; i++) {
+					const c = q + front[i], o = occ[c];
 					if (o !== 0 && o !== me || mats && mat[c] && mat[c] !== color) continue next;
 				}
 				seen[q] = stamp;
@@ -622,6 +637,24 @@ var gen = (function(exports) {
 			if (exitColor(B, S, l.exit) !== color || !exitOpen(B, S, l.exit)) return false;
 			return l.cells.every((c) => (occ[c] === 0 || occ[c] === b + 2) && (!B.mat[c] || B.mat[c] === color));
 		});
+	}
+	/** Whether a way out is free for block b, wherever it is: false saves asking how far it can be dragged. */
+	function wayFree(B, S, b, occ) {
+		const block = B.blocks[b], { ways } = B.shapes[block.shape], { cells } = block, color = colorOf(S, b), me = b + 2;
+		next: for (let k = 0; k < ways.length; k++) {
+			const { p, lane } = ways[k], x = B.exits[lane.exit];
+			if (x.color !== color && x.other !== color || block.axis && block.axis === "h" !== (lane.dir % 2 === 1)) continue;
+			for (let i = 0; i < cells.length; i++) {
+				const o = occ[p + cells[i]];
+				if (o !== 0 && o !== me) continue next;
+			}
+			for (let i = 0; i < lane.cells.length; i++) {
+				const o = occ[lane.cells[i]];
+				if (o !== 0 && o !== me) continue next;
+			}
+			if (exitColor(B, S, lane.exit) === color && exitOpen(B, S, lane.exit)) return true;
+		}
+		return false;
 	}
 	/** The colour of the paint a block let go at p takes: that under most of its cells (0: none). Stones take none. */
 	function paintAt(B, b, p) {
@@ -840,7 +873,7 @@ var gen = (function(exports) {
 				occupancy(B, T, occ);
 				let gone = false;
 				for (let b = 0; b < n && !gone; b++) {
-					if (!(T.skin[b] >> 3) || !movable(B, T, b)) continue;
+					if (!(T.skin[b] >> 3) || !movable(B, T, b) || !wayFree(B, T, b, occ)) continue;
 					const lanes = B.shapes[B.blocks[b].shape].lanes;
 					for (const p of reach(B, T, b, occ)) {
 						if (!lanes[p]) continue;
@@ -927,13 +960,20 @@ var gen = (function(exports) {
 	function think(B, seed = 1, games = GAMES) {
 		const risky = canGoWrong(B);
 		const rng = makeRng(seed), occ = new Uint8Array(B.n), looked = [], fails = [];
-		const key = (S) => String.fromCharCode(...S.pos, ...S.skin, ...S.used, S.moves % 2);
+		const n = B.blocks.length, codes = new Uint16Array(2 * n + B.exits.length + 1);
+		const key = (S) => {
+			codes.set(S.pos);
+			codes.set(S.skin, n);
+			codes.set(S.used, 2 * n);
+			codes[codes.length - 1] = S.moves % 2;
+			return String.fromCharCode.apply(null, codes);
+		};
 		/** All moves of S: through exits, or else the others. */
 		const moves = (S, exits) => {
 			const out = [];
 			occupancy(B, S, occ);
 			for (let b = 0; b < B.blocks.length; b++) {
-				if (exits && !B.blocks[b].color || !movable(B, S, b)) continue;
+				if (exits && !B.blocks[b].color || !movable(B, S, b) || exits && !wayFree(B, S, b, occ)) continue;
 				const list = reach(B, S, b, occ);
 				if (exits) for (const p of list) for (const l of waysOut(B, S, b, p, occ)) out.push([
 					b,

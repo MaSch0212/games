@@ -10,13 +10,13 @@ import { drawFeatures, FEATURES } from '../../web/src/escape/core/features.js';
 import { layoutOf } from '../../web/src/escape/core/level.js';
 import { makeRng } from '../../web/src/escape/core/random.js';
 import { BAND } from '../../web/src/escape/core/seeded.js';
-import { grow } from './grow.mjs';
+import { graft, grow } from './grow.mjs';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
 /** How many seeds have no extra, one certain extra alone, and extras as drawn. */
 const PLAIN = 12, ALONE = 4, MIXED = 48;
 
-if (!isMainThread) parentPort.on('message', ({ features, seed }) => { const g = grow(features, seed, BAND.from + 1 + makeRng(seed)() * 9); parentPort.postMessage({ level: g && { ...g.level, par: g.par, features: g.rating.features } }); });
+if (!isMainThread) parentPort.on('message', ({ features, seed, bases }) => { const aim = BAND.from + 1 + makeRng(seed)() * 9, g = bases ? graft(bases, features, seed, aim) : grow(features, seed, aim); parentPort.postMessage({ level: g && { ...g.level, par: g.par, features: g.rating.features } }); });
 else {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : d; };
   const OUT = new URL('../../web/src/escape/core/seeds.js', import.meta.url);
@@ -31,10 +31,12 @@ else {
     if (!open.length || Date.now() > end) return null;
     const total = open.reduce((n, [k, w]) => n + w - (have.get(k) ?? 0), 0);
     let r = rng() * total;
-    const kind = open.find(([k, w]) => (r -= w - (have.get(k) ?? 0)) < 0)?.[0] ?? open[0][0];
+    // a kind there is nothing of yet comes first
+    const kind = (open.find(([k]) => !have.get(k)) ?? open.find(([k, w]) => (r -= w - (have.get(k) ?? 0)) < 0) ?? open[0])[0];
     let features = kind === 'plain' ? [] : [kind];
     if (kind === 'mixed') do features = drawFeatures(rng, 5); while (features.length < 2);
-    return { features, seed: Math.floor(rng() * 2 ** 31) };
+    // from nothing, or from a seed with less on it
+    return { features, seed: Math.floor(rng() * 2 ** 31), bases: features.length && rng() < 0.6 ? seeds : null };
   };
   const save = () => writeFileSync(fileURLToPath(OUT), `// Made by tools/escape/build-seeds.mjs: very hard boards that Endless makes its Masters from (seeded.js).\nexport const SEEDS = [\n${seeds.map((l) => JSON.stringify(l)).join(',\n')},\n];\n`);
   await Promise.all(Array.from({ length: Math.max(1, opt('--workers', 4)) }, () => new Promise((resolve) => {

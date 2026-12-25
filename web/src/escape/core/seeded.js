@@ -13,12 +13,17 @@ export const BAND = { from: 32, to: 48, knots: 2, extra: 7 };
 /** How large a search one look may take. */
 export const STATES = 30000;
 
-/** What a level is worth, or null when it cannot be cleared (or not within the search). @param {import('./types').Layout} level */
-export function weigh(level, maxStates = STATES) {
+/**
+ * What a level is worth, or null when it cannot be cleared (or not within the search). `strict`: null too when its solution alone
+ * shows that it is not in the band, which saves rating it.
+ * @param {import('./types').Layout} level
+ */
+export function weigh(level, maxStates = STATES, strict = false) {
   const B = compile(level);
   if (B.errors || !hopeful(B)) return null;
   const r = solve(B, undefined, { maxStates });
   if (r.status !== 'solved') return null;
+  if (strict && (r.extra < BAND.extra || knots(r.moves, 0).count < BAND.knots)) return null;
   const rating = rate(B, r);
   return { level, r, rating, ...knots(r.moves, rating.score) };
 }
@@ -66,7 +71,7 @@ export function fromSeed(seeds, { seed = 1, timeMs = 1500, changes = 60 }) {
   let D = another(from, rng);
   const first = { level: toLevel(D), rating: { tier: 5, features: from.features }, r: { par: from.par } }, kept = [];
   while (kept.length < changes && Date.now() - t0 < timeMs) {
-    const next = change(D, rng), x = next && weigh(toLevel(next));
+    const next = change(D, rng), x = next && weigh(toLevel(next), STATES, true);
     if (x && inBand(x) && from.features.every((f) => x.rating.features.includes(f))) { D = next; kept.push(x); }
   }
   // the last one whose extras all do something
