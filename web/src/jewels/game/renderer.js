@@ -3,12 +3,13 @@
 // move comes first.
 // Performance (as the other games' renderers, for a phone's battery): at most MAX_FPS while something moves, IDLE_FPS
 // otherwise, also while a tip stands (Pim breathes, the jewels stir); the tray is kept in a layer that is drawn anew only
-// when its frost, size or theme changes, every jewel is a picture, and the fire and lightning of a special one is drawn
+// when its frost, size, theme or holiday (festive.js) changes, every jewel is a picture, and the fire and lightning of a special one is drawn
 // CHARGE_FPS times a second; every frame tells shared/frames.js, so that the holiday background draws with it.
 // When what goes in a clearing is worked out in blasts.js; the light of it is drawn by blast-art.js.
 // Units: a cell is 1 wide; the canvas is TW × TH of them.
 import { sfx } from '../../shared/audio';
 import { boardFrame } from '../../shared/frames';
+import { drawFestive } from './festive.js';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
@@ -64,7 +65,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let layerOf = ''; // what the layer shows
   const colOf = (i) => i % L.cols, rowOf = (i) => Math.floor(i / L.cols);
   const mid = (i) => [EDGE + colOf(i) + 0.5, EDGE + rowOf(i) + 0.5];
-  const dress = () => { const h = holiday(); if (!opts.bare) setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(today())); };
+  let deco = null; // the holiday the board is dressed up for
+  const dress = () => { if (opts.bare) return; deco = holiday(); setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); };
   dress();
 
   function sprite(v) {
@@ -152,13 +154,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     jewel(v, x, y, size, alpha, o);
   }
 
-  /** The tray and the frost, from the layer. */
+  /** The tray, the frost and the ledge, from the layer. */
   function tray() {
-    const now = `${canvas.width}|${canvas.height}|${theme()}|${frost.join('')}`, g = layerOf === now ? null : layer.getContext('2d');
+    const now = `${canvas.width}|${canvas.height}|${theme()}|${deco}|${leftHanded()}|${frost.join('')}`, g = layerOf === now ? null : layer.getContext('2d');
     if (g) {
       const k = canvas.width / TW;
       layer.width = canvas.width; layer.height = canvas.height; layerOf = now;
-      g.setTransform(k, 0, 0, k, 0, 0); paintTray(g);
+      g.setTransform(k, 0, 0, k, 0, 0); paintTray(g); if (!opts.bare) paintLedge(g);
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (layer.width && layer.height) ctx.drawImage(layer, 0, 0); ctx.restore();
     // framed: the lanterns that leave with the next move
@@ -179,10 +181,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (frost[i]) paintIce(ctx, x, y, frost[i], ICE[theme()]);
     }
   }
-  function ledge(t) {
-    const top = L.rows + 2 * EDGE, y = top + LEDGE - 0.26;
+  function paintLedge(ctx) {
+    const tray = L.rows + 2 * EDGE, y = tray + LEDGE - 0.26;
     const g = ctx.createLinearGradient(0, y, 0, y + 0.26); g.addColorStop(0, C.ledge[0]); g.addColorStop(1, C.ledge[1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(0.1, y, TW - 0.2, 0.26, 0.12); ctx.fill();
+    drawFestive(ctx, deco, { w: TW, tray, ledge: y, left: leftHanded() });
+  }
+  function drawPim(t) {
+    const top = L.rows + 2 * EDGE, y = top + LEDGE - 0.26;
     const size = 1.75, r = size * 0.33, x = leftHanded() ? 0.95 : TW - 0.95, dpr = canvas.width / (TW * scale);
     const o = { sx: 1, sy: 1, lift: 0, lookX: 0, lookY: -0.45, happy: pim.mood === 'happy', shock: pim.mood === 'shock' ? 1 : 0 };
     if (pim.look != null) { const [lx, ly] = mid(pim.look); o.lookX = Math.max(-1, Math.min(1, (lx - x) / 3)); o.lookY = Math.max(-0.8, -Math.abs(top - ly) / 5); }
@@ -517,7 +523,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
     if (!playing) { shine(t); marks(t); }
-    if (!opts.bare) ledge(t);
+    if (!opts.bare) drawPim(t);
     extras(t);
   }
   const busy = (t) => !!playing || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);

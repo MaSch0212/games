@@ -36,7 +36,7 @@ function garland(c, deco, x0, w, y0, now) {
   }
 }
 
-function heart(c, x, y, s) {
+export function heart(c, x, y, s) {
   c.beginPath();
   c.moveTo(x, y + s * 0.35);
   c.bezierCurveTo(x - s * 1.1, y - s * 0.35, x - s * 0.45, y - s * 1.05, x, y - s * 0.45);
@@ -44,7 +44,7 @@ function heart(c, x, y, s) {
   c.closePath();
 }
 
-function cobweb(c, ox, oy, sx, sy, r) {
+export function cobweb(c, ox, oy, sx, sy, r) {
   c.strokeStyle = 'rgba(225, 230, 240, 0.4)'; c.lineWidth = 0.015;
   for (let i = 0; i <= 4; i++) { const a = (i / 4) * (Math.PI / 2); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + sx * Math.cos(a) * r, oy + sy * Math.sin(a) * r); c.stroke(); }
   for (const f of [0.35, 0.65, 0.95]) {
@@ -54,7 +54,7 @@ function cobweb(c, ox, oy, sx, sy, r) {
   }
 }
 
-function egg(c, x, y, w, h, col, band) {
+export function egg(c, x, y, w, h, col, band) {
   c.save();
   c.beginPath(); c.ellipse(x, y, w / 2, h / 2, 0, 0, TAU); c.fillStyle = col; c.fill();
   c.clip();
@@ -63,7 +63,7 @@ function egg(c, x, y, w, h, col, band) {
   c.restore();
 }
 
-function pumpkin(c, x, y, s) {
+export function pumpkin(c, x, y, s) {
   c.fillStyle = '#e8741a';
   for (const o of [-0.45, 0.45, 0]) { c.beginPath(); c.ellipse(x + o * s, y, s * 0.55, s * 0.62, 0, 0, TAU); c.fill(); }
   c.strokeStyle = 'rgba(120, 50, 0, 0.5)'; c.lineWidth = 0.02;
@@ -77,7 +77,7 @@ function pumpkin(c, x, y, s) {
   c.lineTo(x + s * 0.4, y + s * 0.12); c.quadraticCurveTo(x, y + s * 0.2, x - s * 0.4, y + s * 0.12); c.fill();
 }
 
-function googly(c, x, y, r) {
+export function googly(c, x, y, r) {
   for (const s of [-1, 1]) {
     c.fillStyle = '#ffffff'; c.strokeStyle = '#111111'; c.lineWidth = 0.02;
     c.beginPath(); c.arc(x + s * r * 1.1, y, r, 0, TAU); c.fill(); c.stroke();
