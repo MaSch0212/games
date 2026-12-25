@@ -4,7 +4,7 @@
 // board idles, and pauses while the page is hidden; with reduced motion it draws one still picture (no fireworks, no
 // bunny, no bats). Behind a board it draws in the board's own frames (shared/frames.ts), so that the screen is not
 // updated more often than the board updates it anyway.
-// Also the words of the greeting on the home page (home/TodayStrip.tsx), with the countdown to midnight on New Year's Eve.
+// Also the words of the greeting on the home page (home/Today.tsx), with the countdown to midnight on New Year's Eve.
 import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { drawBurstPiece } from '../crates/game/holiday-paint.js';
 import { boardDrawing, onBoardFrame } from './frames';
