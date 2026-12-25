@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { watchLayout } from '../layout';
 import { myGames } from '../my-games';
 import { GamePicker, type PickGame } from './GamePicker';
@@ -156,4 +156,111 @@ test('something else can open it too', () => {
   expect(on()).toBe(false);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole('button'));
+});
+
+describe('while it is open', () => {
+  /** A page that hands over new objects each time, as the leaderboard does. */
+  function changing(first: number, value = 'overall') {
+    const [n, setN] = createSignal(first), [values, setValues] = createSignal(false);
+    const list = () => games(n()).map((g) => ({ ...g, value: values() ? '#4' : undefined }));
+    render(() => <GamePicker label="Choose a game" all={{ ...ALL, value: values() ? '#1' : undefined }} games={list()} value={value} onChange={change} />);
+    fireEvent.click(screen.getByRole('button'));
+    return { setN, setValues };
+  }
+  const named = (name: string) => [...screen.getByRole('dialog').querySelectorAll<HTMLElement>('.ui-pick')].find((e) => e.querySelector('.ui-fit')!.textContent === name)!;
+
+  test('the open game far down in the list is in sight from the start', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('.ui-pick[aria-current]') ? 700 : 0; });
+    open(24, 'game-20');
+    await vi.waitFor(() => expect(document.querySelector('.ui-picker-list')!.scrollTop).toBe(700));
+  });
+
+  test('new values change the entries in place: the one with the focus keeps it', () => {
+    const { setValues } = changing(24, 'hive');
+    const hive = named('Hive');
+    hive.focus();
+    setValues(true);
+    expect(hive.textContent).toBe('Hive#4');
+    expect(named('Hive')).toBe(hive);
+    expect(document.activeElement).toBe(hive);
+  });
+
+  test.each([['a panel', 1440, 900], ['a drawer', 390, 844]])('games that come late: %s gets its search and its size, the focus stays', (_, width, height) => {
+    show(width, height);
+    const { setN } = changing(0);
+    const all = named('Overall'), dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(all);
+    setN(24);
+    expect(entries()).toHaveLength(25);
+    expect(search()).toBeTruthy();
+    expect(document.activeElement).toBe(all);
+    if (width === 1440) expect(dialog.style.width).toBe('720px');
+  });
+
+  test('turned to its side, an upright tablet gets a panel as high as the room below the button’s new place, with what was typed', async () => {
+    show(820, 1180);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = !this.matches('.ui-picker-button') ? 0 : document.documentElement.dataset.layout === 'tablet' ? 1100 : 22; // at the foot, then in the bar
+      return new DOMRect(400, top, 130, 48);
+    });
+    open(24);
+    fireEvent.input(search()!, { target: { value: 'hi' } });
+    show(1180, 820);
+    expect(screen.getByRole('dialog').matches('.ui-menu')).toBe(true);
+    await vi.waitFor(() => expect(document.querySelector<HTMLElement>('.ui-picker-room')!.style.maxHeight).toBe('694px'));
+    expect((search() as HTMLInputElement).value).toBe('hi');
+    expect(entries()).toEqual(['Overall', 'Hive']);
+  });
+
+  test('opened again, the search is empty', () => {
+    const { button } = open(9);
+    fireEvent.input(search()!, { target: { value: 'hi' } });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect((search() as HTMLInputElement).value).toBe('');
+  });
+
+  test('the list keeps its height while it is searched, until the window changes', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
+    show(390, 844);
+    open(9);
+    const list = document.querySelector<HTMLElement>('.ui-picker-list')!;
+    fireEvent.input(search()!, { target: { value: 'hi' } });
+    expect(list.style.height).toBe('500px');
+    show(390, 700);
+    expect(list.style.height).toBe('');
+  });
+
+  test('the place that says nothing was found is there before, empty', () => {
+    open(9);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
+    fireEvent.input(search()!, { target: { value: 'zz' } });
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status.textContent).toBe('No game with this name');
+  });
+});
+
+test('with touch the wide panel does not go into the search either, and has no cross', () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', addEventListener: () => {}, removeEventListener: () => {} }));
+  open(9);
+  expect(search()).toBeTruthy();
+  expect(document.activeElement?.getAttribute('aria-current')).toBe('true');
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+test('the wide panel begins where its button does, over a level as far left as the dialog needs; the small one ends where it does', async () => {
+  const at = (n: number, frame?: DOMRect) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return parseFloat(this.style.width) || 0; });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return frame && this.matches('.ui-page-over') ? frame : new DOMRect(600, 22, 130, 48); });
+    const { unmount } = render(() => <div class={frame ? 'ui-page-over' : ''}><GamePicker label="Choose a game" all={ALL} games={games(n)} value="overall" onChange={change} /></div>);
+    fireEvent.click(screen.getByRole('button'));
+    const { left, width } = screen.getByRole('dialog').style;
+    unmount();
+    return [left, width];
+  };
+  expect(at(9)).toEqual(['600px', '720px']);
+  expect(at(8)).toEqual(['350px', '380px']);
+  expect(at(9, new DOMRect(270, 100, 900, 700))).toEqual(['438px', '720px']);
 });

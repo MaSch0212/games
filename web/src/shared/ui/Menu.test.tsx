@@ -22,6 +22,13 @@ test('without room below and above it goes beside its button, never over it', ()
   expect(placeMenu(new DOMRect(766, 12, 66, 58), menu, win).side).toBe('below');
 });
 
+test('a wide one can begin where its button does, moved left only as far as the window needs', () => {
+  const win = { width: 1440, height: 900 }, menu = { width: 720, height: 500 };
+  expect(placeMenu(new DOMRect(600, 20, 130, 48), menu, win, 600).left).toBe(600);
+  expect(placeMenu(new DOMRect(900, 20, 130, 48), menu, win, 900).left).toBe(708);
+  expect(placeMenu(new DOMRect(900, 20, 130, 48), menu, win).left).toBe(310);
+});
+
 test('the veil leaves the button out, with its corners and the edge below it', () => {
   const win = { width: 390, height: 844 };
   expect(veilAround(new DOMRect(332, 10, 46, 46), 46, win)).toBe('path(evenodd, "M0 0H390V844H0Z M355 10h0a23 23 0 0 1 23 23v4a23 23 0 0 1 -23 23h0a23 23 0 0 1 -23 -23v-4a23 23 0 0 1 23 -23Z")');

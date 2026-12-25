@@ -12,18 +12,18 @@ type Size = { width: number; height: number };
 const GAP = 12; // px: to its button and to the window's edge
 
 type Side = 'below' | 'above' | 'left' | 'right';
-/** Where a menu goes: its right edge at the button's, below or else above it, or beside it (a phone on its side); always inside the window. Where it fits nowhere, on the side with more room and no higher than that (`height`). */
-export function placeMenu(anchor: DOMRect, menu: Size, win: Size): { left: number; top: number; side: Side; height?: number } {
+/** Where a menu goes: its right edge at the button's (or its left one at `start`), below or else above it, or beside it (a phone on its side); always inside the window. Where it fits nowhere, on the side with more room and no higher than that (`height`). */
+export function placeMenu(anchor: DOMRect, menu: Size, win: Size, start = anchor.right - menu.width): { left: number; top: number; side: Side; height?: number } {
   const inside = (v: number, size: number, room: number) => Math.max(GAP, Math.min(v, room - size - GAP));
   const below = anchor.bottom + GAP, over = anchor.top - GAP - menu.height, fits = below + menu.height + GAP <= win.height;
   const side: Side = fits ? 'below' : over >= GAP ? 'above' : anchor.left + anchor.width / 2 > win.width / 2 ? 'left' : 'right';
   if (side === 'left' || side === 'right') {
     const left = side === 'left' ? anchor.left - GAP - menu.width : anchor.right + GAP;
     if (left === inside(left, menu.width, win.width)) return { left, top: inside(anchor.top + anchor.height / 2 - menu.height / 2, menu.height, win.height), side };
-    const at = inside(anchor.right - menu.width, menu.width, win.width), under = win.height - GAP - below, above = anchor.top - 2 * GAP;
+    const at = inside(start, menu.width, win.width), under = win.height - GAP - below, above = anchor.top - 2 * GAP;
     return under >= above ? { left: at, top: below, side: 'below', height: under } : { left: at, top: GAP, side: 'above', height: above };
   }
-  return { left: inside(anchor.right - menu.width, menu.width, win.width), top: side === 'below' ? below : over, side };
+  return { left: inside(start, menu.width, win.width), top: side === 'below' ? below : over, side };
 }
 
 /** The veil's shape: the whole window but the menu's button (and the edge below it), which stays as bright as it is. */
@@ -36,6 +36,8 @@ const Close = createContext<() => void>(() => {});
 
 type MenuProps = {
   anchor: HTMLElement; label: string; class?: string; role?: 'menu' | 'dialog'; width?: number;
+  /** where its left edge goes, for a wide one; without it the right edges line up */
+  start?: (button: DOMRect, width: number) => number;
   /** false: nothing is darkened (over a board); a tap beside it closes it all the same */
   veil?: boolean; onClose: () => void; children: JSX.Element;
 };
@@ -47,7 +49,7 @@ function Body(props: MenuProps) {
   const place = () => {
     const button = props.anchor.getBoundingClientRect(), win = { width: innerWidth, height: innerHeight };
     el.style.maxHeight = ''; // as high as it is by itself
-    setAt(placeMenu(button, { width: el.offsetWidth, height: el.offsetHeight }, win));
+    setAt(placeMenu(button, { width: el.offsetWidth, height: el.offsetHeight }, win, props.start?.(button, el.offsetWidth)));
     el.style.maxHeight = at()?.height ? `${at()!.height}px` : '';
     const corner = getComputedStyle(props.anchor).borderTopLeftRadius;
     setHole(props.veil === false ? undefined : veilAround(button, corner.endsWith('%') ? button.width : parseFloat(corner) || 0, win));

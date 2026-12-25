@@ -26,6 +26,7 @@
 /* the fade follows the finger and moves nothing: it stays, only its steps go */
 @media (prefers-reduced-motion: reduce) { .ui-picker-list { animation-timing-function: step-end; } }
 .ui-picker-none { margin: 0; padding: var(--ui-s4) var(--ui-s2); color: var(--ui-text-2); text-align: center; }
+.ui-picker-none:empty { padding: 0; } /* something is found */
 
 .ui-pick-group { display: grid; gap: 6px; margin-top: var(--ui-s2); padding-top: var(--ui-s2); border-top: 1px solid var(--ui-line); }
 .ui-pick-group h2 { margin: 0; padding-left: 6px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.3; }

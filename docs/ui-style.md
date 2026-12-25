@@ -209,7 +209,7 @@ icon. One stop alone is a range too. The ring of the keyboard lies round the han
 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
-up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. Where it fits on neither side of its button, it takes the side with more room and its list scrolls; it never covers the button. It opens below its button, else above, else beside it, and goes along when the device is turned.
+up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. Where it fits on neither side of its button, it takes the side with more room and its list scrolls; it never covers the button. It opens below its button, else above, else beside it, and goes along when the device is turned. Its right edge is its button's; a wide one may say where its left edge goes (`start`).
 Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
 ### `GamePicker`
@@ -217,7 +217,7 @@ Over a board it takes `veil={false}`: the board stays as bright as it is, and a 
 Choosing a game, wherever a page shows one at a time (Leaderboard, Achievements, Statistics): a button with the open game, and all of them in a panel
 below it, in a `Drawer` on phones and upright tablets. The page hands over the entry for everything (`all`), the games with a short `value` each (its
 words for screen readers in `says`) and what is chosen; a `value` that is no game shows `all`. The picker does the rest: favorites first, hidden games
-last, a search from nine games on (then the panel is 720 px wide with three columns, narrower with two where a dialog has less room; else 380 px),
+last, a search from nine games on (then the panel is 720 px wide with three columns and begins where its button does, if there is room; else 380 px),
 the page back at its top after a choice. All four arrow keys go along the list, whatever the columns, and from its end to its start. `open` and `onOpen` only where something else opens it too.
 Tabs are for at most four fixed things; games grow in number, so they are never tabs. A second button beside it (a game's boards) is a `Button` with
 the class `ui-picker-button`, its name in a `FitLine` with `cut` and the icon `chevron-down` with `ui-i ui-picker-more`.
