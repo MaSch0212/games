@@ -36,7 +36,7 @@ new file; a new file follows `docs/audio.md`.
 
 ## Every game with levels
 
-Crates, Bubbles, Hive and Jewels share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+Crates, Bubbles, Hive, Jewels and Escape share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
 progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
 others' too.**
@@ -87,6 +87,14 @@ jewel set, look or words, in text, code or data. After changing `core/`, run `pn
 (it replays every level's solution), `node tools/jewels/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
 `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/jewels.js` is current). After changing the
 generator or the solver, also run `node tools/jewels/measure.mjs`; what it should show is in the design's Levels part.
+
+## Escape (`web/src/escape/`)
+
+Escape is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/escape/*.mjs` imports it).
+How it fits together: the Escape section of `README.md`; the rules and the ideas left out:
+`docs/superpowers/specs/2026-12-25-escape-design.md`. After changing `core/`, run `pnpm exec vitest run web/src/escape`,
+`node tools/escape/build-levels.mjs` when levels are missing (`--rerate` after a change to `classify.js`; never `--fresh`
+unasked) and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/escape.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
 
