@@ -73,13 +73,26 @@ test('a position that cannot be won is said to be stuck', () => {
 });
 
 test('a level without one of its extras is still a level', () => {
-  for (const f of ['stone', 'arrow', 'ice', 'fuse', 'lock', 'shutter', 'count', 'mat']) {
+  for (const f of ['stone', 'arrow', 'ice', 'fuse', 'lock', 'shutter', 'count', 'mat', 'crate', 'frost', 'latch']) {
     const g = generate({ tier: 2, features: [f], seed: 3, timeMs: 1500 })!;
     const B = compile(without(g.level, f)!);
     expect([f, B.errors]).toEqual([f, undefined]);
     expect(rate(B, solve(B)).features).toEqual([]);
   }
 }, 30000);
+
+test('taking the locks off the blocks leaves the keys a locked exit needs, and the other way round', () => {
+  const l = { rows: ['######', '1....A', '1....#', '######'], blocks: ['......', '.C..D.', '.E....', '......'], kinds: ['C1k', 'D2', 'E1l'], exits: ['A2l'] };
+  expect(without(l, 'lock')).toMatchObject({ kinds: ['C1k', 'D2', 'E1'], exits: ['A2l'] });
+  expect(without(l, 'latch')).toMatchObject({ kinds: l.kinds, exits: [], rows: ['######', '1....2', '1....#', '######'] });
+  expect(without({ ...l, kinds: ['C1k', 'D2', 'E1'] }, 'latch')!.kinds).toEqual(['C1', 'D2', 'E1']);
+});
+
+test('stones and crates are taken away each by themselves, whatever their letters', () => {
+  const l = { rows: ['#######', '1.....#', '#######'], blocks: ['.......', '.a.c.k.', '.......'], kinds: ['a1', 'c0', 'k0c1'], exits: [] };
+  expect(without(l, 'stone')!.kinds).toEqual(['a1', 'k0c1']);
+  expect(without(l, 'crate')!.kinds).toEqual(['a1', 'c0']);
+});
 
 test('a stone and a block of its shape are not taken for each other where paint lies', () => {
   const of = (rows: string[], blocks: string[], kinds: string[]) => { const B = compile({ rows, blocks, kinds, exits: [] }), r = solve(B); return [r.status, r.par, plainSearch(B)]; };

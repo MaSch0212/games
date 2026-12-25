@@ -3,9 +3,9 @@
 /** A level's layout (board.js has the format). */
 export type Layout = { rows: string[]; blocks: string[]; kinds: string[]; exits: string[] };
 
-export type Kind = { letter: string; color: number; inner: number; ice: number; fuse: number; axis: '' | 'h' | 'v'; key: boolean; lock: boolean };
+export type Kind = { letter: string; color: number; inner: number; ice: number; fuse: number; crate: number; axis: '' | 'h' | 'v'; key: boolean; lock: boolean };
 export type Block = Kind & { cells: number[]; w: number; h: number; shape: number; at: number };
-export type Exit = { letter: string; color: number; other: number; shutter: '' | 'o' | 'c'; count: number; cells: number[]; across: boolean };
+export type Exit = { letter: string; color: number; other: number; shutter: '' | 'o' | 'c'; count: number; ice: number; lock: boolean; cells: number[]; across: boolean };
 export type Lane = { dir: number; exit: number; cells: number[] };
 
 export type Board = {

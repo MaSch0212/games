@@ -21,19 +21,21 @@ export const isWon = (B, S) => S.out === B.need;
 /** A block whose moves have run out while it is still there: the level is lost. -1: none. */
 export const burnt = (B, S) => (B.fuses ? B.blocks.findIndex((b, i) => b.fuse && S.pos[i] >= 0 && S.moves >= b.fuse) : -1);
 
-const keysLeft = (B, S) => { let n = 0; for (let i = 0; i < B.blocks.length; i++) if (B.blocks[i].key && S.pos[i] >= 0) n++; return n; };
+/** How many keys are still on the field. */
+export const keysLeft = (B, S) => { let n = 0; for (let i = 0; i < B.blocks.length; i++) if (B.blocks[i].key && S.pos[i] >= 0) n++; return n; };
 /** How many more blocks have to leave before the block thaws. */
 export const iceLeft = (B, S, b) => Math.max(0, B.blocks[b].ice - S.out);
 export const lockedNow = (B, S, b) => B.blocks[b].lock && keysLeft(B, S) > 0;
-/** Whether the block can be moved at all: it is there, not frozen, not locked. */
-export const movable = (B, S, b) => S.pos[b] >= 0 && iceLeft(B, S, b) === 0 && !lockedNow(B, S, b);
+/** Whether the block can be moved at all: it is there, no crate, not frozen, not locked. */
+export const movable = (B, S, b) => S.pos[b] >= 0 && !B.blocks[b].crate && iceLeft(B, S, b) === 0 && !lockedNow(B, S, b);
 
 export const exitColor = (B, S, e) => (B.exits[e].other && S.out % 2 ? B.exits[e].other : B.exits[e].color);
-/** Whether an exit lets blocks through now (a shutter that is up, a counted one that still takes some). */
+/** Whether an exit lets blocks through now (a shutter that is up, a counted one that still takes some, a frozen one that has thawed, a locked one without a key left). */
 export function exitOpen(B, S, e) {
   const x = B.exits[e];
   if (x.shutter) return (x.shutter === 'o') === (S.moves % 2 === 0);
-  return !x.count || S.used[e] < x.count;
+  if (x.lock) return keysLeft(B, S) === 0;
+  return S.out >= x.ice && (!x.count || S.used[e] < x.count);
 }
 
 /** The field with the blocks on it: 0 free, 1 wall, else the block's index + 2. */
@@ -118,7 +120,12 @@ export function apply(B, S, [b, p, dir], ev = null) {
   const lane = B.shapes[B.blocks[b].shape].lanes[p].find((l) => l.dir === dir);
   if (B.exits[lane.exit].count) T.used[lane.exit]++;
   if (ev) ev.exit = lane.exit;
-  if (S.skin[b] & 7) { T.skin[b] = (S.skin[b] & 7) * 8; if (ev) ev.peeled = true; } else { T.pos[b] = -1; T.out++; if (ev) ev.left = true; }
+  if (S.skin[b] & 7) { T.skin[b] = (S.skin[b] & 7) * 8; if (ev) ev.peeled = true; } else {
+    T.pos[b] = -1;
+    T.out++;
+    if (ev) ev.left = true;
+    for (let i = 0; i < B.blocks.length; i++) if (B.blocks[i].crate && T.out >= B.blocks[i].crate) T.pos[i] = -1;
+  }
   return T;
 }
 

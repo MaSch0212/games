@@ -31,6 +31,9 @@ func TestEscapeFields(t *testing.T) {
 	if !validEscape([]string{"###", "#.#", "###"}, []string{"...", "...", "..."}, nil, nil) {
 		t.Fatal("refused a draft without blocks and exits")
 	}
+	if !validEscape([]string{"#####", "A...B", "#####"}, []string{".....", ".CDE.", "....."}, []string{"C1k", "D0c1", "E2"}, []string{"A1i1", "B2l"}) {
+		t.Fatal("refused a crate, a frozen and a locked exit")
+	}
 	with := func(change func(l *EscapeLevel)) EscapeLevel {
 		l := escapeDraft(levelA)
 		l.Rows, l.Blocks = slices.Clone(l.Rows), slices.Clone(l.Blocks)

@@ -27,4 +27,10 @@ describe('escape sounds', () => {
     expect(heard({ rows, blocks: [none, '.A.B.', none], kinds: ['A1k', 'B2l'], exits: [] }, [[0, at(1, 1), 3]])).toEqual([['shoot', 'target', 'click']]);
     expect(heard({ rows: ['#####', 'A...2', '#####'], blocks: [none, '.A.B.', none], kinds: ['A1', 'B2'], exits: ['A1o'] }, [[0, at(2, 1)]])).toEqual([['push', 'click']]);
   });
+  it('a crate falls apart, a frozen and a locked exit open', () => {
+    const wide = ['#####', 'A...2', '#####'], play = (kinds: string[], exit: string) => heard({ rows: wide, blocks: [none, '.ACB.', none], kinds, exits: [exit] }, [[1, at(3, 1), 1]]);
+    expect(heard({ rows, blocks: [none, '.ACB.', none], kinds: ['A1', 'B2', 'C0c1'], exits: [] }, [[1, at(3, 1), 1]])).toEqual([['shoot', 'target', 'land']]);
+    expect(play(['A1', 'B2', 'C0'], 'A1i1')).toEqual([['shoot', 'target', 'swap']]);
+    expect(play(['A1', 'B2k', 'C0'], 'A1l')).toEqual([['shoot', 'target', 'click']]);
+  });
 });

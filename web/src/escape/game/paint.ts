@@ -3,8 +3,8 @@
 //
 // Each colour has a sign of its own, on its blocks, gates, mats and paint, so nothing depends on seeing colours alone.
 import { theme } from '../../shared/theme';
-import { DX, DY, isFloor, readExit, readKind } from '../core/board.js';
-import { burnt, colorOf, exitColor, exitOpen, iceLeft, lockedNow } from '../core/play.js';
+import { DX, DY, isFloor, PLAIN_EXIT, readExit, readKind } from '../core/board.js';
+import { burnt, colorOf, exitColor, exitOpen, iceLeft, keysLeft, lockedNow } from '../core/play.js';
 import type { Board, Layout, State } from '../core/types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -15,28 +15,34 @@ export const TONES: [string, string, string, string][] = [
   ['#8be6ac', '#3fbd72', '#28995a', '#17663a'], ['#cda6ff', '#9d63f0', '#7d43cf', '#522890'], ['#ffba85', '#f97f33', '#d9611a', '#96400c'],
   ['#8cecec', '#25b8c0', '#12949c', '#08626a'],
 ];
-const INK = '#1b2130';
+/** The same of a crate's wood. */
+export const WOOD = ['#dcae70', '#bd8a50', '#976536', '#55361a'] as const;
+const INK = '#1b2130', ICE_INK = '#1c5f94';
+const sheet = () => (theme() === 'dark' ? 'rgba(190,228,255,.62)' : 'rgba(214,240,255,.74)');
 const LOOK = {
   dark: { wall: '#3b4562', wallTop: '#4d5980', wallEdge: '#141823', floor: '#1d2232', floor2: '#232940', line: 'rgba(255,255,255,.035)', shadow: 'rgba(0,0,0,.42)', shut: '#262c3e' },
   light: { wall: '#a9b5cd', wallTop: '#c3cde0', wallEdge: '#7886a3', floor: '#e9edf6', floor2: '#dfe5f1', line: 'rgba(27,33,48,.05)', shadow: 'rgba(40,52,84,.28)', shut: '#8a96b0' },
 };
 export const look = () => LOOK[theme()];
 
-export type ViewBlock = { cells: number[]; color: number; inner: number; ice: number; fuse: number; axis: string; key: boolean; lock: boolean; hot?: boolean };
-export type ViewExit = { cells: number[]; color: number; other: number; shutter: boolean; open: boolean; count: number; dir: number };
+export type ViewBlock = { cells: number[]; color: number; inner: number; ice: number; fuse: number; crate: number; axis: string; key: boolean; lock: boolean; hot?: boolean };
+/** `seal`: what keeps it shut until `left` more blocks (keys, for a lock) have left. */
+export type ViewExit = { cells: number[]; color: number; other: number; shutter: boolean; open: boolean; count: number; seal: '' | 'ice' | 'lock'; left: number; dir: number };
 /** What is drawn. */
 export type View = { W: number; H: number; floor: ArrayLike<number>; mat: ArrayLike<number>; paint: ArrayLike<number>; exits: ViewExit[]; blocks: (ViewBlock | null)[] };
 
 /** Which way an exit leads. In a corner up or down, as core/board.js compile has it (`across`). */
 const outward = (W: number, floor: ArrayLike<number>, cells: number[]) => { const d = [0, 2, 1, 3].find((k) => cells.every((c) => floor[c - DY[k]! * W - DX[k]!])); return d ?? 0; };
 
+const sealOf = (e: { ice: number; lock: boolean }) => (e.ice ? 'ice' : e.lock ? 'lock' : '');
+
 /** A board in play, as it stands. */
 export function viewOf(B: Board, S: State): View {
   return {
     W: B.W, H: B.H, floor: B.floor, mat: B.mat, paint: B.paint,
-    exits: B.exits.map((e, i) => ({ cells: e.cells, color: exitColor(B, S, i), other: e.other ? (exitColor(B, S, i) === e.color ? e.other : e.color) : 0, shutter: !!e.shutter, open: exitOpen(B, S, i), count: e.count ? e.count - S.used[i]! : 0, dir: outward(B.W, B.floor, e.cells) })),
+    exits: B.exits.map((e, i) => ({ cells: e.cells, color: exitColor(B, S, i), other: e.other ? (exitColor(B, S, i) === e.color ? e.other : e.color) : 0, shutter: !!e.shutter, open: exitOpen(B, S, i), count: e.count ? e.count - S.used[i]! : 0, seal: sealOf(e), left: e.lock ? keysLeft(B, S) : Math.max(0, e.ice - S.out), dir: outward(B.W, B.floor, e.cells) })),
     blocks: B.blocks.map((b, i) => (S.pos[i]! < 0 ? null : {
-      cells: b.cells.map((o) => S.pos[i]! + o), color: colorOf(S, i), inner: S.skin[i]! & 7, ice: iceLeft(B, S, i), fuse: b.fuse ? Math.max(0, b.fuse - S.moves) : 0,
+      cells: b.cells.map((o) => S.pos[i]! + o), color: colorOf(S, i), inner: S.skin[i]! & 7, ice: iceLeft(B, S, i), fuse: b.fuse ? Math.max(0, b.fuse - S.moves) : 0, crate: Math.max(0, b.crate - S.out),
       axis: b.axis, key: b.key, lock: b.lock && lockedNow(B, S, i), hot: !!b.fuse && (b.fuse - S.moves <= 2 || burnt(B, S) === i),
     })),
   };
@@ -47,20 +53,20 @@ export function viewOfLayout(l: Layout): View {
   const H = l.rows.length, W = l.rows[0]?.length ?? 0, text = l.rows.join(''), n = W * H;
   const floor = Array.from({ length: n }, (_, c) => (isFloor(text[c]!) ? 1 : 0));
   const code = (c: number, from: number, to: number) => { const k = text.charCodeAt(c); return k >= from && k <= to ? k - from + 1 : 0; };
-  const exits: ViewExit[] = [], seen = new Set<number>();
+  const keys = l.kinds.filter((k) => readKind(k)?.key).length, exits: ViewExit[] = [], seen = new Set<number>();
   for (let c = 0; c < n; c++) {
     const ch = text[c]!;
     if (seen.has(c) || !/[1-7A-Z]/.test(ch)) continue;
-    const spec = /\d/.test(ch) ? { color: Number(ch), other: 0, shutter: '', count: 0 } : readExit(l.exits.find((e) => e[0] === ch) ?? '') ?? { color: 1, other: 0, shutter: '', count: 0 };
+    const spec = /\d/.test(ch) ? { ...PLAIN_EXIT, color: Number(ch) } : readExit(l.exits.find((e) => e[0] === ch) ?? '') ?? { ...PLAIN_EXIT, color: 1 };
     const cells = [c], step = text[c + 1] === ch && (c + 1) % W ? 1 : W;
     while (text[cells.at(-1)! + step] === ch && (step === W || (cells.at(-1)! + 1) % W)) cells.push(cells.at(-1)! + step);
     cells.forEach((x) => seen.add(x));
-    exits.push({ cells, color: spec.color, other: spec.other, shutter: !!spec.shutter, open: spec.shutter !== 'c', count: spec.count, dir: outward(W, floor, cells) });
+    exits.push({ cells, color: spec.color, other: spec.other, shutter: !!spec.shutter, open: spec.shutter !== 'c' && !spec.ice && !spec.lock, count: spec.count, seal: sealOf(spec), left: spec.lock ? keys : spec.ice, dir: outward(W, floor, cells) });
   }
   const on = l.blocks.join('');
   const blocks = l.kinds.flatMap((text): ViewBlock[] => {
     const k = readKind(text), cells = k ? [...on].flatMap((ch, c) => (ch === k.letter ? [c] : [])) : [];
-    return k && cells.length ? [{ cells, color: k.color, inner: k.inner, ice: k.ice, fuse: k.fuse, axis: k.axis, key: k.key, lock: k.lock }] : [];
+    return k && cells.length ? [{ cells, color: k.color, inner: k.inner, ice: k.ice, fuse: k.fuse, crate: k.crate, axis: k.axis, key: k.key, lock: k.lock }] : [];
   });
   return { W, H, floor, mat: Array.from({ length: n }, (_, c) => code(c, 97, 103)), paint: Array.from({ length: n }, (_, c) => code(c, 116, 122)), exits, blocks };
 }
@@ -205,29 +211,40 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
   ctx.shadowBlur = 0;
   const g = ctx.createLinearGradient(0, 0, 0, deep); g.addColorStop(0, dark); g.addColorStop(1, light);
   ctx.fillStyle = g; box(over + 0.05 * t, -0.04 * t, len - 2 * over - 0.1 * t, deep - 0.02 * t, 0.08 * t); ctx.fill();
-  // an arrow out in every cell but the one with the sign
-  const mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2);
+  // an arrow out in every cell but the one with the sign; a sealed one shows its sign over the seal
+  const mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2), sealed = !!e.seal && shut > 0.5;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let i = 0; i < e.cells.length; i++) {
+  if (!sealed) for (let i = 0; i < e.cells.length; i++) {
     const x = (i + 0.5) * t, y = deep * 0.46;
     if (i === middle && e.cells.length > 1) continue;
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.075 * t;
     const dx = e.cells.length === 1 ? 0.3 * t : 0;
     for (const at of dx ? [x - dx, x + dx] : [x]) { ctx.beginPath(); ctx.moveTo(at - 0.1 * t, y - 0.06 * t); ctx.lineTo(at, y + 0.06 * t); ctx.lineTo(at + 0.1 * t, y - 0.06 * t); ctx.stroke(); }
   }
-  ctx.save();
-  ctx.translate((middle + 0.5) * t, deep * 0.44); upright();
-  ctx.fillStyle = '#fff'; sign(ctx, e.color, 0, 0, 0.34 * t); ctx.fill();
-  ctx.restore();
+  const signAt = (x: number, ink: string) => { ctx.save(); ctx.translate(x, deep * 0.44); upright(); ctx.fillStyle = ink; sign(ctx, e.color, 0, 0, 0.34 * t); ctx.fill(); ctx.restore(); };
+  if (!sealed) signAt((middle + 0.5) * t, '#fff');
   if (e.other) { // the colour it takes next, on a tab of its own
     const [, b2, , e2] = TONES[e.other]!, x = len - 0.24 * t;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, deep * 0.82, 0.215 * t, 0, 2 * Math.PI); ctx.fill();
     ctx.fillStyle = b2; ctx.strokeStyle = e2; ctx.lineWidth = 0.03 * t; ctx.beginPath(); ctx.arc(x, deep * 0.82, 0.17 * t, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     ctx.translate(x, deep * 0.82); upright(); ctx.fillStyle = '#fff'; sign(ctx, e.other, 0, 0, 0.18 * t); ctx.fill();
   }
-  const number = (n: number, fill: string) => badge(ctx, len - 0.24 * t, deep * 0.8, 0.2 * t, String(n), fill, INK, upright);
+  const number = (n: number, fill: string, ink = INK) => badge(ctx, len - 0.24 * t, deep * 0.8, 0.2 * t, String(n), fill, ink, upright);
   if (e.count) number(e.count, '#fff');
-  if (e.shutter || shut) { // slats that slide in from both sides; a shutter's ends stay in sight when it is open
+  if (e.seal && shut) { // ice or a barred, locked gate; it fades once it opens
+    // on a gate of one cell the sign makes room for the lock
+    const one = e.cells.length === 1, ice = e.seal === 'ice';
+    ctx.globalAlpha = shut;
+    ctx.fillStyle = ice ? sheet() : 'rgba(18,22,32,.2)'; box(over, -0.06 * t, len - 2 * over, deep + 0.05 * t, 0.1 * t); ctx.fill();
+    if (ice) {
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.035 * t;
+      for (let i = 0; i < e.cells.length; i++) { ctx.beginPath(); ctx.moveTo((i + 0.1) * t, 0.3 * t); ctx.lineTo((i + 0.26) * t, 0.04 * t); ctx.moveTo((i + 0.64) * t, 0.4 * t); ctx.lineTo((i + 0.86) * t, 0.06 * t); ctx.stroke(); }
+    } else for (const y of [0.02, 0.33]) for (const [style, h] of [['#2a3040', 0.1], ['#c3cbdc', 0.055]] as const) { ctx.fillStyle = style; box(over, y * t, len - 2 * over, h * t, 0.03 * t); ctx.fill(); }
+    if (sealed) signAt(!ice && one ? 0.24 * t : (middle + 0.5) * t, ice ? edge : '#fff');
+    if (ice && e.left) number(e.left, '#fff', ICE_INK);
+    if (!ice) { ctx.save(); ctx.translate(one ? 0.71 * t : len - 0.5 * t, deep * 0.36); upright(); lock(ctx, 0, 0, one ? 0.76 * t : t, e.left); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  } else if (e.shutter || shut) { // slats that slide in from both sides; a shutter's ends stay in sight when it is open
     const w = (0.12 + 0.38 * shut) * len;
     for (const x of [0, len - w]) {
       ctx.fillStyle = L.wallEdge; box(x, -0.08 * t, w, deep + 0.1 * t, 0.06 * t); ctx.fill();
@@ -260,6 +277,7 @@ export function drawBlock(ctx: Ctx, b: ViewBlock, W: number, t: number, { lift =
   const [light, base, dark, edge] = TONES[b.color]!, gap = 0.045 * t, r = 0.2 * t, up = lift * 0.09 * t, L = look();
   const fill = (inset: number, dy: number, style: string | CanvasGradient, round = r) => { ctx.save(); ctx.translate(0, dy); ctx.beginPath(); outline(ctx, b.cells, W, t, inset, round); ctx.fillStyle = style; ctx.fill(); ctx.restore(); };
   if (shadow) fill(gap, 0.1 * t + 1.6 * up, L.shadow);
+  if (b.crate) { crate(ctx, b, W, t, fill); return; }
   ctx.save();
   ctx.translate(0, -up);
   const y0 = Math.min(...b.cells.map((c) => Math.floor(c / W))) * t, y1 = (Math.max(...b.cells.map((c) => Math.floor(c / W))) + 1) * t;
@@ -301,17 +319,35 @@ export function drawBlock(ctx: Ctx, b: ViewBlock, W: number, t: number, { lift =
   const small = b.color > 0 && (signAt === null || b.inner > 0);
   if (small && !b.ice) corners();
   if (b.ice) { // under a sheet of ice, with how many blocks still have to leave
-    fill(gap, -0.02 * t, theme() === 'dark' ? 'rgba(190,228,255,.62)' : 'rgba(214,240,255,.74)');
+    fill(gap, -0.02 * t, sheet());
     ctx.save(); ctx.beginPath(); outline(ctx, b.cells, W, t, gap, r); ctx.clip();
     ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.035 * t;
     for (const c of b.cells) { const [x, y] = at(c); ctx.beginPath(); ctx.moveTo(x - 0.4 * t, y + 0.1 * t); ctx.lineTo(x - 0.1 * t, y - 0.36 * t); ctx.moveTo(x + 0.06 * t, y + 0.42 * t); ctx.lineTo(x + 0.4 * t, y - 0.06 * t); ctx.stroke(); }
     ctx.restore();
     if (small) corners();
     else if (b.color) { ctx.fillStyle = edge; sign(ctx, b.color, mx, my, s); ctx.fill(); }
-    badge(ctx, mx + 0.24 * t, my + 0.21 * t, 0.2 * t, String(b.ice), '#ffffff', '#1c5f94');
+    badge(ctx, mx + 0.24 * t, my + 0.21 * t, 0.2 * t, String(b.ice), '#ffffff', ICE_INK);
   }
   if (ring) { ctx.beginPath(); outline(ctx, b.cells, W, t, gap - 0.035 * t, r); ctx.strokeStyle = ring; ctx.lineWidth = 0.085 * t; ctx.stroke(); }
   ctx.restore();
+}
+
+type Fill = (inset: number, dy: number, style: string, round?: number) => void;
+/** Boards in a frame, with how many blocks still have to leave. */
+function crate(ctx: Ctx, b: ViewBlock, W: number, t: number, fill: Fill) {
+  const [light, base, dark, edge] = WOOD, gap = 0.045 * t, r = 0.09 * t, cell = (c: number) => [(c % W) * t, Math.floor(c / W) * t] as const;
+  fill(gap, 0.055 * t, edge, r);
+  fill(gap, -0.02 * t, dark, r);
+  fill(gap + 0.03 * t, -0.03 * t, light, r);
+  fill(gap + 0.16 * t, -0.03 * t, dark, r * 0.5);
+  fill(gap + 0.18 * t, -0.015 * t, base, r * 0.5);
+  ctx.save();
+  ctx.beginPath(); outline(ctx, b.cells, W, t, gap + 0.18 * t, r * 0.5); ctx.clip();
+  ctx.strokeStyle = dark; ctx.lineWidth = 0.035 * t;
+  for (const c of b.cells) { const [x, y] = cell(c); for (const k of [0, 0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(x, y + k * t); ctx.lineTo(x + t, y + k * t); ctx.stroke(); } }
+  ctx.restore();
+  const [mx, my] = cell(middleOut(b.cells, W)[0]!);
+  badge(ctx, mx + 0.5 * t, my + 0.47 * t, 0.27 * t, String(b.crate), '#fff', edge);
 }
 
 function arrows(ctx: Ctx, x: number, y: number, t: number, axis: string, from: number, ink: string, quiet: boolean) {
@@ -335,12 +371,15 @@ function key(ctx: Ctx, x: number, y: number, t: number) {
   ctx.restore();
 }
 
-function lock(ctx: Ctx, x: number, y: number, t: number) {
+/** A padlock; `left`: how many keys it waits for (0: a keyhole instead). */
+function lock(ctx: Ctx, x: number, y: number, t: number, left = 0) {
   ctx.save(); ctx.translate(x, y + 0.04 * t);
   for (const [style, w] of [['#3a2600', 0.15], ['#e8edf7', 0.08]] as const) { ctx.strokeStyle = style; ctx.lineWidth = w * t; ctx.beginPath(); ctx.arc(0, -0.08 * t, 0.125 * t, Math.PI, 0); ctx.lineTo(0.125 * t, 0.02 * t); ctx.moveTo(-0.125 * t, -0.08 * t); ctx.lineTo(-0.125 * t, 0.02 * t); ctx.stroke(); }
   ctx.fillStyle = '#3a2600'; ctx.beginPath(); ctx.roundRect(-0.245 * t, -0.05 * t, 0.49 * t, 0.34 * t, 0.07 * t); ctx.fill();
   ctx.fillStyle = '#ffc93d'; ctx.beginPath(); ctx.roundRect(-0.21 * t, -0.02 * t, 0.42 * t, 0.27 * t, 0.05 * t); ctx.fill();
-  ctx.fillStyle = '#3a2600'; ctx.beginPath(); ctx.arc(0, 0.09 * t, 0.045 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillRect(-0.02 * t, 0.1 * t, 0.04 * t, 0.09 * t);
+  ctx.fillStyle = '#3a2600';
+  if (left) { ctx.font = `700 ${0.27 * t}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(left), 0, 0.13 * t); }
+  else { ctx.beginPath(); ctx.arc(0, 0.09 * t, 0.045 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillRect(-0.02 * t, 0.1 * t, 0.04 * t, 0.09 * t); }
   ctx.restore();
 }
 

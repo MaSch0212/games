@@ -43,7 +43,14 @@ function widen(m) {
   }
 }
 
-/** An outline of w × h cells: { w, h, at, kind }. A field that falls apart or loses too much is drawn again, a box at last. */
+/** The outline without the rows and columns at its sides that were cut away whole. */
+function trimmed(m, cells) {
+  const xs = cells.map((c) => c % m.w), ys = cells.map((c) => Math.floor(c / m.w)), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+  return { w, h, at: Uint8Array.from({ length: w * h }, (_, c) => m.at[(y0 + Math.floor(c / w)) * m.w + x0 + (c % w)]), kind: m.kind };
+}
+
+/** An outline of at most w × h cells: { w, h, at, kind }. A field that falls apart or loses too much is drawn again, a box at last. */
 export function drawField(rng, w, h, kinds = Object.keys(OUTLINES)) {
   const may = kinds.filter((k) => OUTLINES[k].min <= Math.min(w, h));
   for (let t = 0; t < 12 && may.length; t++) {
@@ -51,7 +58,7 @@ export function drawField(rng, w, h, kinds = Object.keys(OUTLINES)) {
     OUTLINES[kind].cut(m, rng);
     widen(m);
     const cells = [...m.at.keys()].filter((c) => m.at[c]);
-    if (cells.length >= w * h * 0.55 && connected(cells, w)) return m;
+    if (cells.length >= w * h * 0.55 && connected(cells, w)) return trimmed(m, cells);
   }
   return { w, h, at: new Uint8Array(w * h).fill(1), kind: 'box' };
 }

@@ -25,8 +25,8 @@ const { t } = createI18n({
     'optimal.title': 'Shortest Way Out', 'optimal.text': 'Earn the Optimal badge on {n} levels of Medium or harder.', 'optimal.text1': 'Earn the Optimal badge on a level of Medium or harder.',
     'all-extras.title': 'Seen It All', 'all-extras.text': 'Solve levels with {n} different extras.',
     'x.text': 'Solve {n} levels with {x}.',
-    'x.stone': 'Stone Age', 'x.arrow': 'One Way', 'x.ice': 'Thaw', 'x.layer': 'Under the Skin', 'x.lock': 'Locksmith', 'x.shutter': 'Closing Time', 'x.mat': 'Red Carpet', 'x.change': 'Changeable', 'x.paint': 'Fresh Paint', 'x.count': 'Guest List', 'x.fuse': 'Bomb Squad',
-    'n.stone': 'stones', 'n.arrow': 'arrow blocks', 'n.ice': 'ice', 'n.layer': 'two-layer blocks', 'n.lock': 'keys and locks', 'n.shutter': 'shutters', 'n.mat': 'carpets', 'n.change': 'changing exits', 'n.paint': 'paint', 'n.count': 'numbered exits', 'n.fuse': 'bombs',
+    'x.stone': 'Stone Age', 'x.arrow': 'One Way', 'x.ice': 'Thaw', 'x.layer': 'Under the Skin', 'x.crate': 'Unboxing', 'x.lock': 'Locksmith', 'x.shutter': 'Closing Time', 'x.frost': 'Icebreaker', 'x.mat': 'Red Carpet', 'x.latch': 'Open Sesame', 'x.change': 'Changeable', 'x.paint': 'Fresh Paint', 'x.count': 'Guest List', 'x.fuse': 'Bomb Squad',
+    'n.stone': 'stones', 'n.arrow': 'arrow blocks', 'n.ice': 'ice', 'n.layer': 'two-layer blocks', 'n.crate': 'crates', 'n.lock': 'keys and locks', 'n.shutter': 'shutters', 'n.frost': 'frozen exits', 'n.mat': 'carpets', 'n.latch': 'locked exits', 'n.change': 'changing exits', 'n.paint': 'paint', 'n.count': 'numbered exits', 'n.fuse': 'bombs',
     'long-way.title': 'The Long Way Round', 'long-way.text': 'Move a block {n} cells with one drag.',
     'rush.title': 'Everybody Out', 'rush.text': 'Let {n} blocks leave with moves in a row.',
     'last-second.title': 'Last Second', 'last-second.text': 'Get {n} blocks with a bomb out with their last move.', 'last-second.text1': 'Get a block with a bomb out with its last move.',
@@ -50,8 +50,8 @@ const { t } = createI18n({
     'optimal.title': 'Der kürzeste Weg', 'optimal.text': 'Hole das Abzeichen Optimal in {n} Leveln ab Mittel.', 'optimal.text1': 'Hole das Abzeichen Optimal in einem Level ab Mittel.',
     'all-extras.title': 'Alles gesehen', 'all-extras.text': 'Löse Level mit {n} verschiedenen Extras.',
     'x.text': 'Löse {n} Level mit {x}.',
-    'x.stone': 'Steinzeit', 'x.arrow': 'Einbahnstraße', 'x.ice': 'Tauwetter', 'x.layer': 'Unter der Haut', 'x.lock': 'Schlüsseldienst', 'x.shutter': 'Ladenschluss', 'x.mat': 'Roter Teppich', 'x.change': 'Wechselhaft', 'x.paint': 'Frisch gestrichen', 'x.count': 'Gästeliste', 'x.fuse': 'Bombenräumer',
-    'n.stone': 'Steinen', 'n.arrow': 'Pfeilblöcken', 'n.ice': 'Eis', 'n.layer': 'zweischichtigen Blöcken', 'n.lock': 'Schlüsseln und Schlössern', 'n.shutter': 'Rolltoren', 'n.mat': 'Teppichen', 'n.change': 'wechselnden Ausgängen', 'n.paint': 'Farbklecksen', 'n.count': 'Ausgängen mit Zahl', 'n.fuse': 'Bomben',
+    'x.stone': 'Steinzeit', 'x.arrow': 'Einbahnstraße', 'x.ice': 'Tauwetter', 'x.layer': 'Unter der Haut', 'x.crate': 'Ausgepackt', 'x.lock': 'Schlüsseldienst', 'x.shutter': 'Ladenschluss', 'x.frost': 'Eisbrecher', 'x.mat': 'Roter Teppich', 'x.latch': 'Sesam, öffne dich', 'x.change': 'Wechselhaft', 'x.paint': 'Frisch gestrichen', 'x.count': 'Gästeliste', 'x.fuse': 'Bombenräumer',
+    'n.stone': 'Steinen', 'n.arrow': 'Pfeilblöcken', 'n.ice': 'Eis', 'n.layer': 'zweischichtigen Blöcken', 'n.crate': 'Kisten', 'n.lock': 'Schlüsseln und Schlössern', 'n.shutter': 'Rolltoren', 'n.frost': 'gefrorenen Ausgängen', 'n.mat': 'Teppichen', 'n.latch': 'verschlossenen Ausgängen', 'n.change': 'wechselnden Ausgängen', 'n.paint': 'Farbklecksen', 'n.count': 'Ausgängen mit Zahl', 'n.fuse': 'Bomben',
     'long-way.title': 'Außen herum', 'long-way.text': 'Bewege einen Block mit einem Zug {n} Felder weit.',
     'rush.title': 'Alle raus', 'rush.text': 'Bring mit Zügen in Folge {n} Blöcke hinaus.',
     'last-second.title': 'In letzter Sekunde', 'last-second.text': 'Bring {n} Blöcke mit Bombe mit ihrem letzten Zug hinaus.', 'last-second.text1': 'Bring einen Block mit Bombe mit seinem letzten Zug hinaus.',
@@ -81,8 +81,8 @@ function def(s: Spec): Def {
 }
 
 const ICONS: Record<string, string> = {
-  stone: 'mountain', arrow: 'move-right', ice: 'snowflake', layer: 'orbit', lock: 'key-round', shutter: 'door-closed',
-  mat: 'layout-grid', change: 'shuffle', paint: 'paintbrush', count: 'circle-dashed', fuse: 'flame',
+  stone: 'mountain', arrow: 'move-right', ice: 'snowflake', layer: 'orbit', crate: 'package', lock: 'key-round', shutter: 'door-closed', frost: 'construction',
+  mat: 'layout-grid', latch: 'lock', change: 'shuffle', paint: 'paintbrush', count: 'circle-dashed', fuse: 'flame',
 };
 
 export const DEFS: Def[] = [
@@ -94,7 +94,7 @@ export const DEFS: Def[] = [
   def({ name: 'flawless', group: 'skill', icon: 'badge-check', tiers: tiers(1, 50, 250) }),
   def({ name: 'optimal', group: 'skill', icon: 'badge-star', tiers: tiers(1, 25, 150) }),
 
-  def({ name: 'all-extras', group: 'extras', icon: 'sparkles', tiers: tiers(4, 8, 11) }),
+  def({ name: 'all-extras', group: 'extras', icon: 'sparkles', tiers: tiers(4, 9, 14) }),
   ...FEATURES.map((f: string): Def => ({
     id: 'escape.x-' + f, game: 'escape', group: 'extras', icon: ICONS[f]!, tiers: tiers(5, 30, 100),
     title: () => t('x.' + f), text: (n) => t('x.text', { n: fmt(n), x: t('n.' + f) }),

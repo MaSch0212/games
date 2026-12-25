@@ -1,18 +1,18 @@
 // What the editor's tools do to a level. The level lies in the middle of a sheet as large as a field may be, all wall
 // but for what is drawn, so that one can draw in every direction; `cropped` is the level itself. Nothing here changes a
 // level: each function answers a new one, or the same when nothing happens.
-import { COLORS, isFloor, LETTERS, MAX_BLOCKS, MAX_CELLS, MAX_SIDE, readExit, readKind, writeExit, writeKind } from '../core/board.js';
+import { COLORS, isFloor, LETTERS, MAX_BLOCKS, MAX_CELLS, MAX_SIDE, PLAIN_EXIT, readExit, readKind, writeExit, writeKind } from '../core/board.js';
 import type { Exit, Kind, Layout } from '../core/types';
 
 export type FieldTool = 'block' | 'stone' | 'floor' | 'exit' | 'mat' | 'paint' | 'erase';
-export type BlockTool = 'ice' | 'arrow' | 'layer' | 'key' | 'lock' | 'fuse';
-export type ExitTool = 'shutter' | 'change' | 'count';
+export type BlockTool = 'ice' | 'arrow' | 'layer' | 'key' | 'lock' | 'fuse' | 'crate';
+export type ExitTool = 'shutter' | 'change' | 'count' | 'frost' | 'latch';
 export type ToolId = FieldTool | BlockTool | ExitTool;
 /** Those with a picture drawn by the game: all but the eraser. */
 export type DrawnTool = Exclude<ToolId, 'erase'>;
 export const FIELD: FieldTool[] = ['block', 'stone', 'floor', 'exit', 'mat', 'paint', 'erase'];
-export const ON_BLOCKS: BlockTool[] = ['ice', 'arrow', 'layer', 'key', 'lock', 'fuse'];
-export const ON_EXITS: ExitTool[] = ['shutter', 'change', 'count'];
+export const ON_BLOCKS: BlockTool[] = ['ice', 'arrow', 'layer', 'key', 'lock', 'fuse', 'crate'];
+export const ON_EXITS: ExitTool[] = ['shutter', 'change', 'count', 'frost', 'latch'];
 /** Those the chosen colour is for. */
 export const COLOURED: ToolId[] = ['block', 'exit', 'mat', 'paint', 'layer', 'change'];
 export const isTap = (id: ToolId): id is BlockTool | ExitTool => (ON_BLOCKS as string[]).includes(id) || (ON_EXITS as string[]).includes(id);
@@ -94,7 +94,7 @@ function drawBlock(l: Layout, s: Stroke, c: number, first: boolean): Drawn {
   const color = s.tool === 'stone' ? 0 : s.color, on = blockAt(l, c);
   if (first && on) {
     // on a block: it takes the colour, and the stroke makes it larger
-    const kind = color ? { ...on, color, inner: on.inner === color ? 0 : on.inner } : { ...on, color, inner: 0, ice: 0, fuse: 0, key: false, lock: false };
+    const kind = color ? { ...on, color, crate: 0, inner: on.inner === color ? 0 : on.inner } : { ...on, color, inner: 0, ice: 0, fuse: 0, crate: 0, key: false, lock: false };
     return { level: writeKind(kind) === writeKind(on) ? l : setKind(l, kind), stroke: { ...s, letter: on.letter } };
   }
   if (on || !inside(c) || isExit(at(l.rows, c))) return { level: l, stroke: s };
@@ -148,10 +148,12 @@ const cycle = (n: number, most: number, back: boolean) => (n + (back ? most : 1)
  * colour has to be another one than the block's own. `back`: the right button counts down. */
 export function onBlock(l: Layout, tool: BlockTool, color: number, c: number, back = false): Layout | null {
   const k = blockAt(l, c);
-  if (!k || (!k.color && tool !== 'arrow')) return null;
+  if (!k || (!k.color && tool !== 'crate' && (tool !== 'arrow' || k.crate))) return null;
   switch (tool) {
     case 'ice': return setKind(l, { ...k, ice: cycle(k.ice, MOST_ICE, back) });
     case 'fuse': return setKind(l, { ...k, fuse: cycle(k.fuse, MOST_FUSE, back) });
+    // whatever it was, a crate has nothing else; counted down to none it is a stone
+    case 'crate': return setKind(l, { letter: k.letter, color: 0, inner: 0, ice: 0, fuse: 0, axis: '', key: false, lock: false, crate: cycle(k.crate, MOST_ICE, back) });
     case 'arrow': return setKind(l, { ...k, axis: k.axis === '' ? 'h' : k.axis === 'h' ? 'v' : '' });
     case 'layer': return color === k.color ? l : setKind(l, { ...k, inner: color === k.inner ? 0 : color });
     case 'key': return setKind(l, { ...k, key: !k.key, lock: false });
@@ -171,14 +173,16 @@ export function onExit(l: Layout, tool: ExitTool, color: number, c: number, back
   const ch = at(l.rows, c);
   if (!isExit(ch)) return null;
   const cells = exitCells(l, c), special = /[A-Z]/.test(ch);
-  const was = (special && (readExit(l.exits.find((e) => e[0] === ch) ?? '') as Exit | null)) || { letter: '', color: Number(ch) || 1, other: 0, shutter: '' as const, count: 0 };
-  const plain = { letter: was.letter, color: was.color, other: 0, shutter: '' as '' | 'o' | 'c', count: 0 };
+  const was = (special && (readExit(l.exits.find((e) => e[0] === ch) ?? '') as Exit | null)) || { ...PLAIN_EXIT, color: Number(ch) || 1 };
+  const plain = { ...PLAIN_EXIT, letter: was.letter, color: was.color };
   if (tool === 'change' && color === was.color) return l;
   const next = tool === 'shutter' ? { ...plain, shutter: ({ '': 'o', o: 'c', c: '' } as const)[was.shutter] }
     : tool === 'change' ? { ...plain, other: color === was.other ? 0 : color }
-    : { ...plain, count: cycle(was.count, MOST_COUNT, back) };
+    : tool === 'count' ? { ...plain, count: cycle(was.count, MOST_COUNT, back) }
+    : tool === 'frost' ? { ...plain, ice: cycle(was.ice, MOST_ICE, back) }
+    : { ...plain, lock: !was.lock };
   const all = (sign: string) => cells.reduce((rows, x) => put(rows, x, sign), l.rows);
-  if (!next.shutter && !next.other && !next.count) return tidy({ ...l, rows: all(`${was.color}`) });
+  if (!next.shutter && !next.other && !next.count && !next.ice && !next.lock) return tidy({ ...l, rows: all(`${was.color}`) });
   if (special) return { ...l, exits: l.exits.map((e) => (e[0] === ch ? writeExit(next) : e)) };
   const letter = [...EXITS].find((x) => !l.exits.some((e) => e[0] === x));
   return letter ? { ...l, rows: all(letter), exits: [...l.exits, writeExit({ ...next, letter })] } : 'full';

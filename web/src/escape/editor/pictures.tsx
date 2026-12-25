@@ -17,8 +17,8 @@ const other = (c: number) => (c % 7) + 1;
 const OF: Record<DrawnTool, (c: number) => Part> = {
   block: (c) => one(`${c}`), stone: () => one('0'), floor: () => FIELD, exit: (c) => exit(undefined, c),
   mat: (c) => floor(String.fromCharCode(96 + c)), paint: (c) => floor(String.fromCharCode(115 + c)),
-  ice: () => one('2i3'), arrow: () => one('5h'), layer: (c) => one(`${other(c)}${c}`), key: () => one('3k'), lock: () => one('3l'), fuse: () => one('1f8'),
-  shutter: () => exit('4c'), change: (c) => exit(`${other(c)}${c}`), count: () => exit('2x3'),
+  ice: () => one('2i3'), arrow: () => one('5h'), layer: (c) => one(`${other(c)}${c}`), key: () => one('3k'), lock: () => one('3l'), fuse: () => one('1f8'), crate: () => one('0c5'),
+  shutter: () => exit('4c'), change: (c) => exit(`${other(c)}${c}`), count: () => exit('2x3'), frost: () => exit('2i4'), latch: () => exit('3l'),
 };
 export const toolPicture = (id: DrawnTool, color: number) => levelPicture(OF[id](color)[0], 52, 52, OF[id](color)[1]);
 export const toolSign = (id: ToolId, color: number): string | JSX.Element => (id === 'erase' ? <Icon name="eraser" class="ui-i" /> : toolPicture(id, color));

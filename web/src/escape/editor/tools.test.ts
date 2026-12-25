@@ -17,7 +17,7 @@ const O = 5;
 
 describe('the sheet', () => {
   it('gives back every level as it was', () => {
-    for (const l of [...LEVELS.filter((_, i) => i % 40 === 0), ...Object.values(SCENES)]) expect(cropped(sheetOf(l))).toEqual(own(l));
+    for (const l of [...LEVELS, ...Object.values(SCENES)]) expect(cropped(sheetOf(l))).toEqual(own(l));
   });
   it('a blank level has a field and nothing else', () => {
     expect(cropped(blank()).rows).toEqual(['########', ...Array(6).fill('#......#'), '########']);
@@ -75,6 +75,12 @@ describe('extras', () => {
     expect([tap('key'), tap('lock'), tap('lock')]).toEqual(['A1k', 'A1l', 'A1']);
     expect([tap('fuse'), tap('fuse', 1, true)]).toEqual(['A1f1', 'A1']);
     expect(onBlock(l, 'ice', 1, at(O + 1, O))).toBeNull();
+    expect([tap('ice'), tap('crate'), tap('crate'), tap('crate', 1, true), tap('crate', 1, true)]).toEqual(['A1i1', 'A0c1', 'A0c2', 'A0c1', 'A0']);
+  });
+  it('a crate has nothing else, and a colour or stone drawn on it makes it a block again', () => {
+    const l = onBlock(stroke(blank(), 'stone', 1, [at(O, O)]), 'crate', 1, at(O, O))!;
+    for (const tool of ['arrow', 'ice', 'key'] as const) expect(onBlock(l, tool, 1, at(O, O)), tool).toBeNull();
+    expect([stroke(l, 'block', 3, [at(O, O)]).kinds, stroke(l, 'stone', 3, [at(O, O)]).kinds]).toEqual([['A3'], ['A0']]);
   });
   it('a stone has nothing but arrows', () => {
     const l = stroke(blank(), 'stone', 1, [at(O, O)]);
@@ -91,6 +97,7 @@ describe('extras', () => {
     expect(tap('change', 2)).toEqual(['AA', 'A42']);
     expect(tap('count')).toEqual(['AA', 'A4x1']);
     expect(tap('count', 1, true)).toEqual(['44']);
+    expect([tap('frost'), tap('frost'), tap('latch'), tap('latch')]).toEqual([['AA', 'A4i1'], ['AA', 'A4i2'], ['AA', 'A4l'], ['44']]);
     expect(onExit(l, 'count', 1, at(O, O))).toBeNull();
   });
 });

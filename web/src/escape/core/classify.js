@@ -51,12 +51,15 @@ export function wander(B, seed = 1, games = GAMES) {
 export function featuresOf(B) {
   const f = [];
   const any = (t) => B.blocks.some(t);
-  if (any((b) => !b.color)) f.push('stone');
+  if (any((b) => !b.color && !b.crate)) f.push('stone');
   if (any((b) => b.axis)) f.push('arrow');
   if (any((b) => b.ice)) f.push('ice');
   if (B.layers) f.push('layer');
+  if (any((b) => b.crate)) f.push('crate');
   if (any((b) => b.lock)) f.push('lock');
   if (B.shutters) f.push('shutter');
+  if (B.exits.some((e) => e.ice)) f.push('frost');
+  if (B.exits.some((e) => e.lock)) f.push('latch');
   if (B.changes) f.push('change');
   if (B.counts) f.push('count');
   if (B.mats) f.push('mat');
