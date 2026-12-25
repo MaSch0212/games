@@ -1,4 +1,6 @@
 /* The field of a level in its play area; everything round it is shared (shared/play). */
 .escape-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
 .escape-stage > canvas { display: block; touch-action: none; cursor: grab; }
+.escape-stage > .escape-pim { position: absolute; left: 0; top: 0; pointer-events: none; }
+.escape-pim[hidden] { display: none; }
 .escape-stage[data-held] > canvas { cursor: grabbing; }

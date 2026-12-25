@@ -823,6 +823,10 @@ exits, carpets and paint, so nothing depends on telling colours apart. The held 
 ways (`game/drag.ts`). On a keyboard Q and E choose a block, the arrow keys move it and Enter lets go. After every move a
 worker looks whether the level can still be won (`game/stuck.ts`); when not, Undo goes back to the last point from which it can.
 
+Pim works the gates (`game/pim.ts`): he walks on the field's frame (`game/walk.ts`), runs to the gate that takes the block
+in hand, pulls it out, points at a tip's block, and starts at a refusal or a bomb. He stops beside gates, never on one. A
+new extra that he should notice gets its reaction there. He has a small canvas of his own, so the board rests while he breathes.
+
 The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by `node
 tools/build-daily.mjs` into `server/internal/daily/escape.js`; `server/internal/daily/escape.go`). A week's theme is one
 extra, or plain blocks; days, tiers and holidays are Crates'.

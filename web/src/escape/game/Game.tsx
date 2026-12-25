@@ -71,7 +71,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
   const [tipBtn, setTipBtn] = createSignal<HTMLButtonElement>(), [stuckBtn, setStuckBtn] = createSignal<HTMLButtonElement>();
   const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/escape/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => movesText(r.moves ?? 0), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
-  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, renderer: Renderer | undefined, input: ReturnType<typeof attachInput> | undefined;
+  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pim!: HTMLCanvasElement, renderer: Renderer | undefined, input: ReturnType<typeof attachInput> | undefined;
   let winTimer: ReturnType<typeof setTimeout> | undefined, lostTimer: ReturnType<typeof setTimeout> | undefined;
   /** blocks that left with the moves in a row up to now */
   let row = 0;
@@ -212,7 +212,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
 
   onMount(() => {
     setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
-    renderer = createRenderer(canvas, stage);
+    renderer = createRenderer(canvas, stage, { pim });
     renderer.load(B, session.state());
     input = attachInput(stage, {
       session, renderer: () => renderer!, free, make,
@@ -235,6 +235,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
       if (session.lost() >= 0) setLost(true);
     }
     createEffect(() => renderer!.setOver(lost()));
+    createEffect(() => renderer!.setMood(session.won() ? 'won' : session.lost() >= 0 ? 'lost' : stuck() ? 'worried' : 'fine'));
     createEffect(() => { if (help() || menu() || over()) input!.cancel(); });
     onCleanup(() => {
       stopJingle(); // the next level (or the way back) starts without the last one's jingle
@@ -281,6 +282,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
       }}>
       <div class="escape-stage" ref={stage}>
         <canvas ref={canvas} role="img" aria-label={t('board')} />
+        <canvas ref={pim} class="escape-pim" aria-hidden="true" />
         <Show when={lost()}>
           <LostCard title={t('lostTitle')} text={`${t('lostText')}${playLayout() === 'phone-side' ? '' : ` ${t('lostHint')}`}`} undo={() => undo(backBy())} undoName={undoName()} again={restart} />
         </Show>
