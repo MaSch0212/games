@@ -74,6 +74,8 @@ export function viewOfLayout(l: Layout): View {
   return { W, H, floor, mat: Array.from({ length: n }, (_, c) => code(c, 97, 103)), paint: Array.from({ length: n }, (_, c) => code(c, 116, 122)), exits, blocks };
 }
 
+/** How wide the band of a changing exit's next colour is, in cells. */
+export const BAND = 0.18;
 /** In cells: how wide the frame is, how high its front side, and the part of the grid that is shown round the floor (`FOOT`: more below, for the front side and its shadow). */
 const FRAME = 0.5, LIP = 0.2, RIM = 0.62, FOOT = 0.17;
 export function boundsOf(v: Pick<View, 'W' | 'H' | 'floor'>) {
@@ -234,7 +236,7 @@ function puddle(ctx: Ctx, color: number, x: number, y: number, t: number) {
 }
 
 /** A gate in the frame: its colour and signs, arrows out, and what is special about it. `glow` (0-1): it takes the block that is held. */
-export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, shut = e.open ? 0 : 1) {
+export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, shut = e.open ? 0 : 1, band = BAND) {
   const L = look(), across = e.dir % 2 === 0, first = e.cells[0]!, len = e.cells.length * t, deep = 0.5 * t;
   ctx.save();
   // drawn as if it were at the bottom, its way out down
@@ -257,20 +259,28 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
     ctx.fillStyle = f; ctx.fillRect(over, -0.04 * t, len - 2 * over, (LIP + 0.04) * t);
     ctx.fillStyle = edge; ctx.fillRect(over, LIP * t, len - 2 * over, 0.03 * t);
   }
+  if (e.other && band > 0) { // the colour it takes next: a band along its outer edge, also down its front side
+    const [l2, b2, d2, e2] = TONES[e.other]!, y = deep - band * t, h = band * t, foot = LIP * t * Math.min(1, band / BAND);
+    if (e.dir === 2) { const f = ctx.createLinearGradient(0, deep, 0, (FRAME + LIP) * t); f.addColorStop(0, d2); f.addColorStop(1, e2); ctx.fillStyle = f; ctx.fillRect(over, (FRAME + LIP) * t - foot, len - 2 * over, foot); }
+    ctx.fillStyle = e2; box(over, y, len - 2 * over, h, Math.min(0.06 * t, h / 2)); ctx.fill();
+    const f = ctx.createLinearGradient(0, y, 0, deep), rim = 0.028 * t; f.addColorStop(0, l2); f.addColorStop(1, b2);
+    if (h > 2 * rim) { ctx.fillStyle = f; box(over + rim, y + rim, len - 2 * over - 2 * rim, h - 2 * rim, 0.035 * t); ctx.fill(); }
+  }
   // an arrow out in every cell but the one with the sign; a sealed one shows its sign over the seal
-  const shapes = colourShapes(), my = e.dir === 0 ? 0.35 * t : deep * 0.45, mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2), sealed = !!e.seal && shut > 0.5;
+  const shapes = colourShapes(), my = (e.other ? (e.dir === 0 ? 0.08 : 0.155) : e.dir === 0 ? 0.35 : 0.225) * t, k = e.other && e.dir === 0 ? 0.9 : 1, // (clear of the band: at the top on the front side)
+    mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2), sealed = !!e.seal && shut > 0.5;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!sealed) for (let i = 0; i < e.cells.length; i++) {
     const x = (i + 0.5) * t, y = my;
     if (shapes && i === middle && e.cells.length > 1) continue;
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.075 * t;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.075 * t * k;
     const dx = shapes && e.cells.length === 1 ? 0.3 * t : 0;
-    for (const at of dx ? [x - dx, x + dx] : [x]) { ctx.beginPath(); ctx.moveTo(at - 0.1 * t, y - 0.06 * t); ctx.lineTo(at, y + 0.06 * t); ctx.lineTo(at + 0.1 * t, y - 0.06 * t); ctx.stroke(); }
+    for (const at of dx ? (e.other ? [x - dx] : [x - dx, x + dx]) : [x]) { ctx.beginPath(); ctx.moveTo(at - 0.1 * t * k, y - 0.06 * t * k); ctx.lineTo(at, y + 0.06 * t * k); ctx.lineTo(at + 0.1 * t * k, y - 0.06 * t * k); ctx.stroke(); }
   }
-  const signAt = (x: number, ink: string) => { ctx.save(); ctx.translate(x, my); upright(); ctx.fillStyle = ink; sign(ctx, e.color, 0, 0, (e.dir === 0 ? 0.28 : 0.34) * t); ctx.fill(); ctx.restore(); };
+  const signAt = (x: number, ink: string) => { ctx.save(); ctx.translate(x, my); upright(); ctx.fillStyle = ink; sign(ctx, e.color, 0, 0, (e.other ? 0.22 : e.dir === 0 ? 0.28 : 0.34) * t); ctx.fill(); ctx.restore(); };
   if (!sealed) signAt((middle + 0.5) * t, '#fff');
-  if (e.other) { // the colour it takes next, on a tab of its own
-    const [, b2, , e2] = TONES[e.other]!, x = len - 0.24 * t;
+  if (e.other && shapes) { // the next colour's sign, on a tab of its own: the band is too narrow for it
+    const [, b2, , e2] = TONES[e.other]!, x = len - 0.14 * t;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, deep * 0.82, 0.215 * t, 0, 2 * Math.PI); ctx.fill();
     ctx.fillStyle = b2; ctx.strokeStyle = e2; ctx.lineWidth = 0.03 * t; ctx.beginPath(); ctx.arc(x, deep * 0.82, 0.17 * t, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     ctx.translate(x, deep * 0.82); upright(); ctx.fillStyle = '#fff'; sign(ctx, e.other, 0, 0, 0.18 * t); ctx.fill();

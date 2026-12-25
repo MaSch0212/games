@@ -8,10 +8,10 @@ import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
-import { behindWalls, boundsOf, drawBlock, drawExit, drawField, inFront, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
+import { BAND, behindWalls, boundsOf, drawBlock, drawExit, drawField, inFront, TONES, viewOf, WOOD, type View, type ViewBlock, type ViewExit } from './paint';
 import { createPim, type PimMood } from './pim';
 
-const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60;
+const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, TURN_MS = 420, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60;
 /** Room above and below the board for Pim's head and hat, cells. */
 const HEADROOM = 0.6;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -33,6 +33,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
   let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [], opening: Opening[] = [];
   let slats: { was: boolean[]; t0: number } | null = null;
+  /** changing gates that take their next colour, as they were */
+  let turning: { was: ViewExit[]; t0: number } | null = null;
   let tip: Move | null = null, cursor = -1, over = false, rewindT0 = -1e9;
   const tape = createTape(), pimTape = createTape();
 
@@ -115,7 +117,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       let shut = e.open ? 0 : 1;
       if (slats && slats.was[i] !== e.open) { const q = Math.min(1, (now - slats.t0) / SLAT_MS); shut = e.open ? 1 - q : q; }
       const lit = !held && tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
-      drawExit(ctx!, view, e, tile, lit, shut);
+      const turn = turning && turning.was[i]!.color !== e.color ? Math.max(0, Math.min(1, (now - turning.t0) / TURN_MS)) : 1;
+      // the band spreads over the gate, then the colour before comes in as the new band
+      if (turn < 0.65) drawExit(ctx!, view, { ...e, color: turning!.was[i]!.color, other: turning!.was[i]!.other }, tile, lit, shut, BAND + (0.5 - BAND) * ease(turn / 0.65));
+      else drawExit(ctx!, view, e, tile, lit, shut, turn < 1 ? BAND * ease((turn - 0.65) / 0.35) : BAND);
     });
     gates(false);
     for (const o of opening) {
@@ -217,14 +222,17 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     opening = opening.filter((o) => now - o.t0 < OPEN_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
     if (slats && now - slats.t0 >= SLAT_MS) slats = null;
+    if (turning && now - turning.t0 >= TURN_MS) turning = null;
     draw(now);
     const at = held?.at();
-    if (now - rewindT0 < REWIND_MS || moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
+    if (now - rewindT0 < REWIND_MS || moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || turning || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { stale = true; next(); }
   const awake = () => { if (!document.hidden) wake(); };
 
+  /** Gates that changed their colour take it from `t0` on: after the block that leaves is through. */
+  function turned(before: View, t0: number) { turning = view.exits.some((e, i) => e.color !== before.exits[i]!.color) ? { was: before.exits, t0 } : null; }
   /** What of a block changed that is worth a jump (thawed, unlocked, painted, peeled), and the crates that open. */
   function changed(before: View) {
     const now = performance.now();
@@ -251,7 +259,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   fonts?.addEventListener?.('loadingdone', lettered);
 
   return {
-    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; rewindT0 = -1e9; pim?.drop(false); resize(true); wake(); },
+    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; turning = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; rewindT0 = -1e9; pim?.drop(false); resize(true); wake(); },
     /**
      * Shows a state. After a move (`move`, with what it did): the block goes there, from where it is held or along `path`,
      * and out through its gate.
@@ -271,7 +279,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       } else moving = null;
       if (ev?.exit !== undefined) pim?.pull(view.exits[ev.exit]!, B.W); else pim?.drop(!!move);
       if (move && view.blocks.some((b, i) => b?.hot && !before.blocks[i]?.hot)) pim?.startle();
-      if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; }
+      if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; turned(before, now + (leaving.length ? LEAVE_MS * 0.7 : 0)); }
       wake();
     },
     /**
@@ -279,12 +287,13 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
      * back the same way: in through its gate first, if it had left.
      */
     rewind(state: State, move?: Move, path: number[] = []) {
-      const was = view.exits.map((e) => e.open), now = performance.now();
-      held = null; shown = null; moving = null; shake = null; slats = null; leaving = []; flashes = []; bits = []; opening = [];
+      const before = view, was = view.exits.map((e) => e.open), now = performance.now();
+      held = null; shown = null; moving = null; shake = null; slats = null; turning = null; leaving = []; flashes = []; bits = []; opening = [];
       S = state; view = viewOf(B, S);
       pim?.drop(false);
       if (!calm()) {
         rewindT0 = now;
+        turned(before, now);
         if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now };
         const block = move && view.blocks[move[0]];
         if (block) {
