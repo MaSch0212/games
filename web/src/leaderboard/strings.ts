@@ -19,6 +19,7 @@ export const { t } = createI18n({
     'how.crates': 'Score per level of the campaign and the holidays: 12 points per difficulty step for solving it (half if only solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal). Daily challenges earn half of that, also when solved later.',
     'how.bubbles': 'Score per level of the campaign and the holidays: 4 points per difficulty step, 2 per star and 4 for each badge (Flawless and Optimal), a third of a Crates level. Daily challenges earn half of that, also when played later.',
     'how.hive': 'Score per level of the campaign and the holidays: 12 points per difficulty step for solving it (half if only solved with a tip), 6 per star and 12 for each badge (Flawless and Swift), as in Crates. Daily challenges earn half of that, also when solved later.',
+    'how.escape': 'Score per level of the campaign and the holidays: 12 points per difficulty step for solving it (half if only solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal), as in Crates. Daily challenges earn half of that, also when solved later.',
     'how.bubbles-zen': 'Points from popped and cut-off bubbles in Zen mode, all runs together.',
     'how.bubbles-rush': 'The longest a player survived in Rush mode.',
     'how.hive-legacy': "The levels from before Hive's difficulty was reworked (Challenges, Legacy), scored like Hive's levels by today's rating; Extreme and Unfair count as Master. They add into no other board.",
@@ -41,6 +42,7 @@ export const { t } = createI18n({
     'how.crates': 'Punkte je Level der Kampagne und der Feiertage: 12 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 6 je Stern und 12 je Abzeichen (Makellos und Optimal). Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
     'how.bubbles': 'Punkte je Level der Kampagne und der Feiertage: 4 je Schwierigkeitsstufe, 2 je Stern und 4 je Abzeichen (Makellos und Optimal), ein Drittel eines Crates-Levels. Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gespielt werden.',
     'how.hive': 'Punkte je Level der Kampagne und der Feiertage: 12 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 6 je Stern und 12 je Abzeichen (Fehlerfrei und Flink), wie bei Crates. Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
+    'how.escape': 'Punkte je Level der Kampagne und der Feiertage: 12 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 6 je Stern und 12 je Abzeichen (Makellos und Optimal), wie bei Crates. Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
     'how.bubbles-zen': 'Punkte aus geplatzten und abgeschnittenen Blasen im Zen-Modus, alle Runden zusammen.',
     'how.bubbles-rush': 'Die längste Zeit, die ein Spieler im Rush-Modus überlebt hat.',
     'how.hive-legacy': 'Die Level aus der Zeit, bevor die Schwierigkeit von Hive überarbeitet wurde (Challenges, Legacy), gewertet wie die Level von Hive nach heutiger Bewertung; Extrem und Unfair zählen als Meister. Sie fließen in keine andere Bestenliste ein.',
@@ -48,4 +50,4 @@ export const { t } = createI18n({
 });
 
 /** Boards with a word on how their score is made; a new game adds its own "how.<id>" text. */
-export const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'bubbles-zen', 'bubbles-rush', 'hive-legacy'];
+export const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'escape', 'bubbles-zen', 'bubbles-rush', 'hive-legacy'];

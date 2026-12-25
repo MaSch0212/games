@@ -3,6 +3,9 @@ import { createEffect, createRoot, on } from 'solid-js';
 import { sync } from '../shared/account';
 import { onSynced } from '../shared/synced';
 import { bubblesSource } from '../bubbles/achievements';
+import { escapeSource } from '../escape/achievements';
+import { endless as escapeEndless } from '../escape/state/endless';
+import { save as escapeSave } from '../escape/state/save';
 import { hiveSource } from '../hive/achievements';
 import { endless as hiveEndless } from '../hive/state/endless';
 import { save as hiveSave } from '../hive/state/save';
@@ -24,9 +27,11 @@ export function watchAchievements() {
   achievements.register(cratesSource());
   achievements.register(bubblesSource());
   achievements.register(hiveSource());
+  achievements.register(escapeSource());
   const check = () => void achievements.check();
   onSynced(achievements.settle);
   save.onChange(check);
+  escapeSave.onChange(check);
   mine.onChange(check);
   createRoot(() => {
     createEffect(on([catalogVersion, sharedLevels, testing], check, { defer: true }));
@@ -34,6 +39,7 @@ export function watchAchievements() {
     createEffect(on([bubblesSave.revision, bubblesEndless.count, arcade.zenTotal, arcade.rushBest], check, { defer: true }));
     // Hive: its progress and its Endless levels
     createEffect(on([hiveSave.revision, hiveEndless.count], check, { defer: true }));
+    createEffect(on(escapeEndless.count, check, { defer: true }));
     // progress from the account (other devices) came in
     createEffect(on(() => sync().status === 'ok' && sync().at, (ok) => { if (ok) check(); }, { defer: true }));
   });

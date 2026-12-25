@@ -54,6 +54,32 @@ function playedHive(): boolean {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-escape',
+    after: '1.11.1',
+    icon: 'door-open',
+    image: '/covers/escape.webp',
+    link: { href: '/escape', label: { en: 'Play Escape', de: 'Escape spielen' } },
+    title: { en: 'A new game: Escape', de: 'Ein neues Spiel: Escape' },
+    text: {
+      en: 'Slide the coloured blocks out of the field, each through an exit of its own colour. It is in beta: levels may still change.',
+      de: 'Schiebe die farbigen Blöcke aus dem Feld, jeden durch einen Ausgang in seiner Farbe. Es ist in der Beta: Level können sich noch ändern.',
+    },
+    points: {
+      en: [
+        '710 levels on fields of every shape, with something new every few chapters: ice, locks, shutters, paint, bombs and more',
+        'No clock: take your time, and undo as often as you like',
+        'Daily challenges and holiday levels, with their own leaderboard',
+        'Endless, and a workshop to build your own levels and share them',
+      ],
+      de: [
+        '710 Level auf Feldern in jeder Form, und alle paar Kapitel kommt etwas Neues dazu: Eis, Schlösser, Rolltore, Farbe, Bomben und mehr',
+        'Keine Uhr: Lass dir Zeit, und nimm Züge zurück, so oft du willst',
+        'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
+        'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',
+      ],
+    },
+  },
+  {
     id: '2026-12-new-look',
     after: '1.10.0',
     icon: 'sparkles',
@@ -169,7 +195,7 @@ export const NEWS: News[] = [
 
 const KEY = 'games.newsSeen';
 /** Keys only a player who has used the app before has: their progress, or the first start's sound setup done. */
-const RETURNING = ['games.crates.v2', 'games.bubbles.v2', 'games.hive.v1', 'games.account', 'games.theme', 'games.betaSeen'];
+const RETURNING = ['games.crates.v2', 'games.bubbles.v2', 'games.hive.v1', 'games.escape.v1', 'games.account', 'games.theme', 'games.betaSeen'];
 
 function read(): string[] | null {
   try {

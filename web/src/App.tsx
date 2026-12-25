@@ -25,6 +25,13 @@ import { EndlessGamePage as BubblesEndlessPage } from './bubbles/game/EndlessGam
 import { EditorPage as BubblesEditorPage } from './bubbles/editor/EditorPage';
 import { OwnGamePage as BubblesOwnPage, SharedGamePage as BubblesSharedPage } from './bubbles/game/WorkshopGamePage';
 import { RushPage as BubblesRushPage, ZenPage as BubblesZenPage } from './bubbles/game/ArcadePage';
+import { HubPage as EscapeHubPage } from './escape/ui/HubPage';
+import { GamePage as EscapeGamePage } from './escape/game/GamePage';
+import { EndlessGamePage as EscapeEndlessGamePage } from './escape/game/EndlessGamePage';
+import { DailyGamePage as EscapeDailyGamePage } from './escape/game/DailyGamePage';
+import { HolidayGamePage as EscapeHolidayGamePage } from './escape/game/HolidayGamePage';
+import { EditorPage as EscapeEditorPage } from './escape/editor/EditorPage';
+import { OwnGamePage as EscapeOwnPage, SharedGamePage as EscapeSharedPage } from './escape/game/WorkshopGamePage';
 import { HubPage as HiveHubPage } from './hive/ui/HubPage';
 import { GamePage as HiveGamePage } from './hive/game/GamePage';
 import { EndlessGamePage as HiveEndlessGamePage } from './hive/game/EndlessGamePage';
@@ -78,6 +85,14 @@ export function App() {
         <Route path="/bubbles/shared/:id" component={BubblesSharedPage} />
         <Route path="/bubbles/zen" component={BubblesZenPage} />
         <Route path="/bubbles/rush" component={BubblesRushPage} />
+        <Route path="/escape" component={EscapeHubPage} />
+        <Route path="/escape/level/:n" component={EscapeGamePage} />
+        <Route path="/escape/endless/:id" component={EscapeEndlessGamePage} />
+        <Route path="/escape/daily/:date" component={EscapeDailyGamePage} />
+        <Route path="/escape/holiday/:id" component={EscapeHolidayGamePage} />
+        <Route path="/escape/editor/:id?" component={EscapeEditorPage} />
+        <Route path="/escape/mine/:id" component={EscapeOwnPage} />
+        <Route path="/escape/shared/:id" component={EscapeSharedPage} />
         <Route path="/hive" component={HiveHubPage} />
         <Route path="/hive/level/:n" component={HiveGamePage} />
         <Route path="/hive/endless/:id" component={HiveEndlessGamePage} />

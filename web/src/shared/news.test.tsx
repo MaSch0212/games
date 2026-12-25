@@ -133,17 +133,18 @@ test('an announcement\'s choice is done when the dialog closes with its box tick
   view.unmount();
 });
 
-test('the line about Zen is in the first card, for those who have played it before', async () => {
-  expect(NEWS[0].note!.lead!.en).toBe('Zen has moved.');
+test('the line about Zen is in the card of the new look, for those who have played it before', async () => {
+  const look = NEWS.find((n) => n.id === '2026-12-new-look')!;
+  expect(look.note!.lead!.en).toBe('Zen has moved.');
   for (const n of NEWS) if (n.note) for (const l of ['en', 'de'] as const) expect(n.note.lead![l] && n.note.text[l]).toBeTruthy();
   const { WhatsNew } = await import('./WhatsNew');
   const { arcade } = await import('../bubbles/state/arcade');
   localStorage.setItem('games.soundSetup', 'done');
-  localStorage.setItem('games.newsSeen', '[]');
+  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => n !== look).map((n) => n.id)));
   window.history.replaceState(null, '', '/');
   render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
   // (every card is in the dialog twice, once unseen: it gives the dialog the height of the largest)
-  const card = within(screen.getByRole('heading', { name: NEWS[0].title.en }).closest<HTMLElement>('.news-card')!);
+  const card = within(screen.getByRole('heading', { name: look.title.en }).closest<HTMLElement>('.news-card')!);
   expect(card.queryByText('Zen has moved.')).toBeNull();
   arcade.merge([{ game: 'bubbles', mode: 'zen', day: '2026-12-01', value: 500 }]); // from the account, a moment later
   card.getByText('Zen has moved.');
