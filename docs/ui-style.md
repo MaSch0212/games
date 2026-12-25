@@ -299,12 +299,12 @@ ledge: at the top it hid the goals and the first row.
 
 ### `VolumeRow`
 
-A sound channel in the settings and at the first start (`shared/VolumeRow.tsx`): speaker, name, volume, slider. Muted it keeps its volume in grey.
+A sound channel in the settings, at the first start and in an announcement about sound (`shared/VolumeRow.tsx`): speaker, name, volume, slider. Muted it keeps its volume in grey.
 
 ### `What's new`
 
 An announcement is a card in `NewsDialog` (`shared/WhatsNew.tsx`), filled from `NEWS`: picture, title, date, text, points, a blue line for some players only
-(`note`), a choice, a button. Several have one size, so Next stays where it is: as high as the largest needs (all of them are laid out unseen), up to
+(`note`), the sound effects' and music's `VolumeRow`s (`sound`), a choice, a button. Several have one size, so Next stays where it is: as high as the largest needs (all of them are laid out unseen), up to
 the window; only then the text scrolls.
 
 ### `Pim`

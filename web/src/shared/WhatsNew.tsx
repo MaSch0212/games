@@ -18,11 +18,12 @@ import { Dialog } from './ui/Dialog';
 import { onTop } from './ui/overlay';
 import { Pim } from './ui/Pim';
 import { localDate, releasedAfter, serverVersions } from './versions';
+import { VolumeRow } from './VolumeRow';
 import './whats-new.css';
 
 const { lang, t } = createI18n({
-  en: { title: "What's new", ok: 'Got it', back: 'Back', next: 'Next', at: '{n} of {m}' },
-  de: { title: 'Was ist neu', ok: 'Verstanden', back: 'Zurück', next: 'Weiter', at: '{n} von {m}' },
+  en: { title: "What's new", ok: 'Got it', back: 'Back', next: 'Next', at: '{n} of {m}', sfx: 'Sound effects', music: 'Music' },
+  de: { title: 'Was ist neu', ok: 'Verstanden', back: 'Zurück', next: 'Weiter', at: '{n} von {m}', sfx: 'Soundeffekte', music: 'Musik' },
 });
 
 /** The announcements' language: the app's, English for any other */
@@ -69,13 +70,15 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
   createEffect(on(i, () => { const s = scroller(); if (s) s.scrollTop = 0; }, { defer: true }));
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !onTop('.whats-new')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || !onTop('.whats-new') || onSlider(e)) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (turn(e.key === 'ArrowRight' ? 1 : -1)) sfx('tap'); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const s = scroller(); if (s) s.scrollTop += e.key === 'ArrowDown' ? 60 : -60; }
     };
     window.addEventListener('keydown', onKey);
     onCleanup(() => window.removeEventListener('keydown', onKey));
   });
+  /** On a volume's slider the arrow keys and a drag are for it. */
+  const onSlider = (e: Event) => e.target instanceof Element && !!e.target.closest('.ui-slider');
   let down: { x: number; y: number } | null = null;
   const swipe = (e: PointerEvent) => {
     const dx = down ? e.clientX - down.x : 0, dy = down ? e.clientY - down.y : 0;
@@ -92,6 +95,12 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
         {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
       </Show>
       <p>{p.a.text[L]}</p>
+      <Show when={p.a.sound}>
+        <div class="news-sound">
+          <VolumeRow channel="sfx" icon="volume-2" label={t('sfx')} />
+          <VolumeRow channel="music" icon="music" label={t('music')} />
+        </div>
+      </Show>
       <Show when={p.a.points?.[L]}>
         {(points) => <ul class="news-points"><For each={points()}>{(p) => <li><Icon name="check" class="ui-i" /><span>{p}</span></li>}</For></ul>}
       </Show>
@@ -147,7 +156,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
           </Button>
         </>
       )}>
-      <div ref={body} class="news-card" aria-live="polite" onPointerDown={(e) => { if (e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY }; }} onPointerUp={swipe} onPointerCancel={() => { down = null; }}>
+      <div ref={body} class="news-card" aria-live="polite" onPointerDown={(e) => { if (e.pointerType !== 'mouse' && !onSlider(e)) down = { x: e.clientX, y: e.clientY }; }} onPointerUp={swipe} onPointerCancel={() => { down = null; }}>
         <Show when={card()} keyed>
           {(a) => <Words a={a} />}
         </Show>

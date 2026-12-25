@@ -249,3 +249,20 @@ test('an announcement\'s button makes no second step to the view that is open al
   expect(push).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
 });
+
+test('the news of the new sounds turns them on right there, and its sliders do not turn the cards', async () => {
+  const { NewsDialog } = await import('./WhatsNew');
+  const { audioPrefs, setOn } = await import('./audio');
+  setOn('sfx', false); setOn('music', false);
+  const news = NEWS.find((n) => n.id === '2026-12-new-sound')!;
+  render(() => <NewsDialog news={[news, a]} onClose={() => {}} onGo={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on: Music' }));
+  expect([audioPrefs().music.on, audioPrefs().sfx.on]).toEqual([true, false]);
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on: Sound effects' }));
+  expect(audioPrefs().sfx.on).toBe(true);
+  const slider = screen.getByRole('slider', { name: 'Volume: Music' });
+  fireEvent.keyDown(slider, { key: 'ArrowRight' });
+  const touch = (type: string, x: number) => slider.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 5 }), { pointerType: 'touch' }));
+  touch('pointerdown', 200); touch('pointerup', 50);
+  expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(news.title.en);
+});

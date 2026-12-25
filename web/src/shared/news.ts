@@ -30,6 +30,8 @@ export type News = {
   title: Record<Lang, string>;
   /** a line under the title */
   text: Record<Lang, string>;
+  /** The switches and sliders for sound effects and music, below the text: what they change holds at once, as in the settings. */
+  sound?: boolean;
   /** short points below it */
   points?: Record<Lang, string[]>;
   /** A line of its own for some players only, set off in blue (`lead`: its first words, bold), e.g. where a thing they use has moved. */
@@ -63,6 +65,18 @@ function playedBubbles(): boolean {
 }
 
 export const NEWS: News[] = [
+  {
+    id: '2026-12-new-sound',
+    after: '1.12.0',
+    icon: 'music',
+    covers: ['jewels', 'bubbles', 'crates'],
+    title: { en: 'New music and new sounds', de: 'Neue Musik und neue Sounds' },
+    text: {
+      en: 'Every game has its own calm music now, and all sounds are new: wood in Crates, drops in Bubbles, glass in Jewels. Turn on what you would like to hear.',
+      de: 'Jedes Spiel hat jetzt seine eigene ruhige Musik, und alle Sounds sind neu: Holz in Crates, Tropfen in Bubbles, Glas in Jewels. Schalte ein, was du hören möchtest.',
+    },
+    sound: true,
+  },
   {
     id: '2026-12-my-games',
     after: '1.11.1',
