@@ -8,10 +8,11 @@ afterEach(() => detach());
 function board(turn = false) {
   const canvas = document.createElement('canvas'), move = vi.fn();
   let selected = -1;
-  const renderer = { finish() {}, setCursor() {}, select: (i: number) => { selected = i; }, selected: () => selected, cellAt: (x: number, y: number) => x < 0 || y < 0 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100) };
+  const falling = new Set<number>();
+  const renderer = { resting: (i: number) => !falling.has(i), setCursor() {}, select: (i: number) => { selected = i; }, selected: () => selected, cellAt: (x: number, y: number) => x < 0 || y < 0 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100) };
   detach = attachInput(canvas, { renderer: () => renderer as never, blocked: () => false, size: { cols: 4, rows: 4, turn }, movable: (i) => i !== 15, move });
   const at = (type: string, x: number, y: number, pointerId = 1, pointerType = 'touch') => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId, isPrimary: pointerId === 1, pointerType }));
-  return { move, renderer, at, tap: (x: number, y: number) => { at('pointerdown', x, y); at('pointerup', x, y); } };
+  return { move, renderer, falling, at, tap: (x: number, y: number) => { at('pointerdown', x, y); at('pointerup', x, y); } };
 }
 const press = (key: string, repeat = false) => window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }));
 
@@ -78,4 +79,20 @@ test('a tap turns a block', () => {
   const { move, tap } = board(true);
   tap(150, 150);
   expect(move.mock.calls).toEqual([[{ kind: 'turn', at: 5 }]]);
+});
+
+test('while jewels fall, those at rest are swapped; one that is held is swapped once it has landed, from where it lies then', () => {
+  const { move, renderer, falling, at, tap } = board();
+  falling.add(2).add(6);
+  at('pointerdown', 50, 50); at('pointermove', 90, 50); at('pointerup', 90, 50);
+  expect(move).toHaveBeenLastCalledWith({ kind: 'swap', a: 0, b: 1 });
+  tap(250, 50);
+  expect(renderer.selected()).toBe(-1);
+  tap(150, 50); tap(250, 50);
+  expect(move).toHaveBeenCalledTimes(1);
+  at('pointerdown', 50, 50);
+  falling.add(0); at('pointermove', 90, 50);
+  expect(move).toHaveBeenCalledTimes(1);
+  falling.clear(); renderer.select(4); at('pointermove', 91, 50);
+  expect(move).toHaveBeenLastCalledWith({ kind: 'swap', a: 4, b: 5 });
 });

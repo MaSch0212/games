@@ -850,6 +850,8 @@ generator drops a puzzle that swaps made without a thought often solve).
 add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier), Whirl (blocks are turned,
 fuses fall in), Lanterns (they light up at the bottom, ever more of them, and rise a cell with every move; one that gets away at the top ends the
 run) and Dig (stones lie at the bottom; once they are low enough the board goes a row deeper, which gives more moves). Each has a board on the leaderboard. Every run but Rush's waits on the device until it is over.
+A move in a mode is worked out bit by bit as it is shown (`joinRun`, `stepRun`), so one made while jewels at rest lie beside falling ones joins
+the cascade; nothing is skipped. In a level a move is shown to its end first. Why: "Moves during a cascade" in the design.
 
 **How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):
 

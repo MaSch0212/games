@@ -4,8 +4,12 @@
 // at the bottom, and once they are low enough the board goes a row deeper, which gives more moves; the run ends without.
 // A run is a level without goals and its state; what a mode adds stands beside it. No clock here: the page tells how
 // much time went by (rushTick).
-import { cellText, colorOf, fuseOf, hasTime, holdsOf, isLantern, isStone, kindOf, parseCell, PRISM } from './cells.js';
-import { doomed, hasMove, initialState, loadLevel, play } from './engine.js';
+// A move is played out bit by bit, as it is shown: `joinRun` makes it, each `stepRun` clears once, lets fall once, or does
+// what follows a move once the board is still. Until then (`run.live`) further moves can join: theirs is the next step of the
+// cascade, with its points. Every move costs what it always does (a fuse's number, one of Dig's moves), but a fuse runs out,
+// the lanterns rise and the board goes deeper only when it is still, once however many moves were made.
+import { cellText, EMPTY, colorOf, fuseOf, hasTime, holdsOf, isLantern, isStone, kindOf, parseCell, PRISM } from './cells.js';
+import { burn, calmDown, clearRound, copy, digRound, doomed, fallRound, hasMove, initialState, loadLevel, makeMove, MAX_STEPS, rise, shuffle } from './engine.js';
 import { makeRng } from './random.js';
 
 export const MODES = ['classic', 'zen', 'rush', 'whirl', 'lanterns', 'dig'];
@@ -32,6 +36,8 @@ export const CAUGHT = 15;
 export const DIG_MOVES = 25, ROW_MOVES = 4, DEEP = 10;
 /** Classic: for so many moves a board without a move is shuffled; from then on the run ends there. */
 export const CLASSIC_SAFE = 30;
+/** The points of a cascade grow up to this step: with quick moves it could go on for ever. */
+export const TOP_STEP = 8;
 /** The level behind a run after so many moves: what comes in changes, and whether Classic still shuffles. */
 export const runLevel = (mode, moves = 0, depth = 0, rows = ROWS) => loadLevel({ rows, colors: { zen: 6, lanterns: 6, dig: 5 }[mode] ?? 7, turn: mode === 'whirl', ends: mode === 'classic' && moves >= CLASSIC_SAFE, spawn: SPAWN[mode](moves, depth) });
 
@@ -42,7 +48,7 @@ function digRows(seed) {
 }
 export function newRun(mode, seed) {
   const L = runLevel(mode, 0, 0, mode === 'dig' ? digRows(seed) : ROWS);
-  return { mode, L, state: initialState({ ...L, seed }), points: 0, heat: 0, since: Infinity, left: mode === 'rush' ? RUSH_MS : Infinity };
+  return { mode, L, state: initialState({ ...L, seed }), points: 0, heat: 0, since: Infinity, left: mode === 'rush' ? RUSH_MS : Infinity, live: null };
 }
 
 /** What points are multiplied with: Classic by the points so far, Rush by how quick the lines come. */
@@ -54,16 +60,55 @@ export function multiplier(run) {
   return 1;
 }
 
-/** A move in a run: the run after it, the engine's result and the points it brought; null when it is not allowed. */
-export function playRun(run, move) {
-  if (runOver(run)) return null;
-  const result = play(run.L, run.state, move);
-  if (!result) return null;
+/** Whether the run takes a move now, also while a cascade is under way. */
+const open = (run) => !(run.mode === 'rush' && run.left <= 0) && !doomed(run.state) && !(run.mode === 'dig' && digLeft(run) <= 0);
+/** Makes a move, on a still board or in a cascade under way; null when it is not allowed. What it clears comes with stepRun. */
+export function joinRun(run, move) {
+  if (!open(run)) return null;
+  const { live } = run, L = live ? runLevel(run.mode, run.state.moves, run.state.depth) : run.L, state = copy(run.state);
+  if (live?.owed) burn(state, 1); // the move before this one
+  if (!makeMove(L, state, move)) return null;
   const quick = run.since <= QUICK_MS, heat = run.mode === 'rush' ? (quick ? Math.min(run.heat + 1, FULL * (MOST - 1)) : Math.max(0, run.heat - FULL)) : 0;
-  const points = result.points * multiplier(run);
-  const time = result.steps.reduce((n, s) => n + s.time, 0) * TIME_JEWEL_MS;
-  const next = { ...run, L: runLevel(run.mode, result.state.moves, result.state.depth), state: result.state, points: run.points + points, heat, since: 0, left: Math.min(Math.max(RUSH_MOST_MS, run.left), run.left + time) };
-  return { run: next, result, points, time };
+  // chain: the last step of the cascade; rounds: those since the last move; moves: those not cleared yet; owed: what follows
+  // a move is still to come; factor: what the points are multiplied with
+  return { ...run, L, state, heat, since: 0, live: { chain: live?.chain ?? 0, rounds: 0, moves: [...(live?.moves ?? []), move], owed: true, factor: multiplier(run) } };
+}
+
+/**
+ * The next bit of a move under way: the run after it (`live` null: the board is still again), the engine's step (null:
+ * nothing to show), whether the board was shuffled, the points and the time it brought.
+ */
+export function stepRun(run) {
+  const { L } = run, st = copy(run.state);
+  let { chain, rounds, moves, owed, factor } = run.live, step = null, shuffled = false, still = false;
+  const holes = st.cells.includes(EMPTY);
+  // while something has yet to fall only a move can have made a line
+  if (!doomed(st) && (moves.length || !holes)) {
+    if (rounds < MAX_STEPS) step = clearRound(L, st, Math.min(TOP_STEP, chain + 1), moves);
+    else calmDown(L, st.cells);
+    if (step?.cleared.length || step?.hit.length) { chain++; rounds++; } else step = null;
+  }
+  if (!step && !doomed(st) && holes) step = fallRound(L, st, rounds);
+  else if (!step) {
+    chain = rounds = 0;
+    if (owed) { owed = false; burn(st); if (!st.fused) step = rise(L, st); }
+    step ??= digRound(L, st);
+    if (!step) { still = true; shuffled = shuffle(L, st); }
+  }
+  const points = (step?.points ?? 0) * factor, time = run.left > 0 ? (step?.time ?? 0) * TIME_JEWEL_MS : 0;
+  const next = { ...run, state: st, points: run.points + points, left: Math.min(Math.max(RUSH_MOST_MS, run.left), run.left + time), live: still ? null : { chain, rounds, moves: [], owed, factor } };
+  if (still) next.L = runLevel(run.mode, st.moves, st.depth);
+  return { run: next, step, shuffled, points, time };
+}
+
+/** A whole move in a run that no other joins: the run after it, its steps and the points it brought; null when it is not allowed. */
+export function playRun(run, move) {
+  let next = joinRun(run, move);
+  if (!next) return null;
+  const steps = [];
+  let shuffled = false;
+  while (next.live) { const r = stepRun(next); next = r.run; if (r.step) steps.push(r.step); shuffled ||= r.shuffled; }
+  return { run: next, result: { state: next.state, steps, shuffled }, points: next.points - run.points };
 }
 
 /** Rush: `ms` of play have gone by. */
@@ -71,6 +116,7 @@ export const rushTick = (run, ms) => (run.mode === 'rush' ? { ...run, left: Math
 
 export function runOver(run) {
   if (run.mode === 'rush') return run.left <= 0;
+  if (run.live) return false;
   if (doomed(run.state)) return true;
   if (run.mode === 'dig' && digLeft(run) <= 0) return true;
   return (run.mode === 'classic' || run.mode === 'dig') && !hasMove(run.L, run.state);

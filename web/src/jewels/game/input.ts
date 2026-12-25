@@ -33,30 +33,33 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   const picked = () => h.renderer().selected(), pick = (i: number) => h.renderer().select(i);
   const beside = (i: number, dx: number, dy: number) => { const x = (i % cols) + dx, y = Math.floor(i / cols) + dy; return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : y * cols + x; };
   const near = (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => beside(a, x!, y!) === b);
+  /** Whether these jewels are at rest, while others may be cleared or fall. */
+  const still = (...cells: number[]) => cells.every((i) => h.renderer().resting(i));
   const swap = (a: number, b: number) => { pick(-1); if (b >= 0) h.move({ kind: 'swap', a, b }); };
 
   const onDown = (e: PointerEvent) => {
     if (h.blocked() || e.button > 0 || (press && e.isPrimary === false)) return; // one finger plays
-    h.renderer().finish(); // what is pressed is what stands there once all has fallen
     h.renderer().setCursor(-1);
     cursor = -1;
     const i = h.renderer().cellAt(e.clientX, e.clientY, turn);
     if (i < 0) { pick(-1); return; }
     canvas.setPointerCapture?.(e.pointerId);
-    if (!turn && picked() >= 0 && near(picked(), i)) { swap(picked(), i); return; }
+    if (!turn && picked() >= 0 && near(picked(), i) && still(picked(), i)) { swap(picked(), i); return; }
     press = { id: e.pointerId, i, x: e.clientX, y: e.clientY, was: picked() === i };
-    if (turn) h.renderer().setCursor(i); else pick(h.movable(i) ? i : -1);
+    if (turn) h.renderer().setCursor(i); else pick(still(i) && h.movable(i) ? i : -1);
   };
   const onMove = (e: PointerEvent) => {
     if (h.blocked() || (press && press.id !== e.pointerId)) return;
     if (press && e.pointerType === 'mouse' && !e.buttons) press = null; // its end was lost
     if (turn) { if (e.pointerType === 'mouse' || press) h.renderer().setCursor(h.renderer().cellAt(e.clientX, e.clientY, true)); return; }
-    if (!press || picked() !== press.i) return;
+    // (not press.i: a jewel that is held falls with the others, and stays held)
+    if (!press || picked() < 0) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_PX) return;
-    const from = press.i;
+    const from = picked(), to = Math.abs(dx) > Math.abs(dy) ? beside(from, Math.sign(dx), 0) : beside(from, 0, Math.sign(dy));
+    if (!still(from, to)) return; // it is swapped once both have come to rest, should the finger still be there
     press = null;
-    swap(from, Math.abs(dx) > Math.abs(dy) ? beside(from, Math.sign(dx), 0) : beside(from, 0, Math.sign(dy)));
+    swap(from, to);
   };
   const onUp = (e: PointerEvent) => {
     const was = press;
@@ -81,16 +84,15 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
       else {
         const to = beside(cursor, ...way);
         if (to < 0 || (turn && (to % cols === cols - 1 || to >= (rows - 1) * cols))) return;
-        if (picked() === cursor) swap(cursor, to);
+        if (picked() === cursor && still(cursor, to)) swap(cursor, to);
         cursor = to;
       }
       h.renderer().setCursor(cursor);
     } else if ((e.key === ' ' || e.key === 'Enter') && cursor >= 0) {
       e.preventDefault();
       if (e.repeat) return;
-      h.renderer().finish();
       if (turn) h.move({ kind: 'turn', at: cursor });
-      else pick(picked() === cursor || !h.movable(cursor) ? -1 : cursor);
+      else pick(picked() === cursor || !still(cursor) || !h.movable(cursor) ? -1 : cursor);
     } else if (e.key === 'Escape' && picked() >= 0) pick(-1);
   };
   const on: [string, (e: never) => void][] = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel], ['pointerleave', onLeave], ['contextmenu', onMenu]];

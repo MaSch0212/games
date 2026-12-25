@@ -1,5 +1,7 @@
 // The modes on screen: a run without a level (core/arcade.js). Zen adds up its points, the others end
 // and count the best run; every board but Rush's is kept on the device and goes on next time.
+// A move is worked out as it is shown, bit by bit (core/arcade.js stepRun). One made meanwhile waits for the end of the bit
+// being shown and joins there. The points count, and the board is kept, once all is still, or when the player leaves.
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { fmtTime, myRank } from '../../leaderboard/boards';
 import { signInEnabled } from '../../shared/account';
@@ -16,12 +18,13 @@ import { overlayOpen } from '../../shared/ui/overlay';
 import { ask } from '../../shared/ui/Question';
 import { moveDone } from '../achievements';
 import { t } from '../arcade-strings';
-import { digLeft, highestLantern, MODES, multiplier, newRun, packRun, playRun, runOver, rushTick, shortestFuse, unpackRun } from '../core/arcade.js';
+import { digLeft, highestLantern, joinRun, MODES, multiplier, newRun, packRun, runOver, rushTick, stepRun, shortestFuse, unpackRun } from '../core/arcade.js';
 import { movable } from '../core/cells.js';
+import { cellsOf, isSpark } from '../core/engine.js';
 import { tip } from '../core/solver.js';
 import { fmt } from '../i18n';
 import type { Move } from '../levels';
-import { arcade, type Mode } from '../state/arcade';
+import { arcade, type Mode, type SavedRun } from '../state/arcade';
 import { save } from '../state/save';
 import { Board, useBoard } from './Board';
 import { HelpDialog } from './HelpDialog';
@@ -44,8 +47,6 @@ function begin(mode: Mode): Run {
 export function Arcade(props: { mode: Mode }) {
   const mode = props.mode, rush = mode === 'rush', zen = mode === 'zen', whirl = mode === 'whirl';
   const [run, setRun] = createSignal<Run>(begin(mode));
-  /** The run as it is on screen: the points follow a move once it has been shown. */
-  const [seen, setSeen] = createSignal<Run>(run());
   const feats = featuresOf(mode), unseen = feats.filter((f) => !save.seen(f));
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
     save.seen(mode) ? null : { basics: !save.seen('basic') && !MODES.some((m: string) => save.seen(m)), feats: unseen });
@@ -57,37 +58,82 @@ export function Arcade(props: { mode: Mode }) {
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement;
   const board = useBoard();
   let renderer: ReturnType<typeof createRenderer> | undefined;
-  let moveNo = 0; // what is shown of a move may be cut short by the next one or by the end of the run
+  let moveNo = 0; // what is shown of a move may be cut short by a new run
   let ended = false, timer = 0;
+  /** Moves made while something was shown, each with the jewels it is meant for. */
+  let waiting: { move: Move; cells: number[] }[] = [];
+  /** Of the move under way: its steps, how many moves it is, the points before it. */
+  let steps: NonNullable<ReturnType<typeof stepRun>>['step'][] = [], moves = 0, before = run().points;
+  /** The run has ended, but not been told yet: what is shown comes first. */
+  let end: ReturnType<typeof finish> | null = null;
+  let wantTip = false;
+  /** The board as this page has put it into the store, or found it there. */
+  let stored: SavedRun | null = arcade.board(mode) && unpackRun(arcade.board(mode)) ? { ...arcade.board(mode)! } : null;
 
   const blocked = () => ended || !!help() || !!over() || overlayOpen();
   const back = { href: `/jewels#${mode}`, label: t(mode) };
 
+  function refuse(m: Move) {
+    if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(run().state.cells[i]!))) renderer!.refuse(m.a, m.b); else sfx('bump');
+  }
   async function move(m: Move) {
     if (blocked()) return;
-    const before = run(), r = playRun(before, m);
-    if (!r) {
-      if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(before.state.cells[i]!))) void renderer!.refuse(m.a, m.b); else sfx('bump');
+    const cells = cellsOf(run().L, m);
+    if (renderer!.playing()) {
+      if (cells.every((i) => renderer!.resting(i))) waiting.push({ move: m, cells: cells.map((i) => run().state.cells[i]!) }); else sfx('bump');
       return;
     }
+    if (!joinRun(run(), m)) { refuse(m); return; }
     const no = ++moveNo;
+    wantTip = false;
+    waiting = [{ move: m, cells: cells.map((i) => run().state.cells[i]!) }];
     if (rush && !started()) startClock();
-    setRun(r.run);
-    moveDone(r.result);
-    // the points count from here on, not once they have been shown: the player may leave before that
-    const end = !rush && runOver(r.run) ? finish() : null;
-    if (zen) arcade.add('zen', r.points, packRun(r.run)); else if (!rush && !end) arcade.keep(mode, packRun(r.run));
-    await renderer!.play(r.result, m, multiplier(before));
+    await renderer!.run(() => (no === moveNo ? next() : null));
     if (no !== moveNo) return;
-    setSeen(r.run);
-    if (end) showEnd(end);
+    if (end) showEnd(end); else if (wantTip) showTip();
+  }
+
+  /** The next bit to show: the moves made meanwhile, then what comes of them and of what was under way. Null: all is still. */
+  function next() {
+    let r = run();
+    const joined: Move[] = [], taken = new Set<number>();
+    while (waiting.length && !ended) {
+      const { move: m, cells } = waiting[0]!, at = cellsOf(r.L, m);
+      // together only what does not touch; two special jewels go off alone
+      if (joined.length && (isSpark(r.state, m) || at.some((i) => taken.has(i)))) break;
+      waiting.shift();
+      if (at.some((i, k) => run().state.cells[i] !== cells[k])) continue; // its jewels have gone meanwhile
+      const spark = isSpark(r.state, m), after = joinRun(r, m);
+      if (!after) { refuse(m); continue; }
+      r = after;
+      joined.push(m);
+      for (const i of at) taken.add(i);
+      if (spark) break;
+    }
+    if (!r.live) return null;
+    if (joined.length) { if (!moves) before = run().points; moves += joined.length; }
+    const { factor } = r.live as { factor: number }, s = stepRun(r);
+    if (s.step) steps.push(s.step);
+    setRun(s.run);
+    if (!s.run.live) settled();
+    return { moves: joined, step: s.step, shuffled: s.shuffled, state: s.run.state, factor };
+  }
+  /** All is still: the points count, and the board is kept, whether it has all been shown or not. */
+  function settled() {
+    const r = run(), earned = r.points - before;
+    moveDone({ steps: steps as never }, moves);
+    steps = []; moves = 0;
+    if (rush ? ended : runOver(r)) { end = finish(); return; }
+    if (rush) return;
+    stored = packRun(r);
+    if (zen) arcade.add('zen', earned, { ...stored }); else arcade.keep(mode, { ...stored }); // (a copy: the store changes the one it has)
   }
 
   /** The run is over: its points count. */
   function finish() {
     ended = true;
     const points = run().points, before = arcade.best(mode);
-    if (!rush) arcade.keep(mode, null);
+    if (!rush) { stored = null; arcade.keep(mode, null); }
     const end = { points, before, best: arcade.record(mode, points) };
     if (signInEnabled()) void myRank('jewels', mode).then(setRank);
     return end;
@@ -116,10 +162,11 @@ export function Arcade(props: { mode: Mode }) {
       setRun(next);
       if (next.left < HURRY_MS && Math.ceil(next.left / 1000) < Math.ceil(was / 1000) && next.left > 0) sfx('click', { rate: 1.3 });
       if (runOver(next)) {
-        moveNo++;
-        renderer!.finish();
-        setSeen(next);
-        showEnd(finish());
+        // no more moves, but what is under way goes on and counts
+        ended = true;
+        waiting = [];
+        if (!next.live) end = finish();
+        if (!renderer!.playing()) showEnd(end!);
         return;
       }
     }
@@ -127,23 +174,25 @@ export function Arcade(props: { mode: Mode }) {
   }
 
   /** A Rush run that is given up counts with the points it has, like the others'. */
-  const giveUp = () => { if (rush && started() && !ended) arcade.record(mode, run().points); };
+  const giveUp = () => { renderer?.finish(); if (rush && started() && !ended) arcade.record(mode, run().points); };
   function restart() {
     giveUp();
     const done = ended;
     ended = true; // what goes from the store now is this run
-    if (!rush && !done) arcade.keep(mode, null);
+    if (!rush && !done) { stored = null; arcade.keep(mode, null); }
     show(done ? begin(mode) : fresh(mode)); // after an end, a kept board is a run another tab has under way
   }
-  function show(next: Run) {
+  /** `quiet`: the run came from another tab. */
+  function show(next: Run, quiet = false) {
     stopJingle();
     clearTimeout(timer);
     clearTimeout(clock);
-    if (run().state.moves) sfx('restart');
+    if (run().state.moves && !quiet) sfx('restart');
     moveNo++;
-    ended = false;
+    ended = false; end = null; waiting = []; steps = []; moves = 0; wantTip = false;
     setOver(null); setStarted(false); setRank(0);
-    setRun(next); setSeen(next);
+    setRun(next);
+    if (!rush) { const kept = arcade.board(mode); stored = kept && { ...kept }; }
     renderer!.load(run().state);
   }
   /** Asks first while a run is under way; a run that is given up counts with the points it has. */
@@ -151,11 +200,13 @@ export function Arcade(props: { mode: Mode }) {
     if (run().state.moves && !over()) {
       const words = zen ? { title: t('newBoardAsk'), text: t('newBoardText'), yes: t('newBoard') } : { title: t('newRunAsk'), text: t('newRunText'), yes: t('newRun') };
       if (!(await ask({ ...words, yesIcon: 'plus', no: t('keepPlaying') }))) return;
-      if (!zen) arcade.record(mode, run().points);
+      renderer!.finish();
+      if (!zen && !ended) arcade.record(mode, run().points);
     }
     restart();
   }
-  const showTip = () => { if (!blocked()) { renderer!.finish(); renderer!.hint(tip(run().L, run().state)); } };
+  /** A tip is for a board that is still: until then it waits. */
+  const showTip = () => { if (blocked()) return; wantTip = renderer!.playing(); if (!wantTip) renderer!.hint(tip(run().L, run().state)); };
   const closeHelp = () => { for (const f of [mode, ...help()!.feats]) save.markSeen(f); setHelp(null); };
 
   onMount(() => {
@@ -164,7 +215,7 @@ export function Arcade(props: { mode: Mode }) {
     renderer.load(run().state);
     createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
     const detach = attachInput(canvas, {
-      renderer: () => renderer!, blocked, size: run().L, movable: (i) => movable(run().state.cells[i]!), move: (m) => void move(m),
+      renderer: () => renderer!, blocked, size: run().L, movable: (i) => renderer!.resting(i) && movable(run().state.cells[i]!), move: (m) => void move(m),
       key: (e) => {
         if (help() || overlayOpen() || e.ctrlKey || e.metaKey || e.altKey || over()) return true;
         if (rush && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); restart(); return true; }
@@ -174,16 +225,20 @@ export function Arcade(props: { mode: Mode }) {
     });
     // the same run in another tab went on there, or ended: go on from it, not over it
     createEffect(on(() => { const kept = arcade.board(mode); return kept && { ...kept }; }, (kept) => {
-      if (!ended && !kept && run().state.moves) { show(fresh(mode)); return; }
-      const mine = packRun(run()), next = !ended && kept && (Object.keys(mine) as (keyof typeof mine)[]).some((k) => kept[k] !== mine[k]) && unpackRun(kept);
-      if (!next) return;
-      moveNo++;
-      setRun(next); setSeen(next);
-      renderer!.load(next.state);
+      if (ended) return;
+      if (!kept) { if (stored) show(fresh(mode), true); return; }
+      // (while a move is under way the store still has the board before it)
+      if (stored && (Object.keys(stored) as (keyof SavedRun)[]).every((k) => kept[k] === stored![k])) return;
+      const next = unpackRun(kept);
+      if (next) show(next, true);
     }, { defer: true }));
     window.addEventListener('pagehide', giveUp);
+    // a page out of sight draws nothing and may never come back: what is under way counts now
+    const onHide = () => { if (document.hidden) renderer!.finish(); };
+    document.addEventListener('visibilitychange', onHide);
     onCleanup(() => {
       window.removeEventListener('pagehide', giveUp);
+      document.removeEventListener('visibilitychange', onHide);
       giveUp();
       moveNo++;
       stopJingle();
@@ -197,18 +252,18 @@ export function Arcade(props: { mode: Mode }) {
   const best = () => (arcade.best(mode) ? fmt(arcade.best(mode)) : '–');
   /** a phone has a row of its own for what runs, the others one line for all; on its side, and on an upright tablet, there is no room for the best (More says it) */
   const row = () => playLayout() === 'phone' || playLayout() === 'phone-side';
-  const factor = () => { const n = multiplier(rush ? run() : seen()); return { short: t('factor', { n }), says: t('times', { n }) }; };
+  const factor = () => { const n = multiplier(run()); return { short: t('factor', { n }), says: t('times', { n }) }; };
   const Times = () => <Value value={factor().short} usual="×8" label={factor().says} />;
-  const Points = () => <Value name={t('points')} value={fmt(seen().points)} usual="00,000" />;
+  const Points = () => <Value name={t('points')} value={fmt(run().points)} usual="00,000" />;
   /** What runs out, in moves: the shortest fuse, the highest lantern's way to the top, Dig's moves. `none`: what there is to say without any. */
   const Danger = (p: { word: string; none?: string; left: number }) => (
     <Value name={t(p.word)} value={p.left || !p.none ? String(p.left) : '–'} usual="22" label={p.left ? t(p.left === 1 ? `${p.word}Label1` : `${p.word}Label`, { n: p.left }) : t(p.none ?? `${p.word}Label`, { n: 0 })} alert={(p.left > 0 || !p.none) && p.left <= 3} />
   );
   const Now = () => {
-    if (zen) return <><Value name={t('total')} value={fmt(arcade.total('zen'))} usual="00,000" /><Value name={t('board')} value={fmt(seen().points)} usual="0,000" /></>;
-    if (whirl) return <><Points /><Danger word="fuse" none="noFuse" left={shortestFuse(seen())} /></>;
-    if (mode === 'dig') return <><Danger word="moves" left={digLeft(seen())} /><Points /><Value name={t('depth')} value={String(seen().state.depth)} usual="22" sub={factor().short} label={`${t('depthLabel', { n: seen().state.depth })}. ${factor().says}`} /></>;
-    if (mode === 'lanterns') return <><Danger word="room" none="noLantern" left={highestLantern(seen())} /><Points /><Times /></>;
+    if (zen) return <><Value name={t('total')} value={fmt(arcade.total('zen'))} usual="00,000" /><Value name={t('board')} value={fmt(run().points)} usual="0,000" /></>;
+    if (whirl) return <><Points /><Danger word="fuse" none="noFuse" left={shortestFuse(run())} /></>;
+    if (mode === 'dig') return <><Danger word="moves" left={digLeft(run())} /><Points /><Value name={t('depth')} value={String(run().state.depth)} usual="22" sub={factor().short} label={`${t('depthLabel', { n: run().state.depth })}. ${factor().says}`} /></>;
+    if (mode === 'lanterns') return <><Danger word="room" none="noLantern" left={highestLantern(run())} /><Points /><Times /></>;
     const left = () => fmtTime(Math.ceil(run().left / 1000) * 1000);
     return <><Show when={rush}><Value value={left()} usual="0:00" label={`${t('time')}: ${left()}`} alert={run().left <= 10_000} /></Show><Points /><Times /></>;
   };
@@ -222,7 +277,7 @@ export function Arcade(props: { mode: Mode }) {
       tools={rush ? undefined : <Tool icon="lightbulb" name={t('tip')} label={t('tipLabel')} keys="T" sfx="none" disabled={!!over()} onClick={showTip} />}
       menuOpen={menu()} onMenu={setMenu}
       menu={{
-        goals: zen ? [{ text: t('total'), value: fmt(arcade.total('zen')) }, { text: t('board'), value: fmt(seen().points) }] : [{ text: t('yourBest'), value: best() }],
+        goals: zen ? [{ text: t('total'), value: fmt(arcade.total('zen')) }, { text: t('board'), value: fmt(run().points) }] : [{ text: t('yourBest'), value: best() }],
         restart: rush ? { onRestart: restart, sure: () => started() && !over() } : { name: t(zen ? 'newBoard' : 'newRun'), icon: 'plus', onRestart: () => void again(), sure: () => false },
         help: () => setHelp({ basics: true, feats, review: true }), resume: t('keepPlaying'), onApp: setPage,
       }}>

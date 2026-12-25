@@ -149,6 +149,27 @@ The casual player on the campaign, and the same player on the first levels, befo
 
 The Endless tab also has generated levels, as in the other games.
 
+### Moves during a cascade
+
+A move used to be worked out whole at once, and pressing the board again jumped to its end: a fast player saw the board
+change under the finger. The owner's wish: the board follows what is shown, nothing is skipped, and a move made during a
+cascade counts for it, in all six modes.
+
+- Jewels at rest can be swapped (or turned) while others are cleared or fall. The move is made when the bit being shown ends.
+- What it lines up is the next step of the cascade, with that step's points, and keeps it going. Points grow up to the 8th step
+  (`TOP_STEP`): quick moves could go on for ever. A swap that lines up nothing swings back and holds nothing up.
+- Every move costs what it always does (a fuse's number, one of Dig's moves, Rush's heat). But a fuse runs out, the lanterns
+  rise and the board goes deeper only once the board is still, once however many moves were made.
+- Rush: when the time is up no move joins any more; the cascade under way still counts, but brings no time.
+- Points count, and the board is kept, once all is still, or when the player leaves (the rest is then worked out at once).
+- The "Clean Sweep" achievement (jewels cleared with a single move) leaves out cascades that several moves joined.
+
+**The levels are left out**: their stars, tips, undo and solutions rest on one move after the other. There the board takes the
+next move once the last has been shown to its end.
+
+Approaches: only Rush (simplest, but the modes would feel different), all modes (chosen by the owner), the levels too (every
+level's solution and star lines would have to follow the clock).
+
 ## Around it
 
 Campaign, daily and holiday levels, Workshop with editor and sharing, synced progress, results, leaderboard (weighted as

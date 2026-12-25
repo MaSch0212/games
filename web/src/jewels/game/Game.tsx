@@ -111,11 +111,11 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   let moves: string[] = [];
   const keep = () => { if (moves.length && !done()) plays.store(def.id, { moves, level, undone: usedUndo() } satisfies Kept); else plays.clear(def.id); };
 
-  /** Makes a move at once, also while the last one is still being shown: that one jumps to its end. */
+  /** Makes a move: it counts at once, and is shown to its end before the player can make the next (attachInput below). */
   async function move(m: Move) {
     const before = state(), result = play(L, before, m);
     if (!result) {
-      if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(before.cells[i]!))) void renderer!.refuse(m.a, m.b); else sfx('bump');
+      if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(before.cells[i]!))) renderer!.refuse(m.a, m.b); else sfx('bump');
       return;
     }
     const no = ++moveNo;
@@ -170,7 +170,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     show(initialState(L));
     keep();
   }
-  const showTip = () => { if (!blocked()) { renderer!.finish(); renderer!.hint(tip(L, state())); } };
+  const showTip = () => { if (!blocked()) { renderer!.hint(tip(L, state())); } };
 
   /** What was won here before this game, which goes into the save move by move: the end tells what is new. */
   const saved = () => ({ best: save.best(def.id), flawless: save.flawless(def.id), optimal: save.optimal(def.id) });
@@ -232,7 +232,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     renderer.load(state());
     createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
     const detach = attachInput(canvas, {
-      renderer: () => renderer!, blocked, size: L, movable: (i) => movable(state().cells[i]!), move: (m) => void move(m),
+      renderer: () => renderer!, blocked: () => blocked() || renderer!.playing(), size: L, movable: (i) => movable(state().cells[i]!), move: (m) => void move(m),
       key: (e) => {
         if (help() || overlayOpen()) return true;
         if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }

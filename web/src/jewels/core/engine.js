@@ -1,7 +1,8 @@
 // Jewels: the rules. Plain JavaScript (tools/jewels/*.mjs and the server import it without a build).
 //
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
-// renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
+// renderer only shows them. The modes go through the same parts one by one (core/arcade.js), so that a move can join a
+// cascade under way: makeMove, clearRound, fallRound, burn, rise, digRound, shuffle. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
 import { AURORA, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, STONE, THUNDER, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
@@ -138,7 +139,7 @@ function together(L, cells, a, b) {
   return { area: [...cross(L, b, 1), ...diagonals(L, b)], turned: [] };
 }
 
-const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
+export const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
 const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], found: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], dug: [], points: 0, time: 0, chain });
 
 /**
@@ -283,7 +284,7 @@ function refill(L, st, step, calm) {
 }
 
 /** Gives the jewels that still stand in a line another colour. */
-function calmDown(L, cells) {
+export function calmDown(L, cells) {
   for (let i = 0; i < cells.length; i++) for (let c = 1; c <= L.colors && inLine(L, cells, i); c++) cells[i] = withColor(cells[i], c);
 }
 
@@ -371,80 +372,114 @@ export function movesOf(L, st, first = false) {
 }
 export const hasMove = (L, st) => movesOf(L, st, true).length > 0;
 
-/**
- * Clears what stands in line, lets the rest fall and new jewels come, as long as that goes on. `move`: the player's, which
- * can set off special jewels; without one the board has changed by itself.
- */
-function cascade(L, st, steps, move) {
-  const { cells } = st, first = steps.length;
-  let at = !move ? [] : move.kind === 'turn' ? blockAt(L, move.at) : [move.b, move.a];
-  for (let chain = 1; chain <= MAX_STEPS; chain++) {
-    const step = newStep(chain);
-    let area = [], spent = [];
-    if (chain === 1 && move?.kind === 'swap' && sparks(cells, move.a, move.b)) {
-      const { a, b } = move;
-      spent = [a, b];
-      if (isSpecial(cells[a]) && isSpecial(cells[b])) {
-        const two = together(L, Array.from(cells), a, b);
-        for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
-        if (kindOf(cells[a]) !== PRISM || kindOf(cells[b]) === PRISM) spent = [b, a]; // from where it goes off
-        area = [...spent, ...two.area];
-      } else {
-        const prism = kindOf(cells[a]) === PRISM ? a : b;
-        area = [prism, ...ofColor(cells, colorOf(cells[prism === a ? b : a]))];
-      }
-      // `with`: the kind of the other one of two that go off together; that one takes nothing of its own
-      const fire = spent.filter((i) => isSpecial(cells[i]));
-      fire.forEach((i, n) => step.fired.push({ at: i, kind: kindOf(cells[i]), took: [], ...(!n && fire[1] != null && { with: kindOf(cells[fire[1]]) }) }));
-    }
-    // a Prism goes off when it is turned: nothing can be swapped with it there; two clear the board, as when swapped
-    if (chain === 1 && move?.kind === 'turn') {
-      area = at.filter((i) => kindOf(cells[i]) === PRISM);
-      if (area.length > 1) area = [...area, ...Array.from(cells, (_, i) => i)];
-    }
-    const groups = linesAt(L, cells);
-    if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
-    if (chain === 1 && move) st.crafted += step.made.length; // the player's own: a cascade's special jewels are luck
-    settle(L, st, step);
-    if (L.refill) refill(L, st, step, chain > MAX_STEPS - 10);
-    if (!step.cleared.length && !step.hit.length && !step.out.length && !step.fell.length) break;
-    st.score += step.points;
-    steps.push(step);
-    at = [];
-  }
-  if (steps.length - first === MAX_STEPS) calmDown(L, cells);
-}
+/** Whether a swap sets off special jewels: it stands alone, no other move is cleared with it. */
+export const isSpark = (st, move) => move.kind === 'swap' && sparks(st.cells, move.a, move.b);
+/** The cells a move touches; for a new special jewel, where it goes first. */
+export const cellsOf = (L, move) => (move.kind === 'turn' ? blockAt(L, move.at) ?? [] : [move.b, move.a]);
 
-/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
-export function play(L, before, move) {
-  const cells = moved(L, before, move);
-  if (!cells || (!L.turn && !works(L, cells, move))) return null;
-  const st = copy(before), steps = [];
+/** The player's own part of a move, in `st`; false (and nothing done) when it is not allowed. */
+export function makeMove(L, st, move) {
+  const cells = moved(L, st, move);
+  if (!cells || (!L.turn && !works(L, cells, move))) return false;
   st.cells = cells;
   st.moves++;
-  cascade(L, st, steps, move);
+  return true;
+}
+
+/**
+ * Clears what stands in line, as the step `chain` of a cascade; nothing falls yet. `moves`: those the player has just
+ * made, which can set off special jewels (a swap that does: only that one); without any the board has changed by itself.
+ */
+export function clearRound(L, st, chain, moves = []) {
+  const { cells } = st, step = newStep(chain), at = moves.flatMap((m) => cellsOf(L, m)), move = moves[0];
+  let area = [], spent = [];
+  if (move && isSpark(st, move)) {
+    const { a, b } = move;
+    spent = [a, b];
+    if (isSpecial(cells[a]) && isSpecial(cells[b])) {
+      const two = together(L, Array.from(cells), a, b);
+      for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
+      if (kindOf(cells[a]) !== PRISM || kindOf(cells[b]) === PRISM) spent = [b, a]; // from where it goes off
+      area = [...spent, ...two.area];
+    } else {
+      const prism = kindOf(cells[a]) === PRISM ? a : b;
+      area = [prism, ...ofColor(cells, colorOf(cells[prism === a ? b : a]))];
+    }
+    // `with`: the kind of the other one of two that go off together; that one takes nothing of its own
+    const fire = spent.filter((i) => isSpecial(cells[i]));
+    fire.forEach((i, n) => step.fired.push({ at: i, kind: kindOf(cells[i]), took: [], ...(!n && fire[1] != null && { with: kindOf(cells[fire[1]]) }) }));
+  }
+  // a Prism goes off when it is turned: nothing can be swapped with it there; two clear the board, as when swapped
+  if (move?.kind === 'turn') {
+    area = at.filter((i) => kindOf(cells[i]) === PRISM);
+    if (area.length > 1) area = [...area, ...Array.from(cells, (_, i) => i)];
+  }
+  const groups = linesAt(L, cells);
+  if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
+  if (move) st.crafted += step.made.length; // the player's own: a cascade's special jewels are luck
+  st.score += step.points;
+  return step;
+}
+/** Lets everything fall and new jewels come, after the clearing that is step `round` of its cascade; goes into `step`. */
+export function fallRound(L, st, round, step = newStep(round)) {
+  settle(L, st, step);
+  if (L.refill) refill(L, st, step, round > MAX_STEPS - 10);
+  return step;
+}
+
+/** Clears and lets fall for as long as that goes on. */
+function cascade(L, st, steps, move) {
+  const first = steps.length;
+  for (let chain = 1; chain <= MAX_STEPS; chain++) {
+    const step = fallRound(L, st, chain, clearRound(L, st, chain, chain === 1 && move ? [move] : []));
+    if (!step.cleared.length && !step.hit.length && !step.out.length && !step.fell.length) break;
+    steps.push(step);
+  }
+  if (steps.length - first === MAX_STEPS) calmDown(L, st.cells);
+}
+
+/** Every fuse has a move less. `least`: none goes below it (1 while the cascade still runs: it can be cleared yet). */
+export function burn(st, least = 0) {
+  const { cells } = st;
   for (let i = 0; i < cells.length; i++) {
     const f = fuseOf(cells[i]);
-    if (!f) continue;
+    if (!f || f <= least) continue;
     cells[i] = withFuse(cells[i], f - 1);
     if (f === 1) st.fused = true;
   }
+}
+/** The lanterns rise and new ones light up; null when there is nothing of that. */
+export function rise(L, st) {
+  if (!L.spawn.lanterns && !L.goals.lanterns && !st.cells.some(isLantern)) return null;
+  const step = newStep(1);
+  drift(L, st, step);
+  if (!st.escaped) light(L, st, step);
+  return step.rose.length || step.away.length || step.lit.length ? step : null;
+}
+/** The board goes a row deeper; null when the ground is still high enough, or there is none. */
+export function digRound(L, st) {
+  if (!L.spawn.ground || st.cells.subarray(0, (L.rows - GROUND + 1) * L.cols).some(isStone)) return null;
+  const step = newStep(1);
+  dig(L, st, step);
+  return step;
+}
+/** Mixes the board when it has no move left; whether it did. */
+export const shuffle = (L, st) => L.refill && !L.def.ends && !doomed(st) && !hasMove(L, st) && mix(L, st);
+
+/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
+export function play(L, before, move) {
+  const st = copy(before), steps = [];
+  if (!makeMove(L, st, move)) return null;
+  cascade(L, st, steps, move);
+  burn(st);
   // (the move that reaches the goal lets none of them away)
-  if (!st.fused && (before.won || !isWon(L, st)) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
-    const step = newStep(1);
-    drift(L, st, step);
-    if (!st.escaped) light(L, st, step);
-    if (step.rose.length || step.away.length || step.lit.length) steps.push(step);
-    if (!st.escaped) cascade(L, st, steps);
+  if (!st.fused && (before.won || !isWon(L, st))) {
+    const step = rise(L, st);
+    if (step) { steps.push(step); if (!st.escaped) cascade(L, st, steps); }
   }
-  while (L.spawn.ground && !st.cells.subarray(0, (L.rows - GROUND + 1) * L.cols).some(isStone)) {
-    const step = newStep(1);
-    dig(L, st, step);
-    steps.push(step);
-    cascade(L, st, steps);
-  }
+  for (let step; (step = digRound(L, st));) { steps.push(step); cascade(L, st, steps); }
   st.won = isWon(L, st);
-  const shuffled = L.refill && !L.def.ends && !doomed(st) && !hasMove(L, st) && mix(L, st);
+  const shuffled = shuffle(L, st);
   return { state: st, steps, shuffled, points: st.score - before.score };
 }
 

@@ -1,6 +1,7 @@
 // Jewels: the board on a canvas. A tray of wells holds the jewels; Pim stands on the ledge below it. The engine has
-// worked out a whole move (core/engine.js play); this only shows it, phase by phase, and jumps to the end when the next
-// move comes first.
+// worked out a whole move (core/engine.js play); this only shows it, phase by phase. In the modes a move goes on bit by bit
+// (`run`): the next bit is asked for once the last has been shown, so what the player does meanwhile is part of it.
+// Every phase knows the cells that are `busy` in it; the jewels in the others are at rest and can be picked up.
 // Performance (as the other games' renderers, for a phone's battery): at most MAX_FPS while something moves, IDLE_FPS
 // otherwise, also while a tip stands (Pim breathes, the jewels stir); the tray is kept in a layer that is drawn anew only
 // when its frost, size, theme or holiday (festive.js) changes, every jewel is a picture, and the fire and lightning of a special one is drawn
@@ -53,7 +54,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const TW = L.cols + 2 * EDGE, TH = L.rows + 2 * EDGE + (opts.bare ? 0 : LEDGE);
   let C = TRAYS[theme()], scale = 40, raf = 0, idleTimer = 0, due = 0, dead = false;
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
-  let playing = null; // { phases, at, t0, end, done }
+  let playing = null; // { phases, at, t0, state, done, more }
+  let nudge = null; // a swap that lines up nothing: { a, b, t0 }, the two swing out and back, whatever else goes on
   let times = 1; // what the points of the move being shown are multiplied with
   let floats = [], sparks = []; // (one can be due later: its t0 lies ahead)
   let fx = [], shocks = []; // the light of what goes off ({ t0, dur, draw(k, ms) }), and what pushes the jewels around it (blasts.js)
@@ -152,6 +154,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function gem(i, x, y, size = 1, alpha = 1, v = cells[i]) {
     if (v <= 0) return;
     const o = idle(v, i);
+    if (nudge && (i === nudge.a || i === nudge.b)) {
+      const [x0, y0] = mid(i), [x1, y1] = mid(i === nudge.a ? nudge.b : nudge.a), k = Math.sin(Math.max(0, Math.min(1, (drawnAt - nudge.t0) / REFUSE_MS)) * Math.PI) * 0.45;
+      o.dx += (x1 - x0) * k; o.dy += (y1 - y0) * k;
+    }
     if (shocks.length) { const [dx, dy] = pushed(shocks, x, y, drawnAt), k = isStone(v) ? 0.35 : 1; o.dx += dx * k; o.dy += dy * k; }
     jewel(v, x, y, size, alpha, o);
   }
@@ -268,13 +274,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
 
   // ---- a move as phases: what each shows (`draw`, k from 0 to 1) and leaves behind (`end`) ----
+  const ALL = new Set(Array.from({ length: L.cols * L.rows }, (_, i) => i));
+  const resting = (i) => !playing?.phases[playing.at]?.busy.has(i);
   /** Every cell but those in `skip`, at rest. */
   const rest = (skip) => { for (let i = 0; i < cells.length; i++) if (!skip.has(i)) gem(i, ...mid(i)); };
-  const slide = (pairs, dur, ease, arc) => ({
-    dur, draw(k) {
+  const slide = (pairs, dur, ease) => ({
+    dur, busy: new Set(pairs.flatMap(([a, b]) => [a, b])), to: (i) => pairs.find(([a]) => a === i)?.[1] ?? i,
+    draw(k) {
       const e = ease(k), skip = new Set(pairs.map(([a]) => a));
       rest(skip);
-      for (const [a, b] of pairs) {
+      for (const [a, b, arc] of pairs) {
         const [x0, y0] = mid(a), [x1, y1] = mid(b);
         if (!arc) { gem(a, x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); continue; }
         const turn = (e * Math.PI) / 2, dx = x0 - arc[0], dy = y0 - arc[1];
@@ -317,7 +326,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const thawed = new Set();
     let due = 0;
     return {
-      clears: true, dur,
+      clears: true, dur, busy: new Set([...gone, ...made.keys(), ...hit]), to: (i) => (gone.has(i) || made.has(i) ? -1 : i),
       start() {
         if (step.cleared.length) sound('match', { rate: climb(Math.min(7, step.chain - 1), 8) });
         if (reducedMotion) for (const s of p.shots.slice(0, 2)) boom(s.kind, s.does); // (else each as it goes off)
@@ -369,7 +378,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     };
   }
   const leaving = (step) => ({
-    dur: OUT_MS, start() { sound('pickup'); cheer(); },
+    dur: OUT_MS, busy: new Set(step.out), start() { sound('pickup'); cheer(); },
     draw(k) { rest(new Set(step.out)); for (const i of step.out) { const [x, y] = mid(i); jewel(cells[i], x, y + k * 0.8, 1, 1 - k); } },
     end() { for (const i of step.out) cells[i] = EMPTY; },
   });
@@ -379,7 +388,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     let gone = [];
     const lit = new Map(step.lit.map((s) => [s.at, s.cell]));
     return {
-      dur: step.away.length ? AWAY_MS : RISE_MS,
+      dur: step.away.length ? AWAY_MS : RISE_MS, busy: new Set([...up.busy, ...step.away, ...lit.keys()]), to: up.to,
       start() { gone = step.away.map((i) => [i, cells[i]]); for (const [i] of gone) cells[i] = EMPTY; if (gone.length) sound('away'); },
       draw(k) {
         up.draw(Math.min(1, k * (gone.length ? AWAY_MS / RISE_MS : 1)));
@@ -391,7 +400,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   /** The board goes a row deeper: all of it moves up, the top row out of the board and new ground in from below. */
   const deeper = (step) => ({
-    dur: DIG_MS,
+    dur: DIG_MS, busy: ALL, to: (i) => Math.max(-1, i - L.cols),
     start() { sound('stone', { gain: 0.7 }); },
     draw(k) {
       const up = inOut(k);
@@ -406,6 +415,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const to = (i, way) => ({ col: colOf(i), row: rowOf(i), way }), n = step.fell.length;
     const { falls, dur, lands } = fall([...step.fell.map(([a, b]) => to(b, rowOf(b) - rowOf(a))), ...step.spawned.map((s) => to(s.at, rowOf(s.at) + s.above))]);
     let due = 0;
+    const way = new Map(step.fell);
     /** Each jewel is heard as it touches down (one a frame, should several have landed since the last), no two quite alike. */
     const clink = (ms) => {
       const was = due;
@@ -413,7 +423,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (due > was) sound('settle', { gain: 0.8, rate: 0.92 + Math.random() * 0.2 });
     };
     return {
-      dur,
+      dur, busy: new Set([...step.fell.flat(), ...step.spawned.map((s) => s.at)]), to: (i) => way.get(i) ?? i,
       start() { if (reducedMotion) sound('settle'); }, // (there is no fall to see)
       draw(k) {
         const ms = k * dur, at = (j) => drop(Math.max(0, Math.min(1, (ms - falls[j].wait) / falls[j].time)));
@@ -433,10 +443,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       },
     };
   }
-  function phasesOf(result, move) {
-    const phases = [];
-    if (move.kind === 'swap') phases.push({ ...slide([[move.a, move.b], [move.b, move.a]], SWAP_MS, inOut), start: () => sound('trade') });
-    else { const b = blockAt(L, move.at), [x, y] = mid(move.at); phases.push({ ...slide(b.map((i, k) => [i, b[(k + 1) % 4]]), SWAP_MS + 50, inOut, [x + 0.5, y + 0.5]), start: () => sound('trade', { rate: 0.85 }) }); }
+  /** The moves (several only in the modes: they never share a cell) and what comes of them. */
+  function phasesOf(result, moves) {
+    const phases = [], turned = L.turn;
+    const pairs = moves.flatMap((m) => {
+      if (m.kind === 'swap') return [[m.a, m.b], [m.b, m.a]];
+      const b = blockAt(L, m.at), [x, y] = mid(m.at);
+      return b.map((i, k) => [i, b[(k + 1) % 4], [x + 0.5, y + 0.5]]);
+    });
+    if (pairs.length) phases.push({ ...slide(pairs, SWAP_MS + (turned ? 50 : 0), inOut), start: () => sound('trade', ...(turned ? [{ rate: 0.85 }] : [])) });
     for (const step of result.steps) {
       if (step.cleared.length || step.hit.length) phases.push(clearing(step));
       if (step.out.length) phases.push(leaving(step));
@@ -444,21 +459,34 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (step.rose.length || step.away.length || step.lit.length) phases.push(rising(step));
       if (step.dug.length) phases.push(deeper(step));
     }
-    if (result.shuffled) phases.push({ dur: SHUFFLE_MS, start: () => sound('shuffle'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() {} });
+    if (result.shuffled) phases.push({ dur: SHUFFLE_MS, busy: ALL, to: () => -1, start: () => sound('shuffle'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() { cells = result.state.cells.slice(); } });
     return phases;
   }
 
   function next(t) {
-    const p = playing;
-    p.phases[p.at]?.end();
+    const p = playing, was = p.phases[p.at];
+    was.end();
+    if (selected >= 0) selected = was.to ? was.to(selected) : selected; // what is picked up stays so where it comes to rest
     p.at++; p.t0 = t;
+    if (p.at >= p.phases.length && p.more) { p.phases = bit(p); p.at = 0; }
     if (p.at < p.phases.length) p.phases[p.at].start?.(); else finish();
+  }
+  /** The phases of the next bit of a move that goes on bit by bit; none: it is through. */
+  function bit(p) {
+    for (let b; (b = p.more());) {
+      p.state = b.state; times = b.factor;
+      const phases = phasesOf({ steps: b.step ? [b.step] : [], shuffled: b.shuffled, state: b.state }, b.moves);
+      if (phases.length) { tip = null; return phases; }
+    }
+    p.more = null;
+    return [];
   }
   /** Ends what is being shown at once: the board stands as the move leaves it. */
   function finish() {
     const p = playing;
     if (!p) return;
     playing = null; pim.look = null;
+    if (p.more) { selected = -1; for (let b; (b = p.more());) p.state = b.state; }
     if (p.state) { cells = p.state.cells.slice(); frost = p.state.frost.slice(); }
     p.done();
   }
@@ -472,10 +500,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const sum = points(floats), last = floats.findLast((f) => f.points);
     floats = [...before.filter((f) => !f.points), ...floats.filter((f) => !f.points), ...(last ? [{ ...last, points: sum, text: `+${sum}` }] : [])];
   }
-  function start(phases, state) {
-    finish();
+  function start(phases, state, more = null) {
     return new Promise((done) => {
-      playing = { phases, at: 0, t0: performance.now(), state, done };
+      playing = { phases, at: 0, t0: performance.now(), state, done, more };
       if (reducedMotion || !phases.length) { atOnce(phases); finish(); wake(); return; }
       phases[0].start?.();
       loop();
@@ -498,9 +525,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function marks(t) {
     const ring = (i, w, h, color, width) => { const x = EDGE + colOf(i), y = EDGE + rowOf(i); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.roundRect(x + 0.04, y + 0.04, w - 0.08, h - 0.08, 0.2); ctx.stroke(); };
     const box = L.turn ? 2 : 1;
-    if (cursor >= 0 && (!L.turn || blockAt(L, cursor))) { ring(cursor, box, box, 'rgba(12, 16, 30, 0.85)', 0.15); ring(cursor, box, box, '#ffffff', 0.07); }
-    if (selected >= 0) { ring(selected, 1, 1, 'rgba(60, 30, 0, 0.6)', 0.14); ring(selected, 1, 1, '#ffc768', 0.08); }
-    if (tip) {
+    if (cursor >= 0 && (!playing || playing.more) && (!L.turn || blockAt(L, cursor))) { ring(cursor, box, box, 'rgba(12, 16, 30, 0.85)', 0.15); ring(cursor, box, box, '#ffffff', 0.07); }
+    if (selected >= 0 && resting(selected)) { ring(selected, 1, 1, 'rgba(60, 30, 0, 0.6)', 0.14); ring(selected, 1, 1, '#ffc768', 0.08); }
+    if (tip && !playing) {
       const p = reducedMotion ? 1 : 0.55 + 0.45 * Math.sin((t - tipT0) / 200);
       ctx.globalAlpha = p;
       for (const [color, width] of [['rgba(60, 30, 0, 0.6)', 0.17], ['#ffe07a', 0.1]]) {
@@ -530,17 +557,19 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const k = canvas.width / TW, dt = Math.min(100, Math.max(0, t - drawnAt));
     drawnAt = t;
     calm = playing ? Math.max(0, calm - dt / 140) : Math.min(1, calm + dt / 700);
+    if (nudge && t - nudge.t0 >= REFUSE_MS) nudge = null;
     shocks = shocks.filter((s) => t - s.t0 < KICK_MS + s.reach * 18);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(k, 0, 0, k, 0, 0);
     burn(t);
     tray();
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
-    if (!playing) { shine(t); marks(t); }
+    if (!playing) shine(t);
+    marks(t);
     if (!opts.bare) drawPim(t);
     extras(t);
   }
-  const busy = (t) => !!playing || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
+  const busy = (t) => !!playing || !!nudge || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
   function loop() { if (!raf && !dead) { clearTimeout(idleTimer); idleTimer = 0; raf = requestAnimationFrame(frame); } }
   function frame(t) {
     raf = 0;
@@ -573,18 +602,31 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   return {
     /** Shows a state at once. */
-    load(st) { finish(); cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; fx = []; shocks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
-    /** Shows a move (the engine's result of it), its points `factor` times. Resolves once it is through, or at once when something newer cuts it short. */
-    play(result, move, factor = 1) { selected = -1; tip = null; times = factor; return start(phasesOf(result, move), result.state); },
+    load(st) { finish(); nudge = null; cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; fx = []; shocks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
+    /** Shows a move (the engine's result of it). Resolves once it is through, or at once when something newer cuts it short. */
+    play(result, move) { finish(); selected = -1; tip = null; times = 1; return start(phasesOf(result, [move]), result.state); },
+    /**
+     * Shows a move that goes on bit by bit: `more` gives the next one whenever the last has been shown (the moves that begin
+     * it, the engine's step, the state after it, what its points are multiplied with), null once all is through. Resolves then.
+     */
+    run(more) {
+      finish(); selected = -1; tip = null;
+      const p = { more, state: null }, phases = bit(p);
+      if (!reducedMotion) return start(phases, p.state, p.more);
+      while (p.more) phases.push(...bit(p));
+      return start(phases, p.state);
+    },
     /** A swap that lines up nothing: the two swing out and back. */
     refuse(a, b) {
-      sound('bump', { gain: 0.6 }); selected = -1;
-      if (reducedMotion) { draw(); return Promise.resolve(); }
-      const there = slide([[a, b], [b, a]], REFUSE_MS, (k) => Math.sin(k * Math.PI) * 0.45);
-      return start([{ ...there, end() {} }], null);
+      sound('bump', { gain: 0.6 });
+      if (reducedMotion) { draw(); return; }
+      nudge = { a, b, t0: performance.now() };
+      loop();
     },
     finish,
     playing: () => !!playing,
+    /** Whether nothing happens to cell i just now: neither cleared nor falling. */
+    resting,
     select(i) { if (i >= 0 && i !== selected) sound('gem'); selected = i; wake(); },
     /** The jewel that is picked up; -1: none. */
     selected: () => selected,

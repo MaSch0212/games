@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { watchLayout } from '../../shared/layout';
 import { QuestionHost } from '../../shared/ui/Question';
 import { t } from '../arcade-strings';
-import { MODES, newRun, packRun, playRun, RUSH_MS, runOver } from '../core/arcade.js';
+import { joinRun, MODES, newRun, packRun, playRun, RUSH_MS, runOver, stepRun, unpackRun } from '../core/arcade.js';
+import { movesOf } from '../core/engine.js';
 import { tip } from '../core/solver.js';
 import type { Move } from '../levels';
 import { arcade, type Mode, type SavedRun } from '../state/arcade';
@@ -44,8 +45,12 @@ function nearEnd(mode: Mode) {
   }
   throw new Error(`no ${mode} run ends`);
 }
+/** Makes the move under way count now, as when the page goes out of sight. */
+const hide = () => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); };
+/** Makes a move and lets it count at once. */
+const moveNow = (m: Move) => { input.h.move(m); hide(); };
 /** Tries every swap until one lines up. */
-const swapAny = (done: () => unknown) => { for (let i = 0; i < 64; i++) for (const b of [i + 1, i + 8]) if (!done() && b < 64 && (b !== i + 1 || b % 8)) input.h.move({ kind: 'swap', a: i, b }); };
+const swapAny = (done: () => unknown) => { for (let i = 0; i < 64; i++) for (const b of [i + 1, i + 8]) if (!done() && b < 64 && (b !== i + 1 || b % 8)) moveNow({ kind: 'swap', a: i, b }); };
 
 test('Rush: the clock starts with the first move, stands under More, and the end of the run shows its points', async () => {
   open('rush');
@@ -71,12 +76,12 @@ test('Rush: the clock starts with the first move, stands under More, and the end
   expect(left()).toContain('1:00');
 });
 
-test.each(['classic', 'whirl'] as Mode[])('%s: the last move ends the run; it counts at once, is shown later, and its board is gone', async (mode) => {
+test.each(['classic', 'whirl'] as Mode[])('%s: the last move ends the run; it counts though the page goes, is shown later, and its board is gone', async (mode) => {
   const { kept, move, points } = nearEnd(mode);
   arcade.keep(mode, kept);
   const before = arcade.best(mode);
   open(mode);
-  input.h.move(move);
+  moveNow(move);
   expect(arcade.best(mode)).toBe(Math.max(before, points));
   expect(arcade.board(mode)).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -109,7 +114,7 @@ test('Lanterns: says how long the highest one has, and ends when it gets away', 
   arcade.keep('lanterns', kept);
   open('lanterns');
   expect(screen.getByRole('img', { name: t('roomLabel1') })).toBeTruthy();
-  input.h.move(move);
+  moveNow(move);
   expect(arcade.board('lanterns')).toBeNull();
   expect(arcade.best('lanterns')).toBe(points);
   await wait(6000);
@@ -122,7 +127,7 @@ test('Dig: says the moves left and the depth, and ends without moves', async () 
   open('dig');
   expect(screen.getByRole('img', { name: t('movesLabel1') })).toBeTruthy();
   expect(screen.getByRole('img', { name: `${t('depthLabel', { n: kept.depth! })}. ${t('times', { n: 1 + Math.floor(kept.depth! / 10) })}` })).toBeTruthy();
-  input.h.move(move);
+  moveNow(move);
   expect([arcade.board('dig'), arcade.best('dig')]).toEqual([null, points]);
   await wait(8000);
   expect(screen.getByRole('dialog').textContent).toContain(points.toLocaleString('en'));
@@ -162,7 +167,7 @@ test('a run that went on in another tab goes on from there', async () => {
   localStorage.setItem(key, JSON.stringify({ ...all, classic: { ...all.classic, board: theirs } }));
   window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
   await wait(100);
-  input.h.move(tip(run.L, run.state) as Move);
+  moveNow(tip(run.L, run.state) as Move);
   expect(arcade.board('classic')).toEqual(packRun(playRun(run, tip(run.L, run.state) as Move)!.run));
 });
 
@@ -178,7 +183,7 @@ test('a run that ended in another tab does not go on here', async () => {
   arcade.keep('classic', kept);
   open('classic');
   await elsewhere('classic', null);
-  input.h.move(move);
+  moveNow(move);
   swapAny(() => arcade.board('classic'));
   expect(arcade.board('classic')!.moves).toBe(1);
 });
@@ -187,13 +192,37 @@ test('"Run again" goes on with the run another tab has under way meanwhile', asy
   const { kept, move } = nearEnd('classic');
   arcade.keep('classic', kept);
   open('classic');
-  input.h.move(move);
+  moveNow(move);
   await wait(15000);
   let run = newRun('classic', 9);
   for (let k = 0; k < 3; k++) run = playRun(run, tip(run.L, run.state) as Move)!.run;
   await elsewhere('classic', packRun(run));
   fireEvent.click(screen.getByRole('button', { name: t('again') }));
   expect(arcade.board('classic')).toEqual(packRun(run));
-  input.h.move(tip(run.L, run.state) as Move);
+  moveNow(tip(run.L, run.state) as Move);
   expect(arcade.board('classic')!.moves).toBe(4);
+});
+
+test('a move made while the last is still shown skips nothing: it joins the cascade', async () => {
+  arcade.keep('zen', packRun(newRun('zen', 4)) as SavedRun);
+  open('zen');
+  const start = arcade.board('zen')!, total = arcade.total('zen');
+  const run = unpackRun(start)!, first = tip(run.L, run.state) as Move;
+  input.h.move(first);
+  expect(input.h.renderer().playing()).toBe(true);
+  await wait(200); // the two have changed places, the line is being cleared
+  const resting = Array.from({ length: 64 }, (_, i) => i).filter((i) => input.h.renderer().resting(i));
+  expect(resting.length).toBeGreaterThan(20);
+  expect(resting.length).toBeLessThan(64);
+  let bit = stepRun(joinRun(run, first)!)!.run;
+  const second = (movesOf(bit.L, bit.state) as Move[]).find((m) => m.kind === 'swap' && resting.includes(m.a) && resting.includes(m.b))!;
+  input.h.move(second);
+  expect(input.h.renderer().playing()).toBe(true);
+  expect(arcade.total('zen')).toBe(total); // still under way
+  bit = joinRun(bit, second)!;
+  while (bit.live) bit = stepRun(bit)!.run;
+  await wait(20_000);
+  expect(input.h.renderer().playing()).toBe(false);
+  expect(arcade.board('zen')).toEqual(packRun(bit));
+  expect(arcade.total('zen')).toBe(total + bit.points - run.points);
 });

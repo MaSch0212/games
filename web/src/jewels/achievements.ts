@@ -191,12 +191,12 @@ export function jewelsSource(world: World = defaultWorld()): Source {
   };
 }
 
-/** What a move of the game's own levels and modes counts for (never one of a Workshop level). */
-export function moveDone({ steps }: Pick<NonNullable<ReturnType<typeof play>>, 'steps'>, store: Achievements = defaultStore) {
+/** What a move of the game's own levels and modes counts for (never one of a Workshop level). `moves`: so many the player made while it went on (the modes); what a single one clears is not told then. */
+export function moveDone({ steps }: Pick<NonNullable<ReturnType<typeof play>>, 'steps'>, moves = 1, store: Achievements = defaultStore) {
   const cleared = steps.reduce((n, s) => n + s.cleared.length, 0), made = steps.flatMap((s) => s.made as { cell: number }[]), prisms = made.filter((m) => kindOf(m.cell) === PRISM).length;
   const chain = Math.max(0, ...steps.filter((s) => s.cleared.length).map((s) => s.chain));
   if (chain) store.raise(C.cascade, chain);
-  if (cleared) store.raise(C.sweep, cleared);
+  if (cleared && moves === 1) store.raise(C.sweep, cleared);
   if (made.length) store.bump(C.maker, made.length);
   if (prisms) store.bump(C.prism, prisms);
 }

@@ -29,6 +29,8 @@ const open = (def: JewelLevel) => { window.history.replaceState(null, '', '/jewe
 const key = (k: string) => fireEvent.keyDown(window, { key: k });
 const movesShown = () => Number(document.querySelector('.ui-value-number .ui-fixed-text')!.textContent);
 const wait = (ms = 15000) => vi.advanceTimersByTimeAsync(ms);
+/** Makes moves one after the other, each once the board is still again. */
+const all = async (moves: Move[], play: (m: Move) => void) => { for (const [n, m] of moves.entries()) { if (n) await wait(9000); play(m); } };
 
 /** Plays a move with the keys alone, as a player without a mouse does. `at` follows the frame. */
 function keysFor(def: JewelLevel) {
@@ -60,22 +62,22 @@ const finish = () => screen.queryByRole('button', { name: /^Finish/ });
 test('the goal reached, the win counts at once and the level goes on; it is shown after the last move', async () => {
   const def = make(first, 'w1', { stars: [1, 1e6, 2e6] }), play = keysFor(def), L = loadLevel(def), { moves, goal } = whole(def);
   open(def);
-  (moves as Move[]).slice(0, goal).forEach(play);
+  await all((moves as Move[]).slice(0, goal), play);
   expect(movesShown()).toBe(def.moves - goal);
   expect(save.best(def.id)).toBe(finalScore(L, replay(L, moves.slice(0, goal))!));
   await wait(3000);
   expect(screen.getByText(/You’ve won!/)).toBeTruthy();
   expect([heard.includes('win'), screen.queryByRole('dialog'), finish()]).toEqual([false, null, null]);
-  (moves as Move[]).slice(goal).forEach(play);
+  await all((moves as Move[]).slice(goal), play);
   expect(movesShown()).toBe(0);
   await wait();
   expect(screen.getByRole('dialog', { name: 'Level won' })).toBeTruthy();
   expect(save.best(def.id)).toBe(replay(L, moves)!.score);
 });
-test('won and left in the middle, the level goes on where it was', () => {
+test('won and left in the middle, the level goes on where it was', async () => {
   const def = make(first, 'w3', { stars: [1, 1e6, 2e6] }), { moves, goal } = whole(def);
   open(def);
-  (moves as Move[]).slice(0, goal).forEach(keysFor(def));
+  await all((moves as Move[]).slice(0, goal), keysFor(def));
   cleanup();
   open(def);
   expect(movesShown()).toBe(def.moves - goal);
@@ -87,7 +89,7 @@ test('with three stars and the special jewels made the level can be finished ear
   while (!(isWon(L, st) && st.crafted >= 2)) st = playMove(L, st, moves[n++]!)!.state;
   expect(isOver(L, st)).toBe(false);
   open(def);
-  moves.slice(0, n - 1).forEach(play);
+  await all(moves.slice(0, n - 1), play);
   await wait();
   expect(finish()).toBeNull();
   play(moves[n - 1]!);
@@ -104,7 +106,7 @@ test('after an undo the badges are out of reach: three stars are enough to finis
   open(def);
   play(moves[0] as Move);
   key('z');
-  (moves as Move[]).slice(0, goal).forEach(play);
+  await all((moves as Move[]).slice(0, goal), play);
   await wait();
   expect(finish()).toBeTruthy();
   expect(save.flawless(def.id)).toBe(false);
@@ -112,7 +114,7 @@ test('after an undo the badges are out of reach: three stars are enough to finis
 test('left right after the winning move, the win counts and nothing more is heard', async () => {
   const def = make(first, 'w2'), play = keysFor(def);
   open(def);
-  def.solution.forEach(play);
+  await all(def.solution, play);
   cleanup();
   heard.length = 0;
   await wait();
@@ -170,4 +172,15 @@ test('the keys do nothing beneath a dialog of the app itself', () => {
   keysFor(def)(def.solution[0]!);
   expect(movesShown()).toBe(def.moves);
   notice.unmount();
+});
+
+test('a move is shown to its end: until then the board takes no other', async () => {
+  const def = make(first, 'k4'), play = keysFor(def);
+  open(def);
+  play(def.solution[0]!);
+  play(def.solution[1]!);
+  expect(movesShown()).toBe(def.moves - 1);
+  await wait(9000);
+  key('ArrowRight');
+  expect(movesShown()).toBe(def.moves - 1);
 });
