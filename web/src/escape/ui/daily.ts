@@ -17,5 +17,5 @@ export const daily = (): DailyGame => ({
   week: EscapeWeek,
   players: (date) => `/api/escape/daily/${date}/players`,
   result: (r, long) => (long ? (r.moves === 1 ? t('moves1') : t('movesN', { n: r.moves ?? 0 })) : String(r.moves ?? 0)),
-  solved: () => sfx('target', { delay: 0.72 }),
+  solved: () => sfx('leave', { delay: 0.72 }),
 });

@@ -20,17 +20,17 @@ describe('escape sounds', () => {
     expect(FEATURES.filter((f: string) => !(f in FEATURE_SOUNDS)), 'add these to FEATURE_SOUNDS in sounds.ts (see docs/audio.md)').toEqual([]);
   });
   it('a block put down, one that leaves, one that loses its outer colour', () => {
-    expect(heard({ rows, blocks: [none, '.A...', none], kinds: ['A12'], exits: [] }, [[0, at(2, 1)], [0, at(1, 1), 3], [0, at(3, 1), 1]])).toEqual([['push'], ['shoot', 'swap'], ['shoot', 'target']]);
+    expect(heard({ rows, blocks: [none, '.A...', none], kinds: ['A12'], exits: [] }, [[0, at(2, 1)], [0, at(1, 1), 3], [0, at(3, 1), 1]])).toEqual([['block'], ['leave', 'peel'], ['leave', 'target']]);
   });
   it('ice, locks and shutters answer', () => {
-    expect(heard({ rows, blocks: [none, '.A.B.', none], kinds: ['A1k', 'B2i1'], exits: [] }, [[0, at(1, 1), 3]])).toEqual([['shoot', 'target', 'swap']]);
-    expect(heard({ rows, blocks: [none, '.A.B.', none], kinds: ['A1k', 'B2l'], exits: [] }, [[0, at(1, 1), 3]])).toEqual([['shoot', 'target', 'click']]);
-    expect(heard({ rows: ['#####', 'A...2', '#####'], blocks: [none, '.A.B.', none], kinds: ['A1', 'B2'], exits: ['A1o'] }, [[0, at(2, 1)]])).toEqual([['push', 'click']]);
+    expect(heard({ rows, blocks: [none, '.A.B.', none], kinds: ['A1k', 'B2i1'], exits: [] }, [[0, at(1, 1), 3]])).toEqual([['leave', 'target', 'melt']]);
+    expect(heard({ rows, blocks: [none, '.A.B.', none], kinds: ['A1k', 'B2l'], exits: [] }, [[0, at(1, 1), 3]])).toEqual([['leave', 'target', 'click']]);
+    expect(heard({ rows: ['#####', 'A...2', '#####'], blocks: [none, '.A.B.', none], kinds: ['A1', 'B2'], exits: ['A1o'] }, [[0, at(2, 1)]])).toEqual([['block', 'gate']]);
   });
   it('a crate falls apart, a frozen and a locked exit open', () => {
     const wide = ['#####', 'A...2', '#####'], play = (kinds: string[], exit: string) => heard({ rows: wide, blocks: [none, '.ACB.', none], kinds, exits: [exit] }, [[1, at(3, 1), 1]]);
-    expect(heard({ rows, blocks: [none, '.ACB.', none], kinds: ['A1', 'B2', 'C0c1'], exits: [] }, [[1, at(3, 1), 1]])).toEqual([['shoot', 'target', 'land']]);
-    expect(play(['A1', 'B2', 'C0'], 'A1i1')).toEqual([['shoot', 'target', 'swap']]);
-    expect(play(['A1', 'B2k', 'C0'], 'A1l')).toEqual([['shoot', 'target', 'click']]);
+    expect(heard({ rows, blocks: [none, '.ACB.', none], kinds: ['A1', 'B2', 'C0c1'], exits: [] }, [[1, at(3, 1), 1]])).toEqual([['leave', 'target', 'smash']]);
+    expect(play(['A1', 'B2', 'C0'], 'A1i1')).toEqual([['leave', 'target', 'melt']]);
+    expect(play(['A1', 'B2k', 'C0'], 'A1l')).toEqual([['leave', 'target', 'click']]);
   });
 });

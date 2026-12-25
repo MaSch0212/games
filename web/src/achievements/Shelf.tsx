@@ -32,7 +32,7 @@ export function Shelf(props: { games: ShelfGame[]; onGame: (id: string) => void 
           const c = () => countOf(g.defs);
           const progress = () => t('progress', { n: fmt(c().done), goal: fmt(c().total) });
           return (
-            <button type="button" class="ui-card ui-card-link ui-ach-tile" data-sfx="toggle" aria-label={`${g.name}, ${progress()}`} onClick={() => props.onGame(g.id)}>
+            <button type="button" class="ui-card ui-card-link ui-ach-tile" data-sfx="choose" aria-label={`${g.name}, ${progress()}`} onClick={() => props.onGame(g.id)}>
               <Ring game={g.id} icon={g.icon} value={c().tiers ? c().earned / c().tiers : 0} size={layout() === 'phone' ? 58 : 72} />
               <strong>{g.name}</strong>
               <small>{progress()}</small>

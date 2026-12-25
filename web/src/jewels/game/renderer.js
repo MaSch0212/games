@@ -7,7 +7,7 @@
 // CHARGE_FPS times a second; every frame tells shared/frames.js, so that the holiday background draws with it.
 // When what goes in a clearing is worked out in blasts.js; the light of it is drawn by blast-art.js.
 // Units: a cell is 1 wide; the canvas is TW × TH of them.
-import { sfx } from '../../shared/audio';
+import { climb, sfx } from '../../shared/audio';
 import { boardFrame } from '../../shared/frames';
 import { drawFestive } from './festive.js';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
@@ -38,6 +38,8 @@ const TRAYS = {
   dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'] },
   light: { frame: ['#aab4cb', '#7c87a4'], rim: '#d6dcea', bed: '#c3cbdb', well: ['#eef1f7', '#e0e6f0'], ledge: ['#b3bcd2', '#77829f'] },
 };
+/** A special jewel made: the rarer, the higher (by kind: Ember, Thunder, Prism, Aurora), in the key of the music. */
+const MADE_RATE = [1, 1.122, 1.26, 1.5, 2];
 const out3 = (t) => 1 - (1 - t) ** 3;
 const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 const STILL = { dx: 0, dy: 0, sx: 1, sy: 1, spin: 0, seed: 0 };
@@ -260,9 +262,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   /** What a special jewel sounds like that goes off. */
   function boom(kind, does) {
-    if (does.beams) { sound('blast', { rate: 1.35, gain: 0.6 }); return; }
+    if (does.beams) { sound('prism', { gain: 0.8 }); return; }
     if (does.fire) sound('blast', { rate: does.aurora ? 1.1 : 0.85, gain: 0.9 });
-    if (does.wide) { sound('zap', { rate: 0.8, gain: 0.55 }); sound('blast', { rate: 1.6, gain: does.fire ? 0.35 : 0.7, delay: 0.03 }); }
+    if (does.wide) sound('thunder', { gain: does.fire ? 0.7 : 0.9 });
   }
 
   // ---- a move as phases: what each shows (`draw`, k from 0 to 1) and leaves behind (`end`) ----
@@ -296,7 +298,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
           const [x0, y0] = mid(k ? s.order[k - 1] : s.at), [x1, y1] = mid(i), gap = s.beams[0] - s.t, seed = Math.random() * 6;
           // the beam is on its way before its jewel goes
           events.push([s.beams[k] - Math.min(50, gap), () => show(430, (q) => sunbeam(ctx, x0, y0, x1, y1, q, seed))]);
-          if (gap > 45 || k % 3 === 0) events.push([s.beams[k], () => sound('target', { rate: Math.min(2, 1 + k * 0.07), gain: 0.4 })]);
+          if (gap > 45 || k % 3 === 0) events.push([s.beams[k], () => sound('match', { rate: climb(k, s.order.length), gain: 0.4 })]);
         });
       }
       for (const i of step.cleared) events.push([when(i), () => {
@@ -317,14 +319,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     return {
       clears: true, dur,
       start() {
-        if (step.cleared.length) sound('target', { rate: Math.min(2, 0.84 + step.chain * 0.12) });
+        if (step.cleared.length) sound('match', { rate: climb(Math.min(7, step.chain - 1), 8) });
         if (reducedMotion) for (const s of p.shots.slice(0, 2)) boom(s.kind, s.does); // (else each as it goes off)
-        for (const m of step.made) sound('pickup', { rate: 0.9 + 0.12 * kindOf(m.cell), delay: 0.08 });
-        if (step.hit.length) sound('click', { delay: 0.05 });
-        if (step.thawed.length) sound('bounce', { rate: 1.7, gain: 0.7, delay: 0.05 });
+        for (const m of step.made) sound('pickup', { rate: MADE_RATE[kindOf(m.cell)], gain: 0.8, delay: 0.08 });
+        if (step.hit.some((i) => isStone(cells[i]))) sound('crumble', { delay: 0.05 });
+        if (step.hit.some((i) => !isStone(cells[i]))) sound('click', { delay: 0.05 });
+        if (step.thawed.length) sound('melt', { delay: 0.05 });
         if (step.time) sound('star', { delay: 0.1 });
-        if (step.caught.length) sound('bonus', { rate: 1.45, gain: 0.8, delay: 0.06 });
-        if (step.found.length) { sound('star', { rate: 0.8, delay: 0.06 }); cheer(); }
+        if (step.caught.length) sound('bonus', { rate: 1.5, gain: 0.8, delay: 0.06 });
+        if (step.found.length) { sound('star', { rate: 0.749, delay: 0.06 }); cheer(); }
         const t0 = performance.now() + (reducedMotion ? 0 : p.end * 0.6); // the points once most of it has gone
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
@@ -366,7 +369,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     };
   }
   const leaving = (step) => ({
-    dur: OUT_MS, start() { sound('bonus', { rate: 1.2 }); cheer(); },
+    dur: OUT_MS, start() { sound('pickup'); cheer(); },
     draw(k) { rest(new Set(step.out)); for (const i of step.out) { const [x, y] = mid(i); jewel(cells[i], x, y + k * 0.8, 1, 1 - k); } },
     end() { for (const i of step.out) cells[i] = EMPTY; },
   });
@@ -377,7 +380,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const lit = new Map(step.lit.map((s) => [s.at, s.cell]));
     return {
       dur: step.away.length ? AWAY_MS : RISE_MS,
-      start() { gone = step.away.map((i) => [i, cells[i]]); for (const [i] of gone) cells[i] = EMPTY; if (gone.length) sound('undo', { rate: 0.8 }); },
+      start() { gone = step.away.map((i) => [i, cells[i]]); for (const [i] of gone) cells[i] = EMPTY; if (gone.length) sound('away'); },
       draw(k) {
         up.draw(Math.min(1, k * (gone.length ? AWAY_MS / RISE_MS : 1)));
         for (const [i, v] of gone) { const [x, y] = mid(i); jewel(v, x + Math.sin(k * 5) * 0.12, y - k * 1.1, 1, 1 - k); }
@@ -389,7 +392,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** The board goes a row deeper: all of it moves up, the top row out of the board and new ground in from below. */
   const deeper = (step) => ({
     dur: DIG_MS,
-    start() { sound('land', { rate: 0.6 }); },
+    start() { sound('stone', { gain: 0.7 }); },
     draw(k) {
       const up = inOut(k);
       ctx.save(); ctx.beginPath(); ctx.rect(0, EDGE - 0.04, TW, L.rows + 0.08); ctx.clip();
@@ -416,14 +419,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         for (const [a] of step.fell) cells[a] = EMPTY;
         for (const [a, b] of step.fell) cells[b] = was[a];
         for (const s of step.spawned) cells[s.at] = s.cell;
-        if (step.fell.length) sound('land', { gain: 0.5, rate: 1.2 });
+        if (step.fell.length || step.spawned.length) sound('settle');
       },
     };
   }
   function phasesOf(result, move) {
     const phases = [];
-    if (move.kind === 'swap') phases.push({ ...slide([[move.a, move.b], [move.b, move.a]], SWAP_MS, inOut), start: () => sound('swap') });
-    else { const b = blockAt(L, move.at), [x, y] = mid(move.at); phases.push({ ...slide(b.map((i, k) => [i, b[(k + 1) % 4]]), SWAP_MS + 50, inOut, [x + 0.5, y + 0.5]), start: () => sound('swap', { rate: 0.85 }) }); }
+    if (move.kind === 'swap') phases.push({ ...slide([[move.a, move.b], [move.b, move.a]], SWAP_MS, inOut), start: () => sound('trade') });
+    else { const b = blockAt(L, move.at), [x, y] = mid(move.at); phases.push({ ...slide(b.map((i, k) => [i, b[(k + 1) % 4]]), SWAP_MS + 50, inOut, [x + 0.5, y + 0.5]), start: () => sound('trade', { rate: 0.85 }) }); }
     for (const step of result.steps) {
       if (step.cleared.length || step.hit.length) phases.push(clearing(step));
       if (step.out.length) phases.push(leaving(step));
@@ -431,7 +434,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (step.rose.length || step.away.length || step.lit.length) phases.push(rising(step));
       if (step.dug.length) phases.push(deeper(step));
     }
-    if (result.shuffled) phases.push({ dur: SHUFFLE_MS, start: () => sound('restart'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() {} });
+    if (result.shuffled) phases.push({ dur: SHUFFLE_MS, start: () => sound('shuffle'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() {} });
     return phases;
   }
 
@@ -572,7 +575,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     },
     finish,
     playing: () => !!playing,
-    select(i) { selected = i; wake(); },
+    select(i) { if (i >= 0 && i !== selected) sound('gem'); selected = i; wake(); },
     /** The jewel that is picked up; -1: none. */
     selected: () => selected,
     setCursor(i) { if (cursor !== i) { cursor = i; wake(); } },

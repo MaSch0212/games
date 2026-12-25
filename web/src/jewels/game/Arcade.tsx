@@ -94,7 +94,8 @@ export function Arcade(props: { mode: Mode }) {
   }
   function showEnd(end: ReturnType<typeof finish>) {
     renderer!.setMood('shock');
-    jingle('lose');
+    if (run().state.fused) sfx('blast');
+    jingle('lose', run().state.fused ? 0.4 : 0);
     timer = window.setTimeout(() => setOver(end), reducedMotion ? 0 : 900);
   }
 

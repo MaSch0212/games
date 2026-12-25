@@ -1,8 +1,8 @@
 // The effects the app makes itself, from scratch (synth.mjs: nothing recorded, nothing downloaded).
 // node tools/audio/made.mjs web/public/audio/sfx   writes them as MP3, levelled like every other effect (docs/audio.md).
 //
-// The app is a toy box: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles, chimes
-// for what is earned. What has a note is in F major, the key of the menu music (shared/audio.ts moves it to the key of
+// The app is a toy box: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles, cut
+// stones and glass for Jewels, big blocks on stone for Escape, chimes for what is earned. What has a note is in F major, the key of the menu music (shared/audio.ts moves it to the key of
 // the music that plays); what has none (steps, knocks, pops) varies its pitch instead. A run's notes stand 0.05 or 0.075 s apart: 0.075 s is a
 // 32nd of the menu music (100 BPM). What is heard all the time has three takes, so it never repeats exactly.
 import { execFile } from 'node:child_process';
@@ -33,6 +33,10 @@ const BOX = [[262, 1, 0.13], [418, 0.8, 0.1], [702, 0.5, 0.07], [1180, 0.28, 0.0
 const LATCH = [[880, 1, 0.05], [1490, 0.6, 0.035], [2650, 0.35, 0.02]];
 /** A small stone: dense and dry, it hardly rings. */
 const STONE = [[930, 1, 0.022], [1540, 0.7, 0.016], [2480, 0.4, 0.011]];
+/** A cut stone on another: small and hard, with a short glassy edge. */
+const GEM = [[1240, 1, 0.034], [1985, 0.55, 0.026], [3320, 0.28, 0.018]];
+/** A big wooden block on a stone floor. */
+const LOG = [[188, 0.8, 0.1], [322, 1, 0.085], [545, 0.75, 0.06], [910, 0.42, 0.035]];
 /** Something without a note, struck: a body, higher or lower, with the touch that struck it. */
 function knock(out, rnd, t, body, { amp = 1, pitch = 1, touch = 0.4, at = 1500, ms = 4, soft = 0.001 } = {}) {
   // no two alike: every partial a little higher or lower, louder or softer
@@ -44,6 +48,12 @@ function chime(out, rnd, t, note, amp = 1, ring = 1) {
   strike(out, { t, f: hz(note), modes: [[1, 1, 0.5 * ring], [2.002, 0.2, 0.3 * ring], [5.41, 0.14, 0.09 * ring]], amp, soft: 0.001 });
   strike(out, { t, f: hz(note) * 1.0024, modes: [[1, 0.35, 0.5 * ring]], amp, soft: 0.002 });
   contact(out, { t, f: 2300, amp: 0.14 * amp, ms: 2.5, rnd });
+}
+/** A cut glass that rings: thinner and clearer than a chime, without wood under it. */
+function glass(out, rnd, t, note, amp = 1, ring = 1) {
+  strike(out, { t, f: hz(note), modes: [[1, 1, 0.32 * ring], [2.76, 0.2, 0.13 * ring], [5.4, 0.06, 0.05 * ring]], amp, soft: 0.0012 });
+  strike(out, { t, f: hz(note) * 1.003, modes: [[1, 0.3, 0.32 * ring]], amp, soft: 0.002 });
+  contact(out, { t, f: 3100, amp: 0.1 * amp, ms: 1.2, rnd });
 }
 /** Soft against soft: one round low body, hardly a touch, and no noise above it (that sounds crunchy). */
 function soft(out, rnd, t, f, { amp = 1, ring = 1 } = {}) {
@@ -222,6 +232,97 @@ function games() {
       strike(x, { t: 0.014 + 0.001 * k, f: hz('C5'), modes: [[1, 1, 0.17 + 0.015 * k], [2, 0.3, 0.09], [3.01, 0.1, 0.05]], soft: 0.0025 });
       strike(x, { t: 0.014, f: hz('C4'), modes: [[1, 0.4, 0.1]], soft: 0.004 });
     }, { wet: 0.05, top: 4500 }); }),
+    // ---- Jewels: cut stones and glass ----
+    // one jewel picked up from its place
+    gem: () => takes(3, (k) => { const r = random(200 + k), p = [1, 1.06, 0.95][k]; return played(0.2, (x) => {
+      knock(x, r, 0, GEM, { amp: 0.9, pitch: p, touch: 0.2, at: 2200, ms: 2 });
+      knock(x, r, 0.022, GEM, { amp: 0.3, pitch: p * 1.18, touch: 0.15, at: 2200, ms: 1.5 });
+    }, { top: 5000 }); }),
+    // two of them past each other, as long as they take on the board (170 ms): apart, along, and each into its new place
+    trade: () => takes(3, (k) => { const r = random(210 + k), p = [1, 1.05, 0.95][k]; return played(0.3, (x) => {
+      knock(x, r, 0, GEM, { amp: 0.4, pitch: p * 1.1, touch: 0.2, at: 2000, ms: 2 });
+      air(x, { t: 0.01, from: 900 * p, to: 1300 * p, bend: 0.1, q: 3, attack: 0.045, hold: 0.02, t60: 0.06, amp: 0.13, rnd: r });
+      knock(x, r, 0.128, GEM, { amp: 0.9, pitch: p * 0.86, touch: 0.3, at: 1700, ms: 2.5 });
+      knock(x, r, 0.15, GEM, { amp: 0.6, pitch: p * 0.98, touch: 0.2, at: 1700, ms: 2 });
+      strike(x, { t: 0.128, f: 1, modes: [[415 * p, 0.45, 0.05]], soft: 0.002 }); // the tray under them
+    }, { top: 5000 }); }),
+    // three in a line ring, one right after the other. Only F, so it stays in key on every step of a cascade
+    match: () => takes(3, (k) => { const r = random(220 + k); return played(0.55, (x) => {
+      strike(x, { t: 0, f: hz('F5'), modes: [[1, 0.5, 0.14]], soft: 0.003 });
+      [0.5, 0.75, 1].forEach((a, j) => glass(x, r, j * (0.03 + 0.003 * k), 'F6', a, 0.7 + 0.25 * j));
+    }, { wet: 0.12, t60: 0.35 }); }),
+    // jewels clink against each other: two bright glassy rings, one on the other, and a fainter one after. No body under them: that is wood
+    settle: () => takes(3, (k) => { const r = random(230 + k), p = [1, 1.06, 0.95][k]; return played(0.32, (x) => {
+      const clink = (t, f, amp) => {
+        strike(x, { t, f: f * p, modes: [[1, 1, 0.13], [1.013, 0.45, 0.11], [2.32, 0.42, 0.07], [4.25, 0.14, 0.035]].map(([n, a, t60]) => [n, a * (0.85 + r() * 0.3), t60]), amp, soft: 0.0004 });
+        contact(x, { t, f: 4200, amp: 0.12 * amp, ms: 0.8, q: 1.5, rnd: r });
+      };
+      clink(0, 2050, 0.8); clink(0.017 + r() * 0.006, 2640, 1); clink(0.068 + r() * 0.016, 2290, 0.32);
+    }, { wet: 0.06, t60: 0.25, top: 9000 }); }),
+    // lightning: it cracks, and the sky rolls after it
+    thunder: () => takes(2, (k) => { const r = random(240 + k), p = [1, 0.92][k]; return played(1.05, (x) => {
+      for (const [t, a] of [[0, 1], [0.011, 0.6], [0.026, 0.85], [0.047, 0.45]]) contact(x, { t: t + r() * 0.004, f: (1500 + r() * 900) * p, amp: 1.5 * a, ms: 3.5, q: 0.8, rnd: r });
+      air(x, { t: 0.004, from: 1700 * p, to: 380 * p, bend: 0.2, q: 0.9, attack: 0.004, hold: 0.04, t60: 0.28, amp: 1, rnd: r });
+      drop(x, 0.02, 150 * p, 58 * p, { bend: 0.14, attack: 0.006, hold: 0.04, t60: 0.4, amp: 0.5, round: 0.5 });
+      for (let j = 0, t = 0.14; j < 6; j++) { contact(x, { t, f: (430 - 30 * j) * p * (0.85 + r() * 0.3), amp: 0.75 * (1 - j / 7), ms: 26 + r() * 16, q: 0.9, rnd: r }); t += 0.07 + r() * 0.055; }
+    }, { wet: 0.16, t60: 0.6, drive: 1.4, top: 4500 }); }),
+    // light broken into its colours: a row of glasses up two octaves, over a breath
+    prism: () => [played(1, (x) => { const r = random(250);
+      ['F5', 'A5', 'C6', 'F6', 'A6', 'C7'].forEach((n, k) => glass(x, r, k * 0.0375, n, 0.75 - 0.07 * k, 1.5));
+      air(x, { t: 0, from: 1100, to: 2800, bend: 0.25, q: 3, attack: 0.09, hold: 0.06, t60: 0.3, amp: 0.1, rnd: r });
+    }, { wet: 0.22, t60: 0.5 })],
+    // a paper lantern drifts off: flutters, each lower, softer and further away
+    away: () => [played(0.85, (x) => { const r = random(260);
+      for (let k = 0, t = 0; k < 6; k++) {
+        const f = 620 * 0.9 ** k, amp = 0.85 * 0.76 ** k;
+        soft(x, r, t, f * 0.62, { amp: amp * 0.55, ring: 0.8 });
+        air(x, { t, from: f, to: f * 0.86, bend: 0.08, q: 6, attack: 0.022, hold: 0.01, t60: 0.1, amp, rnd: r });
+        t += 0.085 + 0.012 * k;
+      }
+    }, { wet: 0.3, t60: 0.5, top: 3200 })],
+    // the whole tray poured out and back in, as long as it takes on the board (420 ms)
+    shuffle: () => takes(2, (k) => { const r = random(270 + k); return played(0.62, (x) => {
+      for (let j = 0; j < 30; j++) {
+        const t = 0.43 * (j / 29) ** 0.9 + r() * 0.012, u = t / 0.44;
+        knock(x, r, t, GEM, { amp: (0.35 + r() * 0.5) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.12))), pitch: 0.65 + r() * 0.55, touch: 0.2, at: 1700, ms: 2 });
+      }
+      strike(x, { t: 0.43, f: 1, modes: [[330, 0.6, 0.06], [505, 0.3, 0.04]], soft: 0.0025 });
+    }, { wet: 0.06, top: 4200 }); }),
+    // ---- Escape: big wooden blocks on stone ----
+    block: () => takes(3, (k) => { const r = random(280 + k), p = [1, 1.06, 0.94][k]; return played(0.26, (x) => {
+      knock(x, r, 0, LOG, { pitch: p, touch: 0.5, at: 900, ms: 7, soft: 0.0015 });
+      knock(x, r, 0.028, LOG, { amp: 0.28, pitch: p * 1.2, touch: 0.3, at: 900, ms: 5 }); // its other edge
+    }, { top: 4000 }); }),
+    // along the floor, a cell at a time
+    rub: () => takes(5, (k) => { const r = random(290 + k), p = [1, 1.08, 0.93, 1.04, 0.97][k]; return played(0.2, (x) => {
+      air(x, { t: 0, from: 430 * p, to: 540 * p, bend: 0.06, q: 1.6, attack: 0.018, hold: 0.012, t60: 0.07, amp: 0.7, rnd: r });
+      for (let j = 0; j < 3; j++) knock(x, r, 0.012 + j * 0.017 + r() * 0.005, LOG, { amp: 0.2 - j * 0.05, pitch: 1.25 * p, touch: 0.5, at: 700, ms: 5, soft: 0.002 });
+    }, { top: 2400 }); }),
+    // out through its gate: it goes in with a knock, runs over the rollers, faster and further off, and is gone (380 ms)
+    leave: () => takes(3, (k) => { const r = random(300 + k), p = [1, 1.05, 0.95][k]; return played(0.5, (x) => {
+      knock(x, r, 0, LOG, { amp: 0.85, pitch: 1.15 * p, touch: 0.4, at: 1000, ms: 6 });
+      for (let j = 0, t = 0.045; j < 8; j++) { knock(x, r, t, BOX, { amp: 0.5 * (1 - j / 9), pitch: (1.05 + 0.05 * j) * p, touch: 0.35, at: 1300, ms: 3 }); t += 0.044 - 0.0025 * j; }
+      air(x, { t: 0.02, from: 380 * p, to: 980 * p, bend: 0.26, q: 2.4, attack: 0.09, hold: 0.05, t60: 0.22, amp: 0.5, rnd: r });
+    }, { wet: 0.1, t60: 0.3, top: 4200 }); }),
+    // its outer layer splits, and the two halves drop beside it
+    peel: () => takes(2, (k) => { const r = random(310 + k), p = [1, 1.07][k]; return played(0.36, (x) => {
+      for (const [t, a] of [[0, 1], [0.012, 0.6], [0.021, 0.8]]) contact(x, { t: t + r() * 0.003, f: 1500 * p * (0.85 + r() * 0.3), amp: 0.75 * a, ms: 2, q: 1.2, rnd: r });
+      knock(x, r, 0.022, BOX, { amp: 0.8, pitch: 1.3 * p, touch: 0.3 });
+      knock(x, r, 0.115, BOX, { amp: 0.5, pitch: 1.62 * p, touch: 0.3 });
+      knock(x, r, 0.158, BOX, { amp: 0.36, pitch: 1.45 * p, touch: 0.25 });
+    }, { top: 4800 }); }),
+    // a crate falls apart: it bursts, and its boards clatter down
+    smash: () => takes(2, (k) => { const r = random(320 + k); return played(0.62, (x) => {
+      knock(x, r, 0, LOG, { amp: 1, pitch: 0.95, touch: 0.7, at: 850, ms: 11 });
+      for (const t of [0.004, 0.017, 0.031]) contact(x, { t: t + r() * 0.004, f: 1300 + r() * 700, amp: 0.7, ms: 2.5, q: 1, rnd: r });
+      for (let j = 0, t = 0.06; j < 8; j++) { knock(x, r, t, BOX, { amp: (0.45 + r() * 0.4) * (1 - j / 10), pitch: 0.85 + r() * 0.85, touch: 0.35, at: 1300, ms: 4 }); t += 0.022 + r() * 0.035 + j * 0.004; }
+    }, { wet: 0.08, t60: 0.28, top: 4800 }); }),
+    // a shutter runs down its groove and closes (240 ms on the board)
+    gate: () => takes(2, (k) => { const r = random(330 + k), p = [1, 1.06][k]; return played(0.32, (x) => {
+      for (let j = 0; j < 6; j++) knock(x, r, j * 0.021 + r() * 0.004, BOX, { amp: 0.16 + 0.03 * j, pitch: (1.35 + 0.04 * j) * p, touch: 0.45, at: 1400, ms: 3 });
+      knock(x, r, 0.142, BOX, { amp: 1, pitch: 0.82 * p, touch: 0.45, at: 1200, ms: 5 });
+      knock(x, r, 0.172, BOX, { amp: 0.25, pitch: 1.05 * p, touch: 0.2 });
+    }, { top: 4500 }); }),
     // ---- the win screen ----
     star: (r) => [played(0.6, (x) => { block(x, r, 0, 'F5', 0.6, 0.8); chime(x, r, 0, 'F6', 0.8, 1); chime(x, r, 0.0375, 'C7', 0.25, 0.7); }, { wet: 0.16 })],
     stamp: () => takes(3, (k) => {

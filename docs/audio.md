@@ -13,7 +13,7 @@ big eyes, warm amber accents, gentle animations (a tape-rewind for undo, small b
 realistic, gritty or retro-pixel. The sound follows that:
 
 - **Effects are a toy box**: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles,
-  chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
+  cut stones and glass for Jewels, big blocks on stone for Escape, chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
 - **Music is a calm, cosy puzzle score**: one composer, one set, the same instruments (soft synth pads, piano, light
   percussion), different tempos for the menus and each game.
 - **The win and loss jingles are short** (about 1 s): the xylophone up to a high note over a low one, and slowly down
@@ -33,8 +33,8 @@ were not considered.
 | Source | Author | Licence | Used for |
 |---|---|---|---|
 | [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
-| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates or Hive level |
-| [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles level |
+| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates, Hive or Escape level |
+| [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles or Jewels level |
 
 A loop of our own is a draft (`tools/audio/drafts/hive-music.mjs`), not in the app: if the app goes that way, all tracks
 are replaced together, so they sound alike.
@@ -129,6 +129,34 @@ A new track needs its entry in `KEY_OF`.
 |---|---|---|
 | `honey` (a honey cell opened), 3 takes | A small sticky smack, and a round warm drop (C5) | yes |
 
+### Jewels (cut stones and glass)
+
+| Id | Heard | In key |
+|---|---|---|
+| `gem` (a jewel picked up), 3 takes | One small hard click with a glassy edge; quiet | |
+| `trade` (two swapped, a block turned), 3 takes | Apart, along, and each into its new place; as long as on the board | |
+| `match` (a line cleared), 3 takes | Three glasses ring right after each other, all F: a cascade climbs the key with `climb` | yes |
+| `settle` (they have fallen), 3 takes | Jewels clink against each other: two bright glassy rings and a fainter one; no body under them, that sounds woody; quiet | |
+| `thunder` (a Thunder), 2 takes | A crack, and the sky rolls after it | |
+| `prism` (a Prism) | A row of glasses up two octaves; then `match` for each jewel its light reaches | yes |
+| `away` (a lantern gets away) | Paper flutters, each lower, softer and further off | |
+| `shuffle`, 2 takes | The whole tray poured out and back in | |
+
+An Ember is `blast`, frost `melt`, a stone `crumble`, a chain `click`, a key at the bottom `pickup`: the same things as in the other games.
+
+### Escape (big wooden blocks on stone)
+
+| Id | Heard | In key |
+|---|---|---|
+| `block` (put down; higher and softer: taken hold of), 3 takes | A heavy block on the floor, lower than Crates' boxes | |
+| `rub` (a cell further), 5 takes | A short rub along the floor; quiet | |
+| `leave` (out through its exit), 3 takes | In with a knock, over the rollers, faster and further off, gone; `target` over it, a note higher with each block | |
+| `peel` (its outer colour comes off), 2 takes | A shell splits, two halves drop | |
+| `smash` (a crate), 2 takes | It bursts, its boards clatter down | |
+| `gate` (an exit shuts; higher: turns to its other colour; softly: the shutters with every move), 2 takes | Down its groove, and closed | |
+
+Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
+
 ### The win screen
 
 | Id | Heard | In key |
@@ -143,14 +171,14 @@ A new track needs its entry in `KEY_OF`.
 | Where | Chosen | Alternatives |
 |---|---|---|
 | Start page, overviews, settings, editor | MintoDog Cozy Puzzle Stage Select (100 BPM) | Cozy Puzzle Title (95 BPM, more of an intro) |
-| A Crates level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
+| A Crates, Hive or Escape level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
 | A Bubbles or Jewels level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
 | — | — | CleytonKauffman Snow Theme (CC0, another composer, mixed 20 dB quieter, a different sound: rejected) |
 
 ## Why these work together
 
 - **One set of parts.** The same blocks, chimes, drops and knocks make every effect, so a door in Crates and a dialog
-  open alike, and each game keeps its own material: wood in Crates, drops in Bubbles.
+  open alike, and each game keeps its own material: wood in Crates, drops in Bubbles, glass in Jewels, heavy blocks in Escape.
 - **No bare gliding tones**: a tone that slides up or down by itself sounds like a machine (the owner's ear, 2026-12-24:
   seven effects were made anew for it). A real sound is something touched (`contact`), a body that answers (`strike`, `knock`,
   `skin`) and air (`air`: noise through a hollow, which may glide). A glide is fine as the weight under those, as in `shoot`.
@@ -186,8 +214,9 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
   and shut, crumbling floor as it gives way.
 - **Bubbles**: `web/src/bubbles/game/sounds.ts` lists every field of a shot's result and every special bubble;
   `landSound` in `renderer.js` plays them.
-- **Jewels**: `web/src/jewels/game/sounds.ts` lists every field of a move's step and the moves themselves; it has no sound
-  of its own: lines ring like a box on its target, higher with every step of a cascade.
+- **Jewels**: `web/src/jewels/game/sounds.ts` lists every field of a move's step and the moves themselves; the renderer
+  plays them, each as it is seen.
+- **Escape**: `web/src/escape/game/sounds.ts` lists everything a move can do and every extra; `moveSounds` plays them.
 - The `sounds.test.ts` next to each reads the engine and fails for anything new without an entry.
 - New mechanics take a sound the app already has where one fits, at another pitch or level (a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style. It fits when it is
   the same thing that happens, not only a similar moment: a wooden landing is no bubble, a rubber ball is no ice.

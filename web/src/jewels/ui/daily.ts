@@ -18,5 +18,5 @@ export const daily = (): DailyGame => ({
   week: JewelWeek,
   players: (date) => `/api/jewels/daily/${date}/players`,
   result: (r, long) => (long ? t('pointsN', { n: fmt(r.points ?? 0) }) : fmt(r.points ?? 0)),
-  solved: () => sfx('star', { delay: 0.72 }),
+  solved: () => sfx('match', { delay: 0.72 }),
 });

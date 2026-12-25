@@ -26,7 +26,7 @@ test('without motion a cascade shows all its points as one number, which goes ag
   await renderer.play(found.result, found.move);
   expect(texts).toContain(`+${found.result.points}`);
   expect(texts.filter((s) => s.startsWith('+'))).toHaveLength(1);
-  expect(sfx.mock.calls.filter(([name]) => name === 'target')).toHaveLength(1);
+  expect(sfx.mock.calls.filter(([name]) => name === 'match')).toHaveLength(1);
   await vi.advanceTimersByTimeAsync(1000);
   expect(texts.filter((s) => s.startsWith('+'))).toEqual([]);
   renderer.destroy();

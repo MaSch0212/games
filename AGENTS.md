@@ -29,8 +29,8 @@ designs and the plan behind them: `docs/superpowers/specs/2026-12-23-ui-rework-d
 
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
 `web/src/shared/audio.ts`); give it `data-sfx` when it opens or closes something or is one of several choices (switches go `on` and `off` by
-themselves), or when it plays its own sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, or a new field of a Jewels step, needs its line in
-the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`): the sound it makes, or why it makes none.
+themselves), or when it plays its own sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, a new field of a Jewels step or a new Escape extra needs its line in
+the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`, `escape/`): the sound it makes, or why it makes none.
 A test beside it fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.
 

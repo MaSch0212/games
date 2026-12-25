@@ -133,11 +133,12 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     showScore(result.state.score, 250);
     if (isWon(L, result.state)) {
       if (done()) showWin();
-      else if (news) { sfx('bonus'); setReached(true); clearTimeout(said); said = window.setTimeout(() => setReached(false), 4000); }
+      else if (news) { sfx('target'); setReached(true); clearTimeout(said); said = window.setTimeout(() => setReached(false), 4000); }
     } else if (done()) {
       setLost(result.state.fused ? 'fuse' : result.state.escaped ? 'lantern' : left() <= 0 ? 'moves' : 'stuck');
       renderer!.setMood('shock');
-      jingle('lose');
+      if (result.state.fused) sfx('blast');
+      jingle('lose', result.state.fused ? 0.4 : 0);
     }
   }
 
