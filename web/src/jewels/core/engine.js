@@ -363,6 +363,10 @@ export function isWon(L, st) {
 }
 export const movesLeft = (L, st) => L.moves - st.moves;
 export const isLost = (L, st) => !isWon(L, st) && (st.fused || movesLeft(L, st) <= 0 || !hasMove(L, st));
-export const finalScore = (L, st) => st.score + (isWon(L, st) && Number.isFinite(L.moves) ? Math.max(0, movesLeft(L, st)) * MOVE_BONUS : 0);
+/** The points at the end, with those for the moves left; a win has at least one (a key can drop out without a line). */
+export function finalScore(L, st) {
+  if (!isWon(L, st)) return st.score;
+  return Math.max(1, st.score + (Number.isFinite(L.moves) ? Math.max(0, movesLeft(L, st)) * MOVE_BONUS : 0));
+}
 /** Stars for a win: its points against the level's three lines; a win has at least one. */
 export const starsFor = (def, score) => (score >= def.stars[2] ? 3 : score >= def.stars[1] ? 2 : 1);

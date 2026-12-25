@@ -36,7 +36,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   const swap = (a: number, b: number) => { pick(-1); if (b >= 0) h.move({ kind: 'swap', a, b }); };
 
   const onDown = (e: PointerEvent) => {
-    if (h.blocked() || e.button > 0 || press) return; // one finger plays
+    if (h.blocked() || e.button > 0 || (press && e.isPrimary === false)) return; // one finger plays
     h.renderer().finish(); // what is pressed is what stands there once all has fallen
     h.renderer().setCursor(-1);
     cursor = -1;

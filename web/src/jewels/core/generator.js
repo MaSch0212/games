@@ -78,8 +78,8 @@ export function outcome(wins, need, tier) {
   const sorted = [...wins].sort((a, b) => a.moves.length - b.moves.length);
   const moves = sorted[need - 1].moves.length + (tier === 1 ? 2 : 0);
   const totals = sorted.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * MOVE_BONUS).sort((a, b) => a - b);
-  const at = (q) => Math.round(totals[Math.floor(q * totals.length)] / 50) * 50, best = totals[totals.length - 1];
-  const three = Math.min(best, Math.max(at(0.35) + 50, at(0.75)));
+  const at = (q) => Math.max(1, Math.round(totals[Math.floor(q * totals.length)] / 50) * 50), best = totals[totals.length - 1];
+  const three = Math.max(1, Math.min(best, Math.max(at(0.35) + 50, at(0.75))));
   return { moves, par: sorted[Math.min(need - 1, Math.floor(PLAYERS * 0.15))].moves.length, stars: [1, Math.min(three, at(0.35)), three], solution: sorted[0].moves };
 }
 

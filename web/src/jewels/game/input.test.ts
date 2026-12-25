@@ -10,7 +10,7 @@ function board(turn = false) {
   let selected = -1;
   const renderer = { finish() {}, setCursor() {}, select: (i: number) => { selected = i; }, selected: () => selected, cellAt: (x: number, y: number) => x < 0 || y < 0 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100) };
   detach = attachInput(canvas, { renderer: () => renderer as never, blocked: () => false, size: { cols: 4, rows: 4, turn }, movable: (i) => i !== 15, move });
-  const at = (type: string, x: number, y: number, pointerId = 1) => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId, pointerType: 'touch' }));
+  const at = (type: string, x: number, y: number, pointerId = 1) => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId, isPrimary: pointerId === 1, pointerType: 'touch' }));
   return { move, renderer, at, tap: (x: number, y: number) => { at('pointerdown', x, y); at('pointerup', x, y); } };
 }
 const press = (key: string, repeat = false) => window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }));
@@ -40,6 +40,13 @@ test('a second finger changes nothing', () => {
   expect(renderer.selected()).toBe(0);
   at('pointermove', 90, 50, 1);
   expect(move).toHaveBeenCalledExactlyOnceWith({ kind: 'swap', a: 0, b: 1 });
+});
+
+test('a press whose end never came does not lock the board', () => {
+  const { renderer, at } = board();
+  at('pointerdown', 50, 50);
+  at('pointerdown', 250, 250);
+  expect(renderer.selected()).toBe(10);
 });
 
 test('a key held down turns once', () => {
