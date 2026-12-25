@@ -168,6 +168,7 @@ With `cut` also for a name that must stay on one line (the podium): at its `leas
 
 How far something is, with a `label`. Beside it stands the number ("59 of 710"), the bar alone is not enough.
 Begun is seen: however small the share, there is a rounded piece.
+The statistics' bars are `Bars` (`stats/charts.tsx`): a row with an `onClick` is a button with a chevron, one without leads nowhere.
 
 ### `Choice`
 

@@ -6,6 +6,9 @@
 .set-sides, .set-left, .set-right, .set-under { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
 html:not([data-layout="phone"]) .set-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; box-sizing: border-box; width: 100%; max-width: 904px; margin: 0 auto; }
 html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 2; }
+/* nothing for the right (a game's statistics without levels): the cards take both columns, not half */
+html:not([data-layout="phone"]) .set-sides:has(> .set-right:empty) > .set-left { grid-column: 1 / -1; }
+html:not([data-layout="phone"]) .set-sides > .set-right:empty { display: none; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) :is(.set-sides, .set-left, .set-right) { gap: 20px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .set-sides { column-gap: 24px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .set-sides { gap: 18px; }
@@ -123,9 +126,10 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-totals > div > span:last-child { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.2; }
 /* rows with and without a tap share the columns; the last one is the arrow's */
 .ui-settings .st-bars { display: grid; grid-template-columns: fit-content(40%) minmax(40px, 1fr) auto 18px; gap: 2px 10px; margin: 0 -8px; }
-.ui-settings :is(.st-bars li, .st-bar-tap) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--ui-tap); }
+.ui-settings :is(.st-bars li, .st-bar-tap) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 10px; align-items: center; min-height: var(--ui-tap); }
 .ui-settings :is(.st-bars li:not(:has(.st-bar-tap)), .st-bar-tap) { padding: 0 8px; }
-.st-bar-tap { border: 0; border-radius: var(--ui-r-tile); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* not a button's look (styles/base.css): the row lines up with those without a tap */
+.st-bar-tap { border: 0; border-radius: var(--ui-r-tile); background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .st-bar-tap:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -2px; }
 @media (hover: hover) { .st-bar-tap:hover { background: color-mix(in srgb, var(--ui-text) 8%, transparent); } }
 .st-bar-icon { display: inline-block; margin-right: 8px; vertical-align: -4px; color: var(--c, var(--ui-accent-text)); }
