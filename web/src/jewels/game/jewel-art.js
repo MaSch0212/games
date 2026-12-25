@@ -141,7 +141,7 @@ function molten(g, color, t, [core, middle, edge]) {
   g.restore();
 }
 /** Lightning inside the jewel, from its heart to the rim, and arcs that jump along the outside. It changes shape by itself. */
-function charged(g, color, t, colors, inside = 5) {
+function charged(g, color, t, colors, inside) {
   const beat = t * 7;
   g.save(); rimPath(g, color, 0.97); g.clip();
   for (let k = 0; k < inside; k++) {
@@ -155,6 +155,19 @@ function charged(g, color, t, colors, inside = 5) {
     const points = boltPoints(x0, y0, x1, y1, seed, 0.12, 0.2).map(([x, y]) => { const d = Math.hypot(x, y) || 1; return [x + (x / d) * 0.13, y + (y / d) * 0.13]; });
     strokeBolt(g, points, 0.04, colors, 0.95);
   }
+}
+/** A Thunder at rest: one thin bolt through the jewel that slowly changes shape, a small light at its heart, and now and then an arc at the rim. */
+function thundery(g, color, t, colors) {
+  const beat = t * 2.2, seed = Math.floor(beat) * 17 + color, soft = 0.75 + 0.25 * Math.sin((beat % 1) * Math.PI);
+  g.save(); rimPath(g, color, 0.9); g.clip();
+  const top = onRim(color, 0.08), low = onRim(color, 0.55);
+  strokeBolt(g, [...boltPoints(top[0] * 0.85, top[1] * 0.85, 0, 0, seed, 0.13, 0.36), ...boltPoints(0, 0, low[0] * 0.85, low[1] * 0.85, seed + 5, 0.13, 0.36)], 0.05, colors, soft);
+  flare(g, 0, 0, 0.26, 0.7 * soft, colors[1]);
+  g.restore();
+  const turn = Math.floor(t * 1.1), k = (t * 1.1 - turn) / 0.35;
+  if (k >= 1) return;
+  const from = noise(turn + color * 7), [x0, y0] = onRim(color, from), [x1, y1] = onRim(color, from + 0.14);
+  strokeBolt(g, boltPoints(x0 * 1.1, y0 * 1.1, x1 * 1.1, y1 * 1.1, turn * 23, 0.09, 0.2), 0.03, colors, Math.sin(k * Math.PI));
 }
 /** The curtains of a northern light that drift through the jewel. */
 function curtains(g, color, t) {
@@ -177,7 +190,7 @@ export function paintCharge(g, v, t, under) {
   if (kind === PRISM && under) { halo(g, 1.4, '255, 206, 84', 0.75); sunrays(g, 0, 0, 1.5 + 0.1 * Math.sin(t * 2.4), t * 0.35, 1, 14); }
   if (!color) return;
   if (kind === EMBER) { if (under) { halo(g, 1.45, FIRE.ember[2], 0.5 + 0.12 * Math.sin(t * 3.1)); flames(g, color, t, FIRE.ember); } else molten(g, color, t, FIRE.ember); }
-  if (kind === THUNDER) { if (under) halo(g, 1.45, VOLT.thunder[0], 0.7 + 0.2 * Math.sin(t * 9)); else charged(g, color, t, VOLT.thunder); }
+  if (kind === THUNDER) { if (under) halo(g, 1.4, VOLT.thunder[0], 0.6 + 0.1 * Math.sin(t * 2.2)); else thundery(g, color, t, VOLT.thunder); }
   if (kind === AURORA) { if (under) { halo(g, 1.5, FIRE.aurora[2], 0.75); flames(g, color, t, FIRE.aurora); } else { curtains(g, color, t); charged(g, color, t, VOLT.aurora, 4); } }
 }
 /** A band of light that passes over a jewel, `k` from -1 (before it) to 1 (past it). */
