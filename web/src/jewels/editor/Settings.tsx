@@ -12,7 +12,7 @@ import { asLevel, asPuzzle, colsOf, isPuzzle, LEAST, LEAST_COLORS, MOST, recolor
 import { MOST_FUSE } from './tools';
 import './settings.css';
 
-const MOST_POINTS = 10000, MOST_COLLECT = 60;
+const MOST_POINTS = 10000, MOST_COLLECT = 60, MOST_LANTERNS = 40;
 
 function Amount(props: { name: string; sign?: JSX.Element; value: number; min?: number; max: number; step?: number; onChange: (v: number) => void; onEnd?: () => void }) {
   const text = (v: number) => (v ? fmt(v) : t('setNone'));
@@ -49,6 +49,7 @@ export function Settings(props: { level: Draft; onChange: (l: Draft) => void; on
               onChange={(n) => draw((d) => setGoals(d, { collect: { ...d.goals.collect, [c]: n } }))} onEnd={end} />
           )}</For>
         </div>
+        <Amount name={t('setLanterns')} value={goals().lanterns ?? 0} max={MOST_LANTERNS} onChange={(lanterns) => draw((d) => setGoals(d, { lanterns }))} onEnd={end} />
         <Switch name={t('setFrost')} picture={icePicture()} on={!!goals().frost} onChange={(frost) => props.onChange(setGoals(l(), { frost }))} />
         <Switch name={t('setKeys')} picture={cellPicture('K.')} on={!!goals().keys} onChange={(keys) => props.onChange(setGoals(l(), { keys }))} />
       </Show>

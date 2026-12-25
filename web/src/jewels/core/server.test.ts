@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { campaignSlots, CHAPTERS } from './campaign.js';
 import { initialState, isWon, loadLevel, movesOf, play } from './engine.js';
-import { DAY_TIERS, generateJewelsDaily, generateJewelsHoliday, weekTheme } from './server.js';
+import { DAY_TIERS, generateJewelsDaily, generateJewelsHoliday, THEMES, weekTheme } from './server.js';
 import { replay } from './solver.js';
 
 vi.setConfig({ testTimeout: 30_000 }); // a week of levels is made: seconds, on a busy computer many
@@ -17,8 +17,8 @@ describe('levels the server makes', () => {
     expect(week[0].id).toBe('jdaily-2026-12-21');
   });
   it('every theme comes before one comes again', () => {
-    const themes = Array.from({ length: 9 }, (_, k) => weekTheme(new Date(Date.UTC(2024, 0, 1 + k * 7)).toISOString().slice(0, 10)));
-    expect(new Set(themes).size).toBe(9);
+    const themes = THEMES.map((_: string, k: number) => weekTheme(new Date(Date.UTC(2024, 0, 1 + k * 7)).toISOString().slice(0, 10)));
+    expect(new Set(themes).size).toBe(THEMES.length);
   });
   it('a holiday level names its days', () => {
     const l = generateJewelsHoliday('christmas', 2026, 1) as Any;
@@ -37,9 +37,9 @@ it('a level is not won by its first move', () => {
   expect(movesOf(L, st).some((m) => isWon(L, (play(L, st, m) as Any).state))).toBe(false);
 });
 describe('the campaign', () => {
-  it('has 200 slots, each feature alone before it is mixed', () => {
+  it('has 210 slots, each feature alone before it is mixed', () => {
     const slots = campaignSlots();
-    expect(slots).toHaveLength(200);
+    expect(slots).toHaveLength(210);
     for (const f of CHAPTERS.slice(1)) expect(slots.find((s) => s.features.includes(f))!.features).toEqual([f]);
   });
 });

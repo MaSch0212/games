@@ -20,6 +20,7 @@ export function goalsOf(L: ReturnType<typeof loadLevel>, st: State): Goal[] {
   }
   if (asked.frost) goal('frost', t('goal.frost'), left.frost!, { picture: icePicture() });
   if (asked.keys) goal('keys', t('goal.keys'), left.keys!, { picture: cellPicture('K.') });
+  if (asked.lanterns) goal('lanterns', t('goal.lanterns', { n: asked.lanterns }), left.lanterns!, { picture: cellPicture('bl') });
   if (asked.clear) goal('clear', t('goal.clear'), left.clear!, { icon: 'gem' });
   return out;
 }

@@ -1,20 +1,20 @@
-// The tools of the Jewels editor and what each makes of a cell. A jewel's kind and what lies on it (a chain, a fuse, the
-// mark of a special jewel) are placed on their own: either keeps the other.
+// The tools of the Jewels editor and what each makes of a cell. A jewel's kind and what lies on it (a chain, a fuse, a
+// lantern, the mark of a special jewel) are placed on their own: either keeps the other.
 import { JEWELS } from '../core/cells.js';
 import type { Cell } from './grid';
 
-export type ToolId = '*' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'ember' | 'beacon' | 'aurora' | 'prism' | 'chain' | 'fuse' | 'stone' | 'key' | 'frost' | 'gap' | 'empty' | 'erase';
+export type ToolId = '*' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'ember' | 'beacon' | 'aurora' | 'prism' | 'chain' | 'fuse' | 'stone' | 'key' | 'lantern' | 'frost' | 'gap' | 'empty' | 'erase';
 
 export const JEWEL_TOOLS = [...JEWELS] as ToolId[];
 export const SPECIALS: ToolId[] = ['ember', 'beacon', 'aurora', 'prism'];
-export const TOOLS: ToolId[] = ['*', ...JEWEL_TOOLS, ...SPECIALS, 'chain', 'fuse', 'stone', 'key', 'frost', 'gap', 'empty', 'erase'];
+export const TOOLS: ToolId[] = ['*', ...JEWEL_TOOLS, ...SPECIALS, 'chain', 'fuse', 'stone', 'key', 'lantern', 'frost', 'gap', 'empty', 'erase'];
 /** The most moves a fuse can have (core/cells.js: a letter). */
 export const MOST_FUSE = 26;
 
 /** The tools in the palette for a level or a puzzle, in groups. */
 export const groupsFor = (puzzle: boolean, colors: number): { id: string; tools: ToolId[] }[] => (puzzle
   ? [{ id: 'jewels', tools: JEWEL_TOOLS }, { id: 'obstacles', tools: ['chain', 'fuse', 'stone', 'key', 'gap', 'empty'] }]
-  : [{ id: 'jewels', tools: ['*', ...JEWEL_TOOLS.slice(0, colors)] }, { id: 'specials', tools: SPECIALS }, { id: 'obstacles', tools: ['frost', 'chain', 'fuse', 'stone', 'key', 'gap'] }]);
+  : [{ id: 'jewels', tools: ['*', ...JEWEL_TOOLS.slice(0, colors)] }, { id: 'specials', tools: SPECIALS }, { id: 'obstacles', tools: ['frost', 'chain', 'fuse', 'stone', 'key', 'lantern', 'gap'] }]);
 
 /** Chains, hits and layers a tool can place, and how many of them a cell has. */
 const LEVELS: Partial<Record<ToolId, { most: number; of: (c: Cell) => number }>> = {
@@ -39,6 +39,7 @@ export function brush(id: ToolId, c: Cell, o: { level: number; fuse: number; puz
     case 'ember': return put(`${kind}e`);
     case 'beacon': return put(`${kind}b`);
     case 'aurora': return put(`${kind}u`);
+    case 'lantern': return put(`${kind}l`);
     case 'prism': return put('P.');
     case 'chain': return put(kind + ' xy'[o.level]);
     case 'fuse': return put(kind + String.fromCharCode(64 + o.fuse));

@@ -804,7 +804,7 @@ six or more an **Aurora**; two of them swapped with each other work together. Th
 design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
 
 A level has a number of moves and one goal or more: points, jewels of a colour, frost to melt, keys to bring to the
-bottom. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
+bottom, lanterns to catch before they rise out of the board. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
 In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars (a solved puzzle always has three; the
 generator drops a puzzle that swaps made without a thought often solve).
 
@@ -820,7 +820,7 @@ run). Each has a board on the leaderboard. Every run but Rush's waits on the dev
 - `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not;
 - `generator.js` draws a level and lets such players play it: the moves and the star lines come from how they did, and the quickest
   one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;
-- `campaign.js` the plan of the 200 levels, `server.js` the daily challenges and holiday levels (bundled by
+- `campaign.js` the plan of the 210 levels, `server.js` the daily challenges and holiday levels (bundled by
   `node tools/build-daily.mjs` into `server/internal/daily/jewels.js`), `endless.js` levels on demand in a worker,
   `check.js` the editor's check.
 

@@ -32,6 +32,7 @@ func TestJewelsBoards(t *testing.T) {
 			l.Rows, l.Frost = strings.Split(strings.TrimSpace(strings.Repeat(strings.Repeat("*Z", 9)+"\n", 9)), "\n"), nil
 		},
 		"no goal yet": func(l *JewelsLevel) { l.Goals = JewelsGoals{} },
+		"lanterns":    func(l *JewelsLevel) { l.Rows[1], l.Goals = "bl*lS2__", JewelsGoals{Lanterns: 9} },
 	} {
 		l := jewelsLevelOK(levelA)
 		if change(&l); !l.valid() {
@@ -69,6 +70,8 @@ func TestJewelsBoards(t *testing.T) {
 		"collecting two at once":   func(l *JewelsLevel) { l.Goals.Collect = map[string]int{"ab": 5} },
 		"collecting nothing":       func(l *JewelsLevel) { l.Goals.Collect = map[string]int{"a": 0} },
 		"collecting without end":   func(l *JewelsLevel) { l.Goals.Collect = map[string]int{"a": maxCollect + 1} },
+		"lanterns without end":     func(l *JewelsLevel) { l.Goals.Lanterns = maxCollect + 1 },
+		"fewer than no lanterns":   func(l *JewelsLevel) { l.Goals.Lanterns = -1 },
 		"an id that is no uuid":    func(l *JewelsLevel) { l.ID = "shine" },
 		"no time of the last edit": func(l *JewelsLevel) { l.UpdatedAt = 0 },
 	} {
@@ -150,11 +153,12 @@ func TestJewelsPublish(t *testing.T) {
 		}
 	}
 	for name, change := range map[string]func(*JewelsLevel){
-		"invalid rows":             func(l *JewelsLevel) { l.Rows = []string{"a."} },
-		"no goal":                  func(l *JewelsLevel) { l.Goals = JewelsGoals{} },
-		"keys to drop but none":    func(l *JewelsLevel) { l.Rows[0] = "a.*xa.##" },
-		"frost to clear but none":  func(l *JewelsLevel) { l.Frost = nil },
-		"frost only where no cell": func(l *JewelsLevel) { l.Frost = []string{"0001", "0000", "0000"} },
+		"invalid rows":               func(l *JewelsLevel) { l.Rows = []string{"a."} },
+		"no goal":                    func(l *JewelsLevel) { l.Goals = JewelsGoals{} },
+		"keys to drop but none":      func(l *JewelsLevel) { l.Rows[0] = "a.*xa.##" },
+		"lanterns to catch but none": func(l *JewelsLevel) { l.Goals.Lanterns = 5 },
+		"frost to clear but none":    func(l *JewelsLevel) { l.Frost = nil },
+		"frost only where no cell":   func(l *JewelsLevel) { l.Frost = []string{"0001", "0000", "0000"} },
 	} {
 		l := jewelsLevelOK(levelA)
 		change(&l)

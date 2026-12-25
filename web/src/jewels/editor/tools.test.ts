@@ -15,6 +15,7 @@ test('a jewel keeps what lies on it, and a mark keeps its jewel', () => {
   expect(put('ember', 'cx').text).toBe('ce');
   expect(put('chain', '*.').text).toBe('*x');
   expect(put('fuse', 'd.', { fuse: 3 }).text).toBe('dC');
+  expect([put('lantern', 'cx').text, put('b', '*l').text]).toEqual(['cl', 'bl']);
   // nothing to keep on a stone or a gap
   expect([put('b', 'S2').text, put('aurora', '##').text]).toEqual(['b.', '*u']);
 });

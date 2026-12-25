@@ -17,7 +17,7 @@ export const TIERS = [
   { label: 'Master', colors: 7, ask: 1.2, wins: 0.3 },
 ];
 /** What a level can hold beside plain jewels; `turn` changes how it is played, `puzzle` is a kind of its own. */
-export const FEATURES = ['collect', 'frost', 'chain', 'stone', 'keys', 'fuse', 'turn', 'puzzle'];
+export const FEATURES = ['collect', 'frost', 'chain', 'stone', 'keys', 'fuse', 'turn', 'puzzle', 'lantern'];
 /** How many players try a level. */
 export const PLAYERS = 20;
 const MOST = 70;
@@ -50,6 +50,8 @@ function sketch({ tier, features, seed }) {
   if (has('chain')) put(2 + tier * 2, () => (tier > 3 && rng() < 0.4 ? '*y' : '*x'));
   if (has('fuse')) put(tier > 3 ? 4 : 2, () => '*' + String.fromCharCode(64 + 23 - tier * 2));
   if (has('keys')) { put(tier > 3 ? 4 : 2, () => 'K.', ([, y]) => y < 1 + Math.ceil((6 - tier) / 2)); goals.keys = true; }
+  // (they light up at the bottom: there they have the whole way to rise)
+  if (has('lantern')) { put(tier > 3 ? 4 : 2, () => '*l', ([, y]) => y > 5); goals.lanterns = Math.round((7 + randInt(rng, 0, 3)) * T.ask); }
   let frost;
   if (has('frost')) {
     const thick = tier > 2 ? 0.25 : 0, share = 0.2 + tier * 0.04;

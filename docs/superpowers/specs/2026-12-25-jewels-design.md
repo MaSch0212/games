@@ -67,6 +67,7 @@ A level has a number of moves and one goal or two:
 | collect | so many jewels of the named colours are cleared |
 | frost | every frosted cell was cleared upon (one or two layers) |
 | keys | every key has fallen out at the bottom |
+| lanterns | so many lanterns are caught; new ones light up at the bottom, never more at a time than the level began with |
 | puzzle | the board is empty: nothing is refilled, the moves are exact |
 
 Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone** (fills a cell, breaks beside a line,
