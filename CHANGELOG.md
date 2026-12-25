@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.12.0 (2026-12-25)
+
+### ✨ New features
+
+- A new game, Jewels (Beta): swap or turn jewels to line up three, with 240 levels, puzzles, a daily challenge, holiday levels, Endless, a level editor, and six modes with leaderboards of their own: Classic, Zen, Dig, Rush, Whirl and Lanterns ([`befe100`](https://github.com/MaSch0212/games/commit/befe100210a5d7df1a24a077a34f41d1eb87b683), [`c9ffcb8`](https://github.com/MaSch0212/games/commit/c9ffcb84f1caac51d8fb2432edfb2faaf971a122), [`bd2eb86`](https://github.com/MaSch0212/games/commit/bd2eb86fefa20ac75afae781611bb635761926c5), [`73412c5`](https://github.com/MaSch0212/games/commit/73412c50697cfbdd665df0acc91475cacf877029), [`2e15822`](https://github.com/MaSch0212/games/commit/2e1582248c0e34587fc461ecb8d3dad5779acf3f)) by @MaSch0212
+- Escape, a new game (Beta): drag every coloured block out of the field, through an exit of its own colour. 710 levels with ice, crates, locks, bombs, paint and more, a daily challenge, holiday levels, Endless, a level editor, achievements and a leaderboard. ([`8bf8b8d`](https://github.com/MaSch0212/games/commit/8bf8b8d05a51a49d8e37c7400ec8baa23daedd15), [`6b40379`](https://github.com/MaSch0212/games/commit/6b40379081a832e702c9ca9a91848a8e33f2a059)) by @MaSch0212
+- Favorites and hidden games: Edit on the home page puts the games you like first and hides those you don't play and, with an account, does so on all your devices. ([`9ddb39c`](https://github.com/MaSch0212/games/commit/9ddb39c1d0e740db7dcbbf6f8a216d4afb08ce19), [`37bee45`](https://github.com/MaSch0212/games/commit/37bee45ab1a74676ff1fa39c519c65c06a02f5ef)) by @MaSch0212
+- Statistics for each game on its own: time, days in a row, the last 14 days and its levels. ([`9ddb39c`](https://github.com/MaSch0212/games/commit/9ddb39c1d0e740db7dcbbf6f8a216d4afb08ce19)) by @MaSch0212
+
+### 💎 Improvements
+
+- Crates and Bubbles have a Restart button beside the board again on phones and tablets, next to More (in landscape below it, with arrow buttons on a phone above it). Like the one under More, it asks before you lose anything ([`010951e`](https://github.com/MaSch0212/games/commit/010951e6d463ac6f25bc03a730f4b129d68c651e), [`21d1aa2`](https://github.com/MaSch0212/games/commit/21d1aa291e7018411bc3ca0f9ee8e836a84d7559)) by @claude
+- Bubbles: the small shapes on the colours are now off, for a calmer picture. If you need them to tell the colours apart, turn on "Shapes on colours" in Settings. ([`203dd01`](https://github.com/MaSch0212/games/commit/203dd012ca7c4df38029c1b47da811bd6002aae5)) by @MaSch0212
+- Tap the badges on the win screen to see what each one means and how to earn it ([`9b07043`](https://github.com/MaSch0212/games/commit/9b07043560f40e8c0a8ab67ea0d65e2bead09e06)) by @MaSch0212
+- Bubbles and Hive are out of beta: their levels, your progress and your scores are here to stay ([`4cbb66d`](https://github.com/MaSch0212/games/commit/4cbb66dd60c9f48c750bab2b8df16aaf089b7364)) by @MaSch0212
+- A calmer home page with new pictures, and one button to choose the game in the leaderboard, achievements and statistics. ([`9ddb39c`](https://github.com/MaSch0212/games/commit/9ddb39c1d0e740db7dcbbf6f8a216d4afb08ce19)) by @MaSch0212
+- At Christmas there is snow on more cards: on the leaderboard, the achievements and the statistics too. ([`37bee45`](https://github.com/MaSch0212/games/commit/37bee45ab1a74676ff1fa39c519c65c06a02f5ef)) by @MaSch0212
+
+### 🐛 Bug fixes
+
+- Your own levels: checking a level on one device no longer overwrites a newer edit from another, and no longer moves it to the top of your drafts ([`428935f`](https://github.com/MaSch0212/games/commit/428935f4983ff01c5f4245f201fec5b5970a7fea)) by @MaSch0212
+- The question whether you want to sign in is on the home page at the very first start again, not only from the second visit on ([`7c51571`](https://github.com/MaSch0212/games/commit/7c51571c5b980d8d245b30479471690f94b0c475)) by @MaSch0212
+
 ## v1.11.1 (2026-12-24)
 
 ### 💎 Improvements
