@@ -30,7 +30,8 @@ const drop = (t) => (t < 0.8 ? (t / 0.8) ** 2 : 1 - 0.07 * Math.sin(((t - 0.8) /
 
 /** opts.silent: no sound (the help's scenes, the editor). opts.bare: the tray alone, without Pim's ledge. onSize: the board's size in px. */
 export function createRenderer(canvas, stage, L, opts = {}) {
-  const ctx = canvas.getContext('2d'), sound = opts.silent ? () => {} : sfx;
+  const ctx = canvas.getContext('2d'), sound = opts.silent ? () => {} : (...a) => { if (!quiet) sfx(...a); };
+  let quiet = false;
   const TW = L.cols + 2 * EDGE, TH = L.rows + 2 * EDGE + (opts.bare ? 0 : LEDGE);
   let C = TRAYS[theme()], scale = 40, raf = 0, idleTimer = 0, due = 0, dead = false;
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
@@ -132,7 +133,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function clearing(step) {
     const gone = new Set(step.cleared), made = new Map(step.made.map((m) => [m.at, m.cell])), hit = new Set(step.hit);
     return {
-      dur: step.fired.length ? FIRE_MS : CLEAR_MS,
+      clears: true, dur: step.fired.length ? FIRE_MS : CLEAR_MS,
       start() {
         if (step.cleared.length) sound('target', { rate: Math.min(2, 0.84 + step.chain * 0.12) });
         for (const f of step.fired.slice(0, 3)) sound('blast', { rate: f.kind === EMBER || f.kind === BEACON ? 0.9 : 1.3, gain: 0.8 });
@@ -142,7 +143,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (step.time) sound('star', { delay: 0.1 });
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
-          floats.push({ text: `+${step.points * times}`, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
+          floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
           pim.look = step.cleared[0] ?? null;
         }
         if (step.time) floats.push({ text: `+${(step.time * TIME_JEWEL_MS) / 1000} s`, x: TW / 2, y: EDGE + 0.9, t0: performance.now(), big: true });
@@ -220,11 +221,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (p.state) { cells = p.state.cells.slice(); frost = p.state.frost.slice(); }
     p.done();
   }
+  /** Without motion a move is through at once: the sounds of its first clearing, and all its points as one number. */
+  function atOnce(phases) {
+    const before = floats, points = (list) => list.reduce((n, f) => n + (f.points ?? 0), 0);
+    let clearings = 0;
+    floats = [];
+    for (const p of phases) { if (p.clears) clearings++; quiet = clearings > 1; p.start?.(); }
+    quiet = false;
+    const sum = points(floats), last = floats.findLast((f) => f.points);
+    floats = [...before.filter((f) => !f.points), ...floats.filter((f) => !f.points), ...(last ? [{ ...last, points: sum, text: `+${sum}` }] : [])];
+  }
   function start(phases, state) {
     finish();
     return new Promise((done) => {
       playing = { phases, at: 0, t0: performance.now(), state, done };
-      if (reducedMotion || !phases.length) { for (const p of phases) p.start?.(); finish(); draw(); return; }
+      if (reducedMotion || !phases.length) { atOnce(phases); finish(); wake(); return; }
       phases[0].start?.();
       loop();
     });
@@ -324,6 +335,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     finish,
     playing: () => !!playing,
     select(i) { selected = i; wake(); },
+    /** The jewel that is picked up; -1: none. */
+    selected: () => selected,
     setCursor(i) { if (cursor !== i) { cursor = i; wake(); } },
     /** Shows a move to make, until the next one (null: none). */
     hint(move) { tip = move; tipT0 = performance.now(); if (move) sound('tip'); wake(); },

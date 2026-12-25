@@ -23,6 +23,7 @@ export const movable = (v) => v > 0 && !isStone(v) && !chained(v);
 export const withHolds = (v, n) => (v & ~(3 << 6)) | (n << 6);
 export const withFuse = (v, n) => (v & ~(63 << 8)) | (n << 8);
 export const withColor = (v, c) => (v & ~7) | c;
+export const withKind = (v, k) => (v & ~(7 << 3)) | (k << 3);
 
 const KIND_CHARS = { e: EMBER, b: BEACON, u: AURORA };
 /** Two characters to a cell. `*` has no colour yet: the level draws one (a plain one looks EMPTY until then). */

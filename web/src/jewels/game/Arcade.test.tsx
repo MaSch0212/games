@@ -111,3 +111,31 @@ test('a kept board that cannot be read starts a new one, and says so', () => {
   expect(warned).toHaveBeenCalledOnce();
   expect(document.querySelector('.jewels-play')).toBeTruthy();
 });
+
+test('Rush: a run that is given up counts with its points, by Restart as by leaving', async () => {
+  const { unmount } = open('rush');
+  const record = vi.spyOn(arcade, 'record');
+  fireEvent.keyDown(window, { key: 'r' });
+  expect(record).not.toHaveBeenCalled();
+  swapAny(() => !screen.queryByText(t('first')));
+  fireEvent.keyDown(window, { key: 'r' });
+  expect(record).toHaveBeenLastCalledWith('rush', expect.any(Number));
+  expect(record.mock.lastCall![1]).toBeGreaterThan(0);
+  swapAny(() => !screen.queryByText(t('first')));
+  unmount();
+  expect(record).toHaveBeenCalledTimes(2);
+  record.mockRestore();
+});
+
+test('a run that went on in another tab goes on from there', async () => {
+  open('classic');
+  swapAny(() => arcade.board('classic'));
+  let run = newRun('classic', 5);
+  for (let k = 0; k < 4; k++) run = playRun(run, tip(run.L, run.state) as Move)!.run;
+  const theirs = packRun(run), key = 'games.jewels.arcade.v1', all = JSON.parse(localStorage.getItem(key)!);
+  localStorage.setItem(key, JSON.stringify({ ...all, classic: { ...all.classic, board: theirs } }));
+  window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+  await wait(100);
+  input.h.move(tip(run.L, run.state) as Move);
+  expect(arcade.board('classic')).toEqual(packRun(playRun(run, tip(run.L, run.state) as Move)!.run));
+});

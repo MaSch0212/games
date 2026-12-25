@@ -40,6 +40,7 @@ describe('puzzles', () => {
       const L = loadLevel(p);
       expect(isWon(L, replay(L, p.solution) as Any)).toBe(true);
       expect(solvePuzzle(L, par - 1)).toBeNull();
+      expect(generate({ tier: par - 1, features: ['puzzle'] as Any, seed: p.seed })!.stars).toEqual([1, 1, 1]);
     }
   });
   it('start with a move and no line of their own', () => {

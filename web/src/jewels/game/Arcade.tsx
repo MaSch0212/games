@@ -123,7 +123,10 @@ export function Arcade(props: { mode: Mode }) {
     frame = requestAnimationFrame(tick);
   }
 
+  /** A Rush run that is given up counts with the points it has, like the others'. */
+  const giveUp = () => { if (rush && started() && !ended) arcade.record(mode, run().points); };
   function restart() {
+    giveUp();
     stopJingle();
     clearTimeout(timer);
     cancelAnimationFrame(frame);
@@ -161,7 +164,16 @@ export function Arcade(props: { mode: Mode }) {
         return false;
       },
     });
+    // the same run in another tab went on there: go on from it, not over it
+    createEffect(on(() => { const kept = arcade.board(mode); return kept && { ...kept }; }, (kept) => {
+      const mine = packRun(run()), next = !ended && kept && (Object.keys(mine) as (keyof typeof mine)[]).some((k) => kept[k] !== mine[k]) && unpackRun(kept);
+      if (!next) return;
+      moveNo++;
+      setRun(next); setSeen(next);
+      renderer!.load(next.state);
+    }, { defer: true }));
     onCleanup(() => {
+      giveUp();
       moveNo++;
       stopJingle();
       clearTimeout(timer);

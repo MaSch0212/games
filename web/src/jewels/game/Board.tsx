@@ -10,7 +10,7 @@ export function useBoard() {
 
 /** `over`: beside the board or over all of it. */
 export const Board = (props: { size: { unit: number; width: number; height: number }; stage: (el: HTMLDivElement) => void; canvas: (el: HTMLCanvasElement) => void; label: string; over?: JSX.Element }) => (
-  <div class="jewels-play" ref={(el) => props.stage(el)} classList={{ 'jewels-left-handed': leftHanded() }} style={{ '--unit': `${props.size.unit}px`, '--board-height': `${props.size.height}px` }}>
+  <div class="jewels-play" ref={(el) => props.stage(el)} classList={{ 'jewels-left-handed': leftHanded() }} style={{ '--unit': `${props.size.unit}px`, '--board': `${props.size.width}px`, '--board-height': `${props.size.height}px` }}>
     <canvas ref={(el) => props.canvas(el)} role="img" aria-label={props.label} />
     {props.over}
   </div>

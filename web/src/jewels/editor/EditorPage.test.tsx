@@ -86,7 +86,7 @@ test('goals, size and kinds of jewels are steps for Undo, a dragged slider a sin
   fireEvent.click(screen.getByRole('switch', { name: 'Melt all the frost' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Turn' }));
   expect(save()).toMatchObject({ rows: Array(8).fill('*.'.repeat(6)), colors: 4, turn: true, goals: { points: 2000, collect: { a: 12 }, frost: true } });
-  expect(screen.queryByRole('radio', { name: 'Trillions' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'Triangles' })).toBeNull();
   for (let i = 0; i < 5; i++) undo();
   expect(save().goals).toEqual({ points: 2000 });
   undo();

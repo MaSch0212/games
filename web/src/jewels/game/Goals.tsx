@@ -33,7 +33,7 @@ export const Goals = (props: { goals: Goal[] }) => (
       return (
         <li class="jewels-goal" classList={{ 'jewels-goal-done': !g().left }} title={g().asks}>
           <GoalSign sign={g().sign} />
-          <Show when={g().left} fallback={<Icon name="check" class="ui-i" label={`${g().asks}: ${t('reached')}`} />}><b aria-label={g().says}>{fmt(g().left)}</b></Show>
+          <Show when={g().left} fallback={<Icon name="check" class="ui-i" label={`${g().asks}: ${t('reached')}`} />}><b role="img" aria-label={g().says}>{fmt(g().left)}</b></Show>
         </li>
       );
     }}</For>

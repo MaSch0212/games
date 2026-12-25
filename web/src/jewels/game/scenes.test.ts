@@ -17,11 +17,11 @@ test('every feature has a title, and pages with a scene and a line', () => {
   expect([...HELP_FEATURES].sort()).toEqual(['specials', ...FEATURES].sort());
   for (const f of HELP_FEATURES) for (const lang of ['en', 'de'] as const) {
     expect(STRINGS[lang]).toHaveProperty([`feat.${f}.title`]);
-    for (const p of pagesOf(f)) { expect(STRINGS[lang]).toHaveProperty([`page.${p}`]); expect(SCENES[p]).toBeTruthy(); }
+    for (const p of [...pagesOf(f), ...pagesOf(f, true)]) { expect(STRINGS[lang]).toHaveProperty([`page.${p}`]); expect(SCENES[p]).toBeTruthy(); }
   }
 });
 test('every move of every scene is allowed', () => { for (const id of Object.keys(SCENES)) run(id); });
-test.each([['ember', EMBER], ['beacon', BEACON], ['prism', PRISM], ['aurora', AURORA]] as const)('the first move of "%s" makes one', (id, kind) => {
+test.each([['ember', EMBER], ['beacon', BEACON], ['prism', PRISM], ['prismTurn', PRISM], ['aurora', AURORA]] as const)('the first move of "%s" makes one', (id, kind) => {
   expect(run(id).results[0]!.state.cells.some((c: number) => kindOf(c) === kind)).toBe(true);
 });
 test('the scenes show what they are about', () => {

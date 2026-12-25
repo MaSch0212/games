@@ -14,6 +14,7 @@ export const SCENES: Record<string, Scene> = {
   ember: { rows: BOARD, seed: 20, moves: [swap(9, 10), swap(3, 9)] },
   beacon: { rows: BOARD, seed: 12, moves: [swap(13, 14), swap(7, 8)] },
   prism: { rows: with_({ 2: '*.*.b.*.*.*.', 3: 'b.b.*.b.b.*.' }), seed: 1, moves: [swap(14, 20), swap(20, 21)] },
+  prismTurn: { rows: with_({ 2: '*.*.b.*.*.*.', 3: 'b.b.*.b.b.*.' }), turn: true, seed: 28, moves: [turn(14), turn(14)] },
   aurora: { rows: with_({ 2: '*.*.d.*.*.*.', 3: 'd.d.*.d.d.d.' }), seed: 3, moves: [swap(20, 26), swap(21, 27)] },
   pair: { rows: with_({ 2: '*.*.abce*.*.' }), seed: 1, moves: [swap(8, 14)] },
   collect: { rows: BOARD, seed: 3, moves: [swap(13, 19), swap(1, 7)] },
@@ -30,4 +31,6 @@ export const SCENES: Record<string, Scene> = {
 
 /** The pages of a feature in the help, each a scene with its line (`page.<scene>`); one not listed has the scene of its name. */
 const PAGES: Record<string, string[]> = { specials: ['ember', 'beacon', 'prism', 'aurora', 'pair'] };
-export const pagesOf = (feature: string) => PAGES[feature] ?? [feature];
+/** Where jewels turn, nobody swaps two special ones, and a Prism goes off by being turned. */
+const TURNING: Record<string, string[]> = { specials: ['ember', 'beacon', 'prismTurn', 'aurora'] };
+export const pagesOf = (feature: string, turn = false) => (turn && TURNING[feature]) || (PAGES[feature] ?? [feature]);

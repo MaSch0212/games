@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, multiplier, newRun, packRun, playRun, QUICK_MS, runOver, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
+import { CLASSIC_SAFE, FULL, multiplier, newRun, packRun, playRun, QUICK_MS, runLevel, runOver, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
 import { hasTime } from './cells.js';
-import { hasMove, movesOf } from './engine.js';
+import { hasMove, movesOf, play } from './engine.js';
 import { makeRng } from './random.js';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -61,5 +61,18 @@ describe('the modes', () => {
       expect(wander(back, 5).state.cells).toEqual(wander(run, 5).state.cells);
     }
     expect(unpackRun({ mode: 'zen', cells: 'no' })).toBeNull();
+  });
+  it('a damaged one does not', () => {
+    const good = packRun(newRun('whirl', 3)), rest = good.cells.slice(2);
+    expect(unpackRun(good)).not.toBeNull();
+    for (const bad of [{ moves: 'x' }, { moves: -1 }, { points: undefined }, { points: '12' }, { rng: null }, { cells: 'K.' + rest }, { cells: 'S1' + rest }, { cells: 'ax' + rest }, { cells: '__' + rest }]) expect(unpackRun({ ...good, ...bad }), JSON.stringify(bad)).toBeNull();
+    expect(unpackRun({ ...good, mode: 'classic', cells: 'aF' + rest })).toBeNull();
+  });
+  it('Classic does not end in its first moves', () => {
+    for (let seed = 1; seed <= 40; seed++) expect(wander(newRun('classic', seed), CLASSIC_SAFE, seed).state.moves).toBe(CLASSIC_SAFE);
+  });
+  it('time jewels get rarer in Rush', () => {
+    const times = (moves: number) => { const run: Any = { ...newRun('rush', 4), L: runLevel('rush', moves) }; let st = run.state, n = 0; const rng = makeRng(2); for (let k = 0; k < 400; k++) { const all = movesOf(run.L, st), r: Any = play(run.L, st, all[Math.floor(rng() * all.length)]!); n += r.steps.reduce((a: number, s: Any) => a + s.time, 0); st = r.state; } return n; };
+    expect(times(200)).toBeLessThan(times(0) / 2);
   });
 });

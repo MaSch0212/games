@@ -69,7 +69,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   // the help: the basics on the first level, then a card for each thing the first time a level has it
   const feats = featuresOf(def), fresh = feats.filter((f) => !save.seen(f));
   // outside the campaign, a level with much the player has not met asks first whether to learn it there
-  const much = !props.campaign && props.builtBy !== 'me' && fresh.length >= MUCH ? { what: t('much.what', { n: fresh.length }), leave: () => navigate('/jewels') } : undefined;
+  const much = !props.campaign && props.builtBy !== 'me' && fresh.length >= MUCH ? { what: t('much.what', { n: fresh.filter((f) => f !== 'specials').length }), leave: () => navigate('/jewels') } : undefined;
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean; much?: Much } | null>(
     // (the special jewels wait for the second level: the first has enough to tell)
     !save.seen('basic') ? { basics: true, feats: fresh.filter((f) => f !== 'specials'), much } : fresh.length ? { basics: false, feats: fresh, much } : null,
@@ -258,7 +258,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
         <WinDialog {...w} confetti="jewel" others={others} level={named()} back={way} again={restart} next={props.onNext ? { name: props.nextLabel ?? t('nextLevel'), onNext: props.onNext } : undefined} />
       )}</Show>
       <Show when={over()}>{(p) => <OverLevel page={p()} game="jewels" onClose={() => { setOver(null); renderer?.dress(); }} />}</Show>
-      <Show when={help()} keyed>{(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} much={h.much} turn={L.turn} onClose={closeHelp} />}</Show>
+      <Show when={help()} keyed>{(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} much={h.much} turn={L.turn} puzzle={puzzle} onClose={closeHelp} />}</Show>
     </PlayFrame>
   );
 }

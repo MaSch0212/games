@@ -2,10 +2,10 @@
 // generator (solver.js stroll) do on it, which gives its moves, par and star lines as for the campaign's levels. Its
 // difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
 import { chained, colorOf, EMPTY, fuseOf, GAP, holdsOf, isKey, isSpecial, isStone } from './cells.js';
-import { finalScore, initialState, linesAt, loadLevel } from './engine.js';
-import { FEATURES, outcome, PLAYERS, TIERS } from './generator.js';
+import { initialState, linesAt, loadLevel } from './engine.js';
+import { FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
 import { makeRng } from './random.js';
-import { replay, solve, solvePuzzle, stroll } from './solver.js';
+import { solve, solvePuzzle, stroll } from './solver.js';
 
 /** The most moves a level may have (the server takes no more). */
 export const MOST_MOVES = 100;
@@ -47,8 +47,7 @@ function checkPuzzle(L, clock) {
   for (let depth = 1, last = 1; depth <= most; depth++) {
     const t = clock.now(), found = solvePuzzle(L, depth), took = clock.now() - t;
     if (found) {
-      const score = finalScore(L, replay(L, found.moves));
-      return { moves: found.par, par: found.par, stars: [1, score, score], tier: Math.min(5, Math.max(1, found.par - 1)), solution: found.moves };
+      return { moves: found.par, par: found.par, stars: PUZZLE_STARS, tier: Math.min(5, Math.max(1, found.par - 1)), solution: found.moves };
     }
     if (took * Math.max(1, took / last) > clock.left()) return 'unknown';
     last = Math.max(1, took);
@@ -56,19 +55,28 @@ function checkPuzzle(L, clock) {
   return 'unsolvable';
 }
 
+/**
+ * None of the players won: a wider and wider search, which sees the jewels to come. Who plays does not, so there are twice
+ * the moves it took, and its points are not asked for.
+ */
+function byForesight(L, clock) {
+  const late = () => clock.left() <= 0;
+  let found = null;
+  for (const width of [10, 60, 300]) found ??= solve(L, { width, late });
+  if (!found) return late() ? 'unknown' : 'unsolvable';
+  const n = found.moves.length, line = (share) => Math.round((found.score * share) / 50) * 50;
+  return { moves: Math.min(MOST_MOVES, 2 * n), par: n, stars: [1, Math.max(1, line(0.5)), Math.max(1, line(0.8))], tier: 5, solution: found.moves };
+}
+
 function checkGame(L, clock) {
   const rng = makeRng(L.seed ^ 0x5bd1e995);
-  let wins = [];
+  const wins = [];
   for (let n = 0; n < PLAYERS; n++) {
     if (clock.left() <= 0) return 'unknown';
     const game = stroll(L, rng, MOST_MOVES);
     if (game) wins.push(game);
   }
-  if (!wins.length) {
-    const found = solve(L);
-    if (!found) return 'unsolvable';
-    wins = [found];
-  }
+  if (!wins.length) return byForesight(L, clock);
   const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * PLAYERS);
   const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && wins.length >= needOf(t)) ?? 5;
   return { ...outcome(wins, Math.min(needOf(tier), wins.length), tier), tier };
