@@ -22,7 +22,14 @@ export function HelpScene(props: { id: string }) {
     let gone = false;
     const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
     const frames = (ms: number, step: (q: number) => void) => new Promise<void>((ok) => {
-      const t0 = performance.now(), go = () => { if (gone) return ok(); const q = Math.min(1, (performance.now() - t0) / ms); step(q); if (q < 1) requestAnimationFrame(go); else ok(); };
+      const t0 = performance.now();
+      let last = -1e9;
+      const go = () => {
+        if (gone) return ok();
+        const now = performance.now(), q = Math.min(1, (now - t0) / ms);
+        if (q === 1 || now - last > 14) { last = now; step(q); } // at most 60 a second, as the board
+        if (q < 1) requestAnimationFrame(go); else ok();
+      };
       go();
     });
     r.load(B, start(B));

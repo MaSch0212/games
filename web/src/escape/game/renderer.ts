@@ -1,6 +1,7 @@
-// Escape's board on a canvas. The field and its gates lie in a layer that is drawn again only when something on it
-// changes; frames run only while something moves, else the canvas rests. Pim (pim.ts) has a canvas of his own over it: while
-// he only breathes, his alone is drawn, IDLE_FPS times a second. Without him the holiday background then keeps its own time.
+// Escape's board on a canvas. The field lies in a layer of its own, and so do the blocks that rest: each is drawn again only
+// when something on it changes. Frames run only while something moves, at most MAX_FPS a second, also on fast screens (phones
+// grow warm else); a tip pulses at IDLE_FPS, and without one the canvas rests. Pim (pim.ts) has a canvas of his own over it:
+// while he only breathes, his alone is drawn, IDLE_FPS times a second. Without him the holiday background keeps its own time.
 import { boardFrame } from '../../shared/frames';
 import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
@@ -10,7 +11,7 @@ import type { Board, Happened, Move, State } from '../core/types';
 import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
 import { createPim, type PimMood } from './pim';
 
-const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24;
+const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60;
 /** Room above and below the board for Pim's head and hat, cells. */
 const HEADROOM = 0.6;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -26,7 +27,9 @@ type Bit = { x: number; y: number; vx: number; vy: number; tone: readonly string
 /** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there). */
 export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas }: { max?: number; pim?: HTMLCanvasElement } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
-  let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
+  let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, due = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
+  /** the blocks that rest, and what the layer was drawn for */
+  let resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
   let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [], opening: Opening[] = [];
   let slats: { was: boolean[]; t0: number } | null = null;
@@ -51,7 +54,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
     stage.style.setProperty('--board', `${cw}px`);
-    layer = null;
+    layer = resting = null;
     pim?.place(view, tile, fresh);
     pimTip();
     draw();
@@ -67,6 +70,17 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     place(g);
     drawField(g, view, tile);
     return layer;
+  }
+  /** The blocks but those in `apart` (they move, or change from frame to frame), in one picture. */
+  function rest(apart: Set<number | undefined>): HTMLCanvasElement {
+    const key = [...apart].sort().join();
+    if (resting?.view === view && resting.key === key) return resting.pic;
+    const pic = resting?.pic ?? document.createElement('canvas'), g = pic.getContext('2d')!;
+    pic.width = canvas.width; pic.height = canvas.height; // (empties it too)
+    place(g);
+    view.blocks.forEach((b, i) => { if (b && !apart.has(i)) drawBlock(g, b, B.W, tile); });
+    resting = { pic, view, key };
+    return pic;
   }
   const place = (g: CanvasRenderingContext2D) => { const dpr = pixelRatio(); g.setTransform(dpr, 0, 0, dpr, -box.x * tile * dpr, -box.y * tile * dpr); };
 
@@ -105,8 +119,12 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       const q = Math.min(1, (now - o.t0) / OPEN_MS), [cx, cy] = middle(o.block), k = 1 + 0.12 * q;
       ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawBlock(ctx, o.block, B.W, tile, { shadow: false }); ctx.restore();
     }
-    const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b), returning = leaving.map((l) => l.back);
-    for (const i of [...order, moving?.b, held?.b]) {
+    const returning = leaving.map((l) => l.back), apart = new Set([shake?.b, ...flashes.map((f) => f.b), tip?.[0], cursor, ...returning, moving?.b, held?.b].filter((i) => i !== undefined && i >= 0));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(rest(apart), 0, 0);
+    place(ctx);
+    // the one that moves over the others, the one in hand over all
+    for (const i of [...[...apart].filter((k) => k !== moving?.b && k !== held?.b), moving?.b, held?.b === moving?.b ? undefined : held?.b]) {
       if (i === undefined || returning.includes(i)) continue;
       const b = view.blocks[i];
       if (!b) continue;
@@ -162,6 +180,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
 
   function frame(now: number) {
     raf = 0;
+    // too soon after the last frame (a fast screen): wait for the next one; the cadence is kept, so a 90 Hz screen draws
+    // two frames out of three
+    if (now < due - 2) { raf = requestAnimationFrame(frame); return; }
+    due = now - due > 1000 / MAX_FPS ? now + 1000 / MAX_FPS : due + 1000 / MAX_FPS;
     if (stale) board(now);
     if (pimCanvas && view) {
       pim!.draw(pimCanvas, now, pixelRatio(), pointAt);
@@ -170,8 +192,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     }
     boardFrame(now);
     if (stale || pim?.lively(now)) next();
-    else if (pim && !calm()) idle = setTimeout(next, 1000 / IDLE_FPS);
+    else if ((pim || pulsing()) && !calm()) idle = setTimeout(() => { if (pulsing()) stale = true; next(); }, Math.max(0, now + 1000 / IDLE_FPS - performance.now()));
   }
+  /** A tip glows up and down, while no block is in hand. */
+  const pulsing = () => !!tip && !held;
   function board(now: number) {
     stale = false;
     if (held) { // a little behind the finger, so steps from cell to cell glide
@@ -188,7 +212,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (slats && now - slats.t0 >= SLAT_MS) slats = null;
     draw(now);
     const at = held?.at();
-    if (now - rewindT0 < REWIND_MS || moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
+    if (now - rewindT0 < REWIND_MS || moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { stale = true; next(); }
@@ -214,8 +238,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   ro?.observe(stage);
-  const offTheme = onThemeChange(() => { layer = null; wake(); });
+  const offTheme = onThemeChange(() => { layer = resting = null; wake(); });
   document.addEventListener('visibilitychange', awake);
+  const fonts = document.fonts, lettered = () => { resting = null; wake(); }; // the numbers on blocks, once their font is there
+  fonts?.addEventListener?.('loadingdone', lettered);
 
   return {
     load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; rewindT0 = -1e9; pim?.drop(false); resize(true); wake(); },
@@ -291,8 +317,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       return best;
     },
     /** Draws again: Pim wears something else, or the shapes on the colours went on or off. */
-    dress() { layer = null; wake(); },
-    destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); cancelAnimationFrame(raf); clearTimeout(idle); },
+    dress() { layer = resting = null; wake(); },
+    destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); fonts?.removeEventListener?.('loadingdone', lettered); cancelAnimationFrame(raf); clearTimeout(idle); },
   };
 }
 export type Renderer = ReturnType<typeof createRenderer>;

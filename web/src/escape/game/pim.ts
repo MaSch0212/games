@@ -178,8 +178,8 @@ export function createPim() {
       wonT0 = m === 'won' && !calm() ? performance.now() : -1;
       if (m === 'lost') { startT0 = -1; gladT0 = -1; }
     },
-    /** Whether he needs every frame; else he only breathes. */
-    lively: (now: number) => !calm() && (!!goal || !!jump || !!look || !!point || eager || [[tugT0, TUG_MS], [gladT0, GLAD_MS], [winceT0, WINCE_MS], [startT0, START_MS], [thudT0, THUD_MS], [wonT0, WIN_MS]].some(([t0, ms]) => t0! >= 0 && now - t0! < ms!)),
+    /** Whether he needs every frame; else he only breathes, looks after a block that is held still, or points at a tip's. */
+    lively: (now: number) => !calm() && (!!goal || !!jump || eager || [[tugT0, TUG_MS], [gladT0, GLAD_MS], [winceT0, WINCE_MS], [startT0, START_MS], [thudT0, THUD_MS], [wonT0, WIN_MS]].some(([t0, ms]) => t0! >= 0 && now - t0! < ms!)),
     /** Draws him on his canvas and puts it where he is; `toStage`: a point of the grid in px from the stage's corner. */
     draw(canvas: HTMLCanvasElement, now: number, dpr: number, toStage: (x: number, y: number) => [number, number]) {
       const ctx = canvas.getContext('2d');
