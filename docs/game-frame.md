@@ -24,7 +24,7 @@ server treats them alike. A new game with levels follows this frame too; a game 
 
 Levels made on the device (Endless) stay on the device: they are not synced and do not count.
 
-A game still in the works is marked `"beta": true` in `web/public/games.json`: it gets a Beta ribbon on the home page,
+A game still in the works is marked `"beta": true` in `web/public/games.json`: it gets a Beta sign on its tile on the home page (large screens),
 and the first time a player opens any of its pages a dialog says that its levels may change and its progress and
 scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser). Remove the mark at release.
 
@@ -38,7 +38,7 @@ game hands them, and no component asks which game it is in. A new game brings:
 | All of them | Its entry in `web/public/games.json` (title, path, `icon`, the line icon of the picker and the buttons) and its colour `--ui-game-<id>` |
 | Home | Its two pictures, each drawn for its size (README, "Adding a game"): `picture`, the square icon for phones, and `cover` with `coverLight` (16:9) for the tiles and Carry on; and its `home.ts` |
 | Picker (`web/src/shared/ui/GamePicker.tsx`) | Nothing more: a view hands it each game's name, icon and a short value. Favorites come first, hidden games last |
-| Leaderboard | Its boards from `server/internal/leaderboard`: the picker shows the own place on the main one (the one without a `mode`), the others are behind the button beside it |
+| Leaderboard | Its boards from `server/internal/leaderboard`: the picker shows the own place on the main one (the one without a `mode`), the others are behind the button beside it. A board with a `mode` also needs its name `mode.<name>` in `web/src/leaderboard/strings.ts` and its icon in `MODE_ICON` (`LeaderboardPage.tsx`); how its points come about is `how.<board>` there and the board in `EXPLAINED` |
 | Achievements | Its `Source` (`achievements.register`): that puts it on the shelf and in the picker |
 | Statistics | Its time played: `GAMES` in `web/src/shared/playtime.ts`, the name `game.<id>` in `web/src/stats/mine.ts` and its entry in `server/internal/games` (below), which also gives it its levels |
 

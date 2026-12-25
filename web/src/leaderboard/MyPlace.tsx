@@ -6,6 +6,7 @@ import { providerName, SignInLink, t as account } from '../shared/account-ui';
 import { Icon } from '../shared/Icon';
 import { Slot } from '../shared/slot';
 import { place } from '../shared/play/Others';
+import { HolidayEdge } from '../shared/page/HolidayEdge';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { Skeleton } from '../shared/ui/Loading';
@@ -29,7 +30,7 @@ function ahead(b: Board, me: Entry): string {
 }
 
 const Place = (props: { b: Board; me: Entry }) => (
-  <Card lit class="board-mine">
+  <Card lit class="board-mine" edge={<HolidayEdge />}>
     <span class="board-mine-rank" data-long={Math.min(4, String(props.me.rank).length)} aria-hidden="true">{props.me.rank}.</span>
     <div><h2>{t('youAre', { n: place(props.me.rank), rank: props.me.rank })}</h2><p>{ahead(props.b, props.me)}</p></div>
   </Card>
@@ -37,7 +38,7 @@ const Place = (props: { b: Board; me: Entry }) => (
 
 function Join(props: { text: string; naming?: boolean; children?: JSX.Element }) {
   return (
-    <Card lit class="board-join">
+    <Card lit class="board-join" edge={<HolidayEdge />}>
       <div class="ui-pim-close"><Pim mood="happy" size={122} motion="bob" /></div>
       <div class="board-join-text" classList={{ 'board-join-naming': props.naming }}><h2>{t('want')}</h2><p>{props.text}</p></div>
       <Slot tag="div" class="board-join-do">{props.children}</Slot>

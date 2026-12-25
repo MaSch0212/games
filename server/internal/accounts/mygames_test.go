@@ -125,7 +125,7 @@ func TestMergingKeepsTheLaterGames(t *testing.T) {
 			}
 			must[int64](t)(SignIn(ctx, d, github, into))
 
-			// the whole row, its owner with it: the devices of that account go on syncing
+			// the whole row, its owner with it: the devices of the account it came from go on syncing, those of the other take it
 			if got := must[MyGames](t)(LoadMyGames(ctx, d, into)); !reflect.DeepEqual(got, rows[c.want]) {
 				t.Fatalf("got %+v, want %+v", got, rows[c.want])
 			}

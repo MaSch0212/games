@@ -1,6 +1,6 @@
 // What the home page shows of a game: how far the player is, the level that comes next and today's challenge. Each game
 // says it in its own web/src/<game>/home.ts (default export, made with gameHome), which is loaded on its own: a game that
-// fails to load keeps its card, and the page never waits for one. Which games there are says web/public/games.json.
+// fails to load keeps its place, and the page waits for none longer than a moment. Which games there are says web/public/games.json.
 import { createSignal } from 'solid-js';
 import { localToday } from '../crates/state/daily';
 import { now } from '../shared/holiday';

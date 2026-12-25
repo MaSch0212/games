@@ -123,7 +123,7 @@ function PickExample(props: { games: number }) {
 const homeGames = (n: number, solved = false): Shown[] => pickGames(n).map(({ id, name, icon }, i) => {
   const real = i < PICK_REAL.length, today: Today = solved || i % 7 === 0 ? 'solved' : i % 7 === 4 ? 'none' : 'open';
   const game: Game = { id, title: name, icon, path: '/dev/ui', beta: i === 3, ...(real && { picture: `/game-icons/${id}.svg`, cover: `/covers/${id}.webp`, coverLight: `/covers/${id}-light.webp` }) };
-  return { game, id, title: name, path: game.path, waiting: false, view: i % 11 === 10 ? null : {
+  return { game, id, title: name, path: game.path, view: i % 11 === 10 ? null : {
     ready: true, done: (i * 137) % 700, total: 710, next: { href: '/dev/ui', text: String(((i * 137) % 700) + 1) }, today, todayHref: '/dev/ui', tier: ['Easy', 'Medium', 'Hard', 'Expert'][i % 4], streak: i % 3 ? i * 5 : 0,
   } };
 });

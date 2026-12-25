@@ -369,7 +369,7 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    ```json
    { "id": "name", "title": "Name", "description": "One line.", "short": "A few words.", "i18n": { "de": { "description": "Eine Zeile.", "short": "Ein paar Worte." } }, "path": "/name", "icon": "gamepad-2" }
    ```
-   It also brings two pictures, each drawn for its size (the icon is never a cut or shrunk cover), without text:
+   (`description` and `short` are shown nowhere at the moment.) It also brings two pictures, each drawn for its size (the icon is never a cut or shrunk cover), without text:
    - `"picture": "/game-icons/<name>.svg"`: its icon, for phones. One object that stands for the game, large on a plain ground in
      a colour no other game has, to be known at 42 px. An SVG drawn by hand, 256 × 256 and under 6 KB, without text, filters or fonts,
      square (the app rounds the corners). To look like the others: light from the upper left, a dark edge of 10 units, the object

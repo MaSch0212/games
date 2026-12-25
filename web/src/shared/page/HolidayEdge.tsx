@@ -107,6 +107,9 @@ export function HolidayEdge(props: { on?: HolidayId | null }) {
   );
 }
 
+/** Snow at Christmas and nothing on the other holidays: for the cards of a page that stand beside or below its first one. */
+export const Snow = () => <Show when={holiday() === 'christmas'}><HolidayEdge /></Show>;
+
 const BULBS = [[26, 16.6, '#ff6b6b'], [65, 22, '#ffd24a'], [104, 16.6, '#5ed39a'], [156, 16.6, '#6ec8ff'], [195, 22, '#c58bff'], [234, 16.6, '#ff9f43']] as const;
 
 /** The chain of lights along the top of a page at Christmas. */

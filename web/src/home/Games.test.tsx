@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { expect, test, vi } from 'vitest';
+import { previewHoliday } from '../shared/holiday';
 import { show, shownGames, view } from './fixtures';
 import type { Today } from './game';
 import { Games } from './Games';
@@ -107,4 +108,12 @@ test('an icon says how today stands and leads to the game', () => {
   expect([...container.querySelectorAll('.home-icon')].map((a) => a.getAttribute('aria-label'))).toEqual(['Game 0: today’s challenge, solved', 'Game 1: today’s challenge, waiting', 'Game 2: today’s challenge is not there yet']);
   expect(screen.getByRole('link', { name: /^Game 1/ }).getAttribute('href')).toBe('/g1');
   expect([...container.querySelectorAll('.home-icon-face')].map((f) => f.querySelector<HTMLElement>('.home-sign')?.dataset.today)).toEqual(['solved', 'open', undefined]);
+});
+
+test('at Christmas there is snow on every tile', () => {
+  try {
+    previewHoliday('christmas');
+    const { container } = list(many(3));
+    expect(container.querySelectorAll('.home-tile > .ui-holiday-snow')).toHaveLength(3);
+  } finally { previewHoliday(null); }
 });

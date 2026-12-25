@@ -42,7 +42,9 @@ export function WhatsNew() {
     setNews([]);
     for (const n of ticked) n.option?.apply();
   };
-  return <Show when={shown()}><NewsDialog news={news()} onClose={close} onGo={(href) => navigate(href)} /></Show>;
+  // not where the page is already: a second step to the same view would leave Back and Done without effect
+  const go = (href: string) => { if (href !== location.pathname + location.search + location.hash) navigate(href); };
+  return <Show when={shown()}><NewsDialog news={news()} onClose={close} onGo={go} /></Show>;
 }
 
 /** The dialog itself. `onClose` gets the announcements whose option is ticked; `onGo`: a card's button, after closing. */

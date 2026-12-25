@@ -3,6 +3,7 @@ import { For, Show, type JSX } from 'solid-js';
 import { dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { Card } from '../shared/ui/Card';
+import { HolidayEdge } from '../shared/page/HolidayEdge';
 import { Progress } from '../shared/ui/Progress';
 import { Medal } from './Medal';
 import { achievements, isSecret, type Def, type Medal as MedalKind } from './store';
@@ -39,7 +40,7 @@ export const MedalCounts = (props: { counts: Counts }) => (
 export function Total(props: { defs: Def[]; picture: JSX.Element }) {
   const c = () => countOf(props.defs);
   return (
-    <Card lit class="ui-ach-total">
+    <Card lit class="ui-ach-total" edge={<HolidayEdge />}>
       {props.picture}
       <div>
         <h2>{t('earnedOf', { n: fmt(c().done), total: fmt(c().total) })}</h2>

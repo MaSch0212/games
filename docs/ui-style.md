@@ -120,7 +120,7 @@ the game hands over its words, colours, pictures or a component for a slot.
 
 The recipe, the same for every holiday and page:
 
-1. one thing on the edge of the first card;
+1. one thing on the edge of the first card (at Christmas snow on every card of the home page);
 2. one thing behind the page (`shared/Festive.tsx`), less of it behind a board;
 3. a card in the holiday's colour for its levels;
 4. Pim in his outfit;
@@ -371,6 +371,7 @@ What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayE
 `on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas:
 from the bar, or along the window's edge behind the title and below the status bar (`--lights: env(safe-area-inset-top)` on a page whose title has no bar). On a phone it lays `HolidayFoot` on the
 tabs: grass with eggs at Easter, two pumpkins at Halloween. The grass is drawn with `shared/grass.ts`.
+`<Snow />`, in the same file, is the edge at Christmas only: for the cards beside or below the first one (the home page's), and for a first card with a button right above it.
 A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
 `tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.
 

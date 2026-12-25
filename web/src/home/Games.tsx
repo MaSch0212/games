@@ -15,6 +15,7 @@ import { TextField } from '../shared/ui/TextField';
 import { GameArt } from './GameArt';
 import type { Shown } from './pick';
 import { daysOf, gameColour, sayToday, stateOf, statusOf, TodaySign } from './signs';
+import { Snow } from '../shared/page/HolidayEdge';
 import '../shared/ui/card.css';
 
 const { lang, t } = createI18n({
@@ -52,6 +53,7 @@ export function GameTile(props: { game: Shown }) {
   const streak = () => view()?.streak ?? 0;
   return (
     <article class="ui-card home-tile" aria-label={g().title}>
+      <Snow />
       <A class="home-tile-game" href={g().path} aria-label={say()} title={g().title + far()}>
         <span class="home-cover">
           <GameArt game={g().game} shape="cover" />

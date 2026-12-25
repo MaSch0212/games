@@ -14,7 +14,7 @@ const GAMES = ['a', 'b', 'c', 'd'].map(game);
 
 describe('the choices', () => {
   const view = (today: Today, done = 0): GameView => ({ ready: true, next: null, done, total: 9, today, todayHref: '', tier: null, streak: 0 });
-  const shown = (...views: (GameView | null)[]): Shown[] => views.map((v, i) => ({ game: GAMES[i]!, id: GAMES[i]!.id, title: '', path: '', view: v, waiting: false }));
+  const shown = (...views: (GameView | null)[]): Shown[] => views.map((v, i) => ({ game: GAMES[i]!, id: GAMES[i]!.id, title: '', path: '', view: v }));
 
   test('today: how many are solved, the marks with the solved first, and what waits', () => {
     expect(todayOf(shown(view('solved'), view('open'), view('none'), null))).toEqual({ solved: 1, total: 4, none: false, marks: ['solved', 'open', 'none', 'none'], next: ['b'] });
@@ -65,7 +65,7 @@ describe('the page', () => {
 
   test('settles once all have answered, a failed one too', async () => {
     const h = open();
-    expect([h.settled(), h.shown().map((g) => g.waiting)]).toEqual([false, [true, true, true, true]]);
+    expect([h.settled(), h.shown().map((g) => g.view)]).toEqual([false, [null, null, null, null]]);
     await answer.a!(part('open').home);
     await answer.b!(null);
     await answer.c!(part('solved').home);
@@ -103,7 +103,7 @@ describe('the page', () => {
     mocks.played = { d: 7 };
     await answer.a!(part('solved', 5).home);
     await answer.c!(part('open', 5).home);
-    expect(h.shown()[0]).toMatchObject({ id: 'a', waiting: false, view: { today: 'solved', done: 5 } });
+    expect(h.shown()[0]).toMatchObject({ id: 'a', view: { today: 'solved', done: 5 } });
     expect(h.today()).toEqual({ solved: 1, total: 4, none: false, marks: ['open', 'solved', 'open', 'none'], next: ['b'] });
     expect([h.carry(), grouped(h)]).toEqual([['b'], groups]);
 
@@ -155,7 +155,7 @@ describe('the page', () => {
     myGames.toggleHidden('b');
     const h = open();
     expect(mocks.openHome.mock.calls.flat()).toEqual(['a', 'c', 'd']);
-    expect(h.groups().hidden[0]).toMatchObject({ id: 'b', view: null, waiting: false });
+    expect(h.groups().hidden[0]).toMatchObject({ id: 'b', view: null });
     for (const id of ['a', 'c', 'd']) await answer[id]!(part('open').home);
     expect([h.settled(), h.today().total]).toEqual([true, 3]);
 
@@ -173,6 +173,14 @@ describe('the page', () => {
     for (const g of GAMES) myGames.toggleHidden(g.id);
     const h = open();
     expect([h.settled(), h.shown(), h.carry(), h.today().total]).toEqual([true, [], [], 0]);
+  });
+
+  test('the lists of the player signed in before give way to the account\'s, also when they were edited', async () => {
+    await fromAccount({ owner: 'one', at: 5, hidden: ['a'] });
+    const h = open();
+    expect(h.groups().hidden.map((g) => g.id)).toEqual(['a']);
+    await fromAccount({ owner: 'two', at: 3, favorites: ['c'] });
+    expect([h.groups().hidden, h.groups().favorites.map((g) => g.id)]).toEqual([[], ['c']]);
   });
 
   test('lists from the account that come after settling wait for rearrange()', async () => {

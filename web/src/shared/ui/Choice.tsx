@@ -16,7 +16,7 @@ export function stepTo(key: string, at: number, n: number): number | null {
   return key === 'End' ? n - 1 : null;
 }
 
-/** `wide`: as wide as the page, every option the same width. `gold`: a setting, the boards of the leaderboard, the halves of the help: its choice in gold; a filter or the views of an overview's tab, on a page with a gold button, are not. `columns`: more
+/** `wide`: as wide as the page, every option the same width. `gold`: a setting, the halves of the help: its choice in gold; a filter or the views of an overview's tab, on a page with a gold button, are not. `columns`: more
  * options than fit side by side, in rows of so many. */
 export function Choice<T extends string>(props: { label: string; options: Option<T>[]; value: T; onChange: (v: T) => void; wide?: boolean; gold?: boolean; columns?: number }) {
   let box!: HTMLDivElement;

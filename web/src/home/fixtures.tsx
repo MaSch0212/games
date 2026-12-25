@@ -10,7 +10,7 @@ export const view = (today: Today, over: Partial<GameView> = {}): GameView => ({
 /** "Game 0" and on, each with its state of today; null: nothing is known of it. */
 export const shownGames = (...days: (Today | null)[]): Shown[] => days.map((d, i) => {
   const id = `g${i}`, title = `Game ${i}`, path = `/g${i}`;
-  return { id, title, path, game: { id, title, path }, view: d && view(d), waiting: false };
+  return { id, title, path, game: { id, title, path }, view: d && view(d) };
 });
 /** Draws it on a page of its own. */
 export function show(what: () => JSX.Element) {

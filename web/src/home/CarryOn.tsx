@@ -4,6 +4,7 @@ import { For, Show } from 'solid-js';
 import { useCameFrom } from '../shared/back';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { Snow } from '../shared/page/HolidayEdge';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { FitLine } from '../shared/ui/FixedValue';
@@ -28,7 +29,7 @@ export function CarryOn(props: { games: Shown[]; row: boolean }) {
   const state = (g: Shown) => (wayOf(g).level ? cameFrom() : undefined);
   return (
     <Show when={props.row} fallback={
-      <Card class="home-carry" label={t('title')}>
+      <Card class="home-carry" label={t('title')} edge={<Snow />}>
         <Show when={props.games[0]}>{(g) => (
           <>
             <span class="home-carry-cover"><GameArt game={g().game} shape="cover" /></span>
@@ -43,6 +44,7 @@ export function CarryOn(props: { games: Shown[]; row: boolean }) {
         <div class="home-carry-row">
           <For each={props.games}>{(g, i) => (
             <A class="ui-card ui-card-link home-carry-card" href={wayOf(g).href} state={state(g)} aria-label={`${g.title}: ${wayOf(g).long}`}>
+              <Snow />
               <span class="home-carry-icon"><GameArt game={g.game} shape="icon" /></span>
               <span class="home-carry-words"><b><FitLine text={g.title} /></b><span>{wayOf(g).short}</span></span>
               {/* only the first is gold: one main thing on a screen */}

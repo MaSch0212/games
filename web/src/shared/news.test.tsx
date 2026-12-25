@@ -235,3 +235,17 @@ test('at the first start the dialogs come one after the other: a beta game\'s no
   expect(names()).toEqual(['news']);
   vi.unstubAllGlobals();
 });
+
+test('an announcement\'s button makes no second step to the view that is open already', async () => {
+  const { WhatsNew } = await import('./WhatsNew');
+  const mine = NEWS.find((n) => n.id === '2026-12-my-games')!;
+  localStorage.setItem('games.soundSetup', 'done');
+  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => n !== mine).map((n) => n.id)));
+  window.history.replaceState({ _depth: 0 }, '', '/#edit');
+  render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  const push = vi.spyOn(window.history, 'pushState');
+  fireEvent.click(screen.getByRole('button', { name: 'Choose your games' }));
+  await Promise.resolve();
+  expect(push).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
+});

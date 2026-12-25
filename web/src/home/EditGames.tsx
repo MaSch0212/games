@@ -7,6 +7,7 @@ import { arrange, myGames } from '../shared/my-games';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { FitLine } from '../shared/ui/FixedValue';
+import { HolidayEdge, Snow } from '../shared/page/HolidayEdge';
 import { Loading, Skeleton } from '../shared/ui/Loading';
 import { GameArt } from './GameArt';
 import { favoritesName, GameName, Group, isFew, restName } from './Games';
@@ -51,7 +52,7 @@ export function EditGames(props: { games: Game[]; small: boolean; focus: boolean
   return (
     <div class="home-editing" role="region" aria-label={t('title')} tabIndex={-1} ref={box}>
       <Show when={props.small} fallback={
-        <Card lit class="home-edit-head"><div><h2>{t('title')}</h2><p>{t('hint')}</p></div><DoneButton onDone={props.onDone} quiet={props.failed} /></Card>
+        <Card lit class="home-edit-head" edge={<HolidayEdge />}><div><h2>{t('title')}</h2><p>{t('hint')}</p></div><DoneButton onDone={props.onDone} quiet={props.failed} /></Card>
       }><p class="home-edit-hint">{t('hint')}</p></Show>
       {props.children}
       <Loading when={!!props.loading} label={t('loading')} shapes={
@@ -63,6 +64,7 @@ export function EditGames(props: { games: Game[]; small: boolean; focus: boolean
             <div class="home-tiles" data-few={isFew(props.games.length) ? '' : undefined}>
               <For each={group.games}>{(g) => (
                 <article class="ui-card home-tile" aria-label={g.title} data-hidden={dim(g.id)}>
+                  <Snow />
                   <span class="home-cover"><GameArt game={g.game} shape="cover" /></span>
                   <GameName game={g} />
                   <Switches id={g.id} title={g.title} />
@@ -70,11 +72,14 @@ export function EditGames(props: { games: Game[]; small: boolean; focus: boolean
               )}</For>
             </div>
           }>
-            <ul class="ui-card home-rows">
+            <div class="ui-card home-rows">
+              <Snow />
+              <ul>
               <For each={group.games}>{(g) => (
                 <li data-hidden={dim(g.id)}><span class="home-row-icon"><GameArt game={g.game} shape="icon" /></span><b><FitLine text={g.title} /></b><Switches id={g.id} title={g.title} /></li>
               )}</For>
             </ul>
+            </div>
           </Show>
         </Group>
       )}</For>

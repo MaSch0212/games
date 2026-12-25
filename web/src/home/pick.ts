@@ -7,8 +7,8 @@ import { lastPlayed } from '../shared/last-played';
 import { arrange, myGames, type Arranged } from '../shared/my-games';
 import { answered, openHome, viewOf, type GameHome, type GameView, type Today } from './game';
 
-/** `view`: null while nothing is known of the game, or when its part failed; `waiting`: it is on its way. */
-export type Shown = { game: Game; id: string; title: string; path: string; view: GameView | null; waiting: boolean };
+/** `view`: null while nothing is known of the game, or when its part failed. */
+export type Shown = { game: Game; id: string; title: string; path: string; view: GameView | null };
 export type TodayNumbers = { solved: number; total: number; none: boolean; marks: Today[]; next: string[] };
 
 /** Home waits this long for the games, then what is missing counts as not there yet. */
@@ -56,7 +56,6 @@ export function useHome(games: () => Game[]) {
     return {
       game, id: game.id, title: gameTitle(game), path: game.path,
       get view() { return view(); },
-      get waiting() { return home() === undefined ? !lists().hidden.includes(game.id) : view()?.ready === false; },
       get answered() { return answered(home(), view()); },
     };
   }));
@@ -95,14 +94,14 @@ export function useHome(games: () => Game[]) {
     if (next.length) setKept({ ...k, next });
   });
 
-  // a device without lists of its own takes the account's at once while nothing has settled. An edit made meanwhile
-  // must not move the games being edited, and is only counted right after the lists have changed, hence the wait
-  if (!myGames.edited()) {
-    const before = edits;
-    createEffect(on(myGames.lists, (now) => queueMicrotask(() => {
-      if (edits === before && !untrack(kept)) setLists(now);
-    }), { defer: true }));
-  }
+  // a device without lists of its own, or with those of the player who was signed in before, takes the account's at once
+  // while nothing has settled. An edit made meanwhile must not move the games being edited, and is only counted right
+  // after the lists have changed, hence the wait
+  const first = untrack(myGames.lists), before = edits;
+  createEffect(on(myGames.lists, (now) => queueMicrotask(() => {
+    const others = first.owner !== '' && now.owner !== first.owner;
+    if ((!first.at || others) && edits === before && !untrack(kept)) setLists(now);
+  }), { defer: true }));
 
   const today = createMemo((): TodayNumbers => {
     const k = kept(), live = todayOf(shown());

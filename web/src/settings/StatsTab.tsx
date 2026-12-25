@@ -5,6 +5,7 @@ import { isAdmin, signedIn, signInEnabled } from '../shared/account';
 import { useCameFrom } from '../shared/back';
 import { gameTitle, loadGames, type Game } from '../shared/games';
 import { KEPT_DAYS, localDay } from '../shared/playtime';
+import { Snow } from '../shared/page/HolidayEdge';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { FixedValue } from '../shared/ui/FixedValue';
@@ -29,7 +30,7 @@ const Total = (props: { value: string; name: string; note?: string }) => (
 /** Without `streak` (an older server's numbers of one game) the days in a row are left out. */
 function Totals(props: { seconds: number; secondsNote?: string; days: number; daysNote?: string; streak?: number; best?: number }) {
   return (
-    <Card class="set-card set-totals">
+    <Card class="set-card set-totals" edge={<Snow />}>
       <Total value={time(props.seconds)} name={t('total')} note={props.secondsNote} />
       <Total value={fmt(props.days)} name={t(props.days === 1 ? 'playedDay' : 'days')} note={props.daysNote} />
       <Show when={props.streak !== undefined}>

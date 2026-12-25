@@ -43,7 +43,7 @@ const { t } = createI18n({
 });
 
 /** Stand in for the games until their list is there: they give the shapes their size and are never seen. */
-const BLANK: Shown[] = [0, 1, 2, 3, 4].map((i) => ({ id: `blank-${i}`, title: '\u00a0', path: '/', game: { id: `blank-${i}`, title: '\u00a0', path: '/' }, view: null, waiting: true }));
+const BLANK: Shown[] = [0, 1, 2, 3, 4].map((i) => ({ id: `blank-${i}`, title: '\u00a0', path: '/', game: { id: `blank-${i}`, title: '\u00a0', path: '/' }, view: null }));
 
 const isSmall = () => layout() === 'phone' || layout() === 'phone-side';
 

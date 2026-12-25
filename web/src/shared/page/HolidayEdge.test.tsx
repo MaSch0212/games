@@ -2,8 +2,8 @@ import { render } from '@solidjs/testing-library';
 import { expect, test } from 'vitest';
 import css from '../../styles/tokens.css?raw';
 import { contrast, cssVars } from '../../test/contrast';
-import { HOLIDAYS } from '../holiday';
-import { HolidayEdge, HolidayFoot, HolidayTop } from './HolidayEdge';
+import { HOLIDAYS, previewHoliday } from '../holiday';
+import { HolidayEdge, HolidayFoot, HolidayTop, Snow } from './HolidayEdge';
 
 const QUIET = ['aprilfools'];
 
@@ -50,4 +50,13 @@ test.each(HOLIDAYS)('the card and the board of %s can be read', (h) => {
     expect(contrast(ink, v[c])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(v['--ui-holiday-soft'], v[c])).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('Snow lies there at Christmas and on no other holiday', () => {
+  try {
+    previewHoliday('christmas');
+    expect(render(() => <Snow />).container.querySelector('.ui-holiday-snow')).toBeTruthy();
+    previewHoliday('easter');
+    expect(render(() => <Snow />).container.innerHTML).toBe('');
+  } finally { previewHoliday(null); }
 });
