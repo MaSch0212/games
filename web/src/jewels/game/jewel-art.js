@@ -29,8 +29,6 @@ export function outline(to, color) {
   RIMS[color].forEach(([x, y], k) => to[k ? 'lineTo' : 'moveTo'](x, y));
   to.closePath();
 }
-/** The same as an SVG path. */
-export const svgPath = (color) => `M${RIMS[color].map((p) => p.map((n) => +n.toFixed(3)).join(' ')).join('L')}Z`;
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** A tone from dark (-1) over the base (0) to light (1). */
@@ -131,6 +129,16 @@ function tag(g, draw, fill, line) { // a small round sign at the lower right
   g.save(); g.translate(0.52, 0.52);
   g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = 0.09; g.beginPath(); g.arc(0, 0, 0.44, 0, TAU); g.fill(); g.stroke();
   draw(); g.restore();
+}
+
+/** The colour of frost on a well. */
+export const ICE = { dark: '#c9ecff', light: '#5fb8ea' };
+/** Frost (1 or 2 layers) on the cell whose corner is (x, y), one unit wide. */
+export function paintIce(g, x, y, layers, color) {
+  g.globalAlpha = layers > 1 ? 0.8 : 0.42; g.fillStyle = color; g.beginPath(); g.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); g.fill();
+  g.globalAlpha = 0.95; g.strokeStyle = '#ffffff'; g.lineWidth = 0.035; g.lineCap = 'round'; g.beginPath();
+  for (const s of [0, 1]) for (let k = 0; k < layers + 1; k++) { const d = 0.14 + k * 0.1, far = s ? 1 - d : d, near = s ? 0.93 : 0.07; g.moveTo(x + far, y + near); g.lineTo(x + near, y + far); }
+  g.stroke(); g.globalAlpha = 1;
 }
 
 /** Paints a cell around (0, 0) with a radius of 1. `spin`: the Prism's turn. */

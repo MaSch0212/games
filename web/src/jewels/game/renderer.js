@@ -11,7 +11,7 @@ import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, kindOf, PRISM, withHolds } from '../core/cells.js';
 import { blockAt } from '../core/engine.js';
-import { glint, paintCell, TONES } from './jewel-art.js';
+import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
 
 const IDLE_FPS = 24, MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,8 +19,8 @@ export const EDGE = 0.28, LEDGE = 1.35;
 const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
 const R = 0.41; // a jewel's radius
 const TRAYS = {
-  dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'], ice: '#c9ecff' },
-  light: { frame: ['#aab4cb', '#7c87a4'], rim: '#d6dcea', bed: '#c3cbdb', well: ['#eef1f7', '#e0e6f0'], ledge: ['#b3bcd2', '#77829f'], ice: '#5fb8ea' },
+  dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'] },
+  light: { frame: ['#aab4cb', '#7c87a4'], rim: '#d6dcea', bed: '#c3cbdb', well: ['#eef1f7', '#e0e6f0'], ledge: ['#b3bcd2', '#77829f'] },
 };
 const out3 = (t) => 1 - (1 - t) ** 3;
 const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
@@ -74,11 +74,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (L.start[i] === GAP) continue;
       const x = EDGE + colOf(i), y = EDGE + rowOf(i);
       ctx.fillStyle = C.well[(colOf(i) + rowOf(i)) % 2]; ctx.beginPath(); ctx.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); ctx.fill();
-      if (!frost[i]) continue;
-      ctx.globalAlpha = frost[i] > 1 ? 0.8 : 0.42; ctx.fillStyle = C.ice; ctx.beginPath(); ctx.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); ctx.fill();
-      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath();
-      for (const [sx, sy] of [[0, 0], [1, 1]]) for (let k = 0; k < frost[i] + 1; k++) { const d = 0.14 + k * 0.1; ctx.moveTo(x + sx + (sx ? -d : d), y + sy + (sy ? -0.07 : 0.07)); ctx.lineTo(x + sx + (sx ? -0.07 : 0.07), y + sy + (sy ? -d : d)); }
-      ctx.stroke(); ctx.globalAlpha = 1;
+      if (frost[i]) paintIce(ctx, x, y, frost[i], ICE[theme()]);
     }
   }
   function ledge(t) {

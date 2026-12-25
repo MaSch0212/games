@@ -1,0 +1,3 @@
+.jewels-play { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+[data-play="phone"] .jewels-play { inset: 0 6px; }
+.jewels-play > canvas { grid-area: 1 / 1; touch-action: none; }

@@ -1,0 +1,252 @@
+// One level of Jewels on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
+import { useNavigate } from '@solidjs/router';
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
+import { achievements } from '../../achievements/store';
+import { t as cratesT } from '../../crates/i18n';
+import { localToday } from '../../crates/state/daily';
+import { wardrobe } from '../../crates/state/outfit';
+import { signInEnabled } from '../../shared/account';
+import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
+import { holiday, now } from '../../shared/holiday';
+import { filterQuery } from '../../shared/LevelFilters';
+import { MUCH, type Much } from '../../shared/MuchNew';
+import type { LevelPage } from '../../shared/page';
+import { kept } from '../../shared/play/kept';
+import { LostCard } from '../../shared/play/LostCard';
+import { useOthers } from '../../shared/play/Others';
+import { OverLevel } from '../../shared/play/OverLevel';
+import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
+import { StarMeter } from '../../shared/play/StarMeter';
+import { WinDialog, type WinNumber, type WinProps } from '../../shared/play/WinDialog';
+import { leftHanded } from '../../shared/prefs';
+import { overlayOpen } from '../../shared/ui/overlay';
+import { Badges, Stars } from '../../shared/ui/Signs';
+import { movable } from '../core/cells.js';
+import { finalScore, initialState, isLost, isWon, loadLevel, movesLeft, MOVE_BONUS, play } from '../core/engine.js';
+import { tip } from '../core/solver.js';
+import { fmt, t, tr } from '../i18n';
+import type { JewelLevel, Move } from '../levels';
+import { save } from '../state/save';
+import { sync } from '../state/sync';
+import { Board, useBoard } from './Board';
+import { featuresOf } from './features';
+import { Goals, goalsOf, GoalSign } from './Goals';
+import { HelpDialog } from './HelpDialog';
+import { attachInput } from './input';
+import { createRenderer, reducedMotion } from './renderer.js';
+import { moveText, replayed } from './replay';
+
+type State = ReturnType<typeof initialState>;
+/** The levels left in the middle, by id. `level`: one that was changed since starts over. */
+type Kept = { moves: string[]; level: string; undone: boolean };
+const plays = kept('jewels');
+
+/** Where the way back leads: the campaign's levels by default. */
+export type Back = { href: string; label: string };
+const LEVELS_BACK = (): Back => ({ href: `/jewels${filterQuery()}`, label: t('tabLevels') }); // the filter it was opened with
+
+/**
+ * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
+ * onNext: what "Next level" does (none: no such button). daily: the date of a daily challenge (a win on that day on this
+ * device is on time). onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
+ */
+export function Game(props: { def: JewelLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; campaign?: boolean; onDevice?: boolean }) {
+  const def = props.def, navigate = useNavigate(), L = loadLevel(def), puzzle = !!def.goals.clear;
+  const [state, setState] = createSignal<State>(initialState(L));
+  /** The board as it is on screen: the goals and the points follow a move once it has been shown. */
+  const [seen, setSeen] = createSignal<State>(state());
+  const [history, setHistory] = createSignal<State[]>([]);
+  const [usedUndo, setUsedUndo] = createSignal(false);
+  const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
+  const [lost, setLost] = createSignal<'moves' | 'fuse' | 'stuck' | null>(null);
+  const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
+  const others = signInEnabled() && !props.onDevice
+    ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
+
+  // the help: the basics on the first level, then a card for each thing the first time a level has it
+  const feats = featuresOf(def), fresh = feats.filter((f) => !save.seen(f));
+  // outside the campaign, a level with much the player has not met asks first whether to learn it there
+  const much = !props.campaign && fresh.length >= MUCH ? { what: t('much.what', { n: fresh.length }), leave: () => navigate('/jewels') } : undefined;
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean; much?: Much } | null>(
+    // (the special jewels wait for the second level: the first has enough to tell)
+    !save.seen('basic') ? { basics: true, feats: fresh.filter((f) => f !== 'specials'), much } : fresh.length ? { basics: false, feats: fresh, much } : null,
+  );
+  const closeHelp = () => { const h = help()!; if (h.basics) save.markSeen('basic'); for (const f of h.feats) save.markSeen(f); setHelp(null); };
+
+  let canvas!: HTMLCanvasElement, stage!: HTMLDivElement;
+  let renderer: ReturnType<typeof createRenderer> | undefined;
+  const board = useBoard();
+  const left = () => movesLeft(L, state());
+  const done = () => isWon(L, state()) || isLost(L, state());
+  const blocked = () => !!win() || !!lost() || !!help() || done() || overlayOpen();
+  // The moves made, counted: what is shown of one may be cut short by the next, an undo or a restart, and then what comes
+  // after it (the win or the loss) is for the newer one to show.
+  let moveNo = 0, timer = 0, countUp = 0;
+
+  // The points on the meter: at a win the bonus for the moves left counts up on top.
+  const [shown, setShown] = createSignal(0);
+  function showScore(to: number, ms = 0) {
+    cancelAnimationFrame(countUp);
+    const from = shown(), t0 = performance.now();
+    const step = (at: number) => {
+      const f = ms && !reducedMotion ? Math.min(1, (at - t0) / ms) : 1;
+      setShown(Math.round(from + (to - from) * (1 - (1 - f) ** 3)));
+      if (f < 1) countUp = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  // what was played so far, for the next visit; nothing before the first move and after the last
+  const level = JSON.stringify([def.rows, def.frost, def.colors, def.seed, def.goals, def.moves, def.turn]);
+  let moves: string[] = [];
+  const keep = () => { if (moves.length && !done()) plays.store(def.id, { moves, level, undone: usedUndo() } satisfies Kept); else plays.clear(def.id); };
+
+  /** Makes a move at once, also while the last one is still being shown: that one jumps to its end. */
+  async function move(m: Move) {
+    const before = state(), result = play(L, before, m);
+    if (!result) {
+      if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(before.cells[i]!))) void renderer!.refuse(m.a, m.b); else sfx('bump');
+      return;
+    }
+    const no = ++moveNo;
+    setHistory([...history(), before]);
+    setState(result.state);
+    moves = [...moves, moveText(m)];
+    // a win counts from here on, not once it has been shown: the player may leave, or close the app, before that
+    const won = isWon(L, result.state) ? record() : null;
+    keep();
+    await renderer!.play(result, m);
+    if (no !== moveNo) return; // a newer move, an undo or a restart came first, or the player has left
+    setSeen(result.state);
+    showScore(result.state.score, 250);
+    if (won) showWin(won);
+    else if (isLost(L, result.state)) {
+      setLost(result.state.fused ? 'fuse' : left() <= 0 ? 'moves' : 'stuck');
+      renderer!.setMood('shock');
+      jingle('lose');
+    }
+  }
+
+  function show(st: State) {
+    moveNo++;
+    clearTimeout(timer);
+    setState(st); setSeen(st); setLost(null);
+    showScore(st.score);
+    renderer!.load(st);
+  }
+  function undo() {
+    const h = history();
+    if (!h.length || win() || isWon(L, state())) return;
+    sfx('undo');
+    setHistory(h.slice(0, -1));
+    setUsedUndo(true);
+    moves = moves.slice(0, -1);
+    show(h[h.length - 1]!);
+    keep();
+  }
+  function restart() {
+    stopJingle();
+    if (history().length) sfx('restart');
+    moves = [];
+    setHistory([]); setUsedUndo(false); setWin(null);
+    show(initialState(L));
+    keep();
+  }
+  const showTip = () => { if (!blocked()) { renderer!.finish(); renderer!.hint(tip(L, state())); } };
+
+  /** Puts the win into the save (which syncs it). */
+  function record() {
+    const s = state();
+    const r = save.recordWin(def, finalScore(L, s), s.moves, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
+    const outfit = wardrobe.earn(holiday());
+    if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
+    return r;
+  }
+  /** Shows the win, once its move has been shown: the moves left count up, then the dialog comes. */
+  function showWin(r: ReturnType<typeof record>) {
+    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score;
+    const text = r.beyond ? t('win.textBeyond')
+      : r.optimal ? t('win.textBoth')
+      : r.flawless && r.hadOptimal ? t('win.textFlawless')
+      : s.moves <= def.par && !r.hadOptimal ? t('win.textOptimal')
+      : clean && !r.flawless && !r.hadFlawless ? t('win.textBadge')
+      : clean && !r.hadOptimal ? t('win.textOptimalHint', { n: def.par })
+      : !clean ? t('win.textStars', { n: fmt(def.stars[2]!), b: MOVE_BONUS }) : '';
+    const numbers: WinNumber[] = [{ value: `${s.moves} / ${def.par}`, name: t('movesPar'), good: s.moves <= def.par }];
+    if (!puzzle) numbers.unshift({ value: fmt(score), name: t('winPoints'), good: clean, count: { to: score, text: fmt } }, { value: fmt(def.stars[2]!), name: t('for3'), good: clean });
+    const w = {
+      title: t(r.optimal ? 'win.optimal' : r.flawless ? 'win.flawless' : `win.${r.stars}`), stars: r.stars, best: !puzzle && r.isBest && r.hadBest,
+      badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('optimal') : undefined }, numbers,
+      text: [text, clean && bonus > 0 ? t(left() === 1 ? 'win.bonus1' : 'win.bonus', { n: left(), p: fmt(bonus) }) : ''].filter(Boolean).join(' '),
+    };
+    renderer!.setMood('happy');
+    jingle('win', 0.1);
+    showScore(score, bonus ? 900 : 0);
+    timer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : 1400);
+  }
+
+  // what was left in the middle goes on
+  const back = plays.load(def.id, (data) => { const k = data as Kept, b = k.level === level ? replayed(L, k.moves) : null; return b && { ...k, ...b }; });
+  if (back) { moves = back.moves; setState(back.state); setSeen(back.state); setHistory(back.history); setUsedUndo(back.undone); setShown(back.state.score); }
+
+  onMount(() => {
+    setMusic('bubbles');
+    renderer = createRenderer(canvas, stage, L, board.opts);
+    renderer.load(state());
+    createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
+    const detach = attachInput(canvas, {
+      renderer: () => renderer!, blocked, size: L, movable: (i) => movable(state().cells[i]!), move: (m) => void move(m),
+      key: (e) => {
+        if (help() || overlayOpen()) return true;
+        if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }
+        if (e.altKey || win()) return true;
+        switch (e.key) {
+          case 'z': case 'Z': case 'Backspace': e.preventDefault(); undo(); return true;
+          case 'r': case 'R': e.preventDefault(); restart(); return true;
+          case 't': case 'T': if (!puzzle) { e.preventDefault(); showTip(); } return true;
+        }
+        return !!lost(); // Enter: the card's focused button
+      },
+    });
+    onCleanup(() => {
+      moveNo++; // nothing comes after a move still being shown
+      stopJingle(); // the next level (or the way back) starts without the last one's jingle
+      detach();
+      clearTimeout(timer);
+      cancelAnimationFrame(countUp);
+      renderer!.destroy();
+    });
+  });
+
+  const way = props.back ?? LEVELS_BACK();
+  const named = () => [props.kind, props.full ?? props.num].filter(Boolean).join(' ');
+  const goals = () => goalsOf(L, seen());
+  return (
+    <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
+      values={<Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done()} />}
+      meter={<div class="jewels-status"><Goals goals={goals()} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
+      bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
+      tools={<>
+        <Show when={!puzzle}><Tool icon="lightbulb" name={t('tip')} label={t('tipLabel')} keys="T" sfx="none" disabled={!!win() || done()} onClick={showTip} /></Show>
+        <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win() || isWon(L, state())} sfx="none" onClick={undo} />
+      </>}
+      menuOpen={menu()} onMenu={setMenu}
+      menu={{
+        goals: [...goals().map((g) => ({ icon: <GoalSign sign={g.sign} />, text: g.asks })), ...(puzzle ? [] : [{ icon: <Stars n={3} size={18} />, text: t('pointsN', { n: fmt(def.stars[2]!) }) }])],
+        best: save.best(def.id) == null ? null : {
+          stars: <><Stars n={save.starsOf(def)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
+          text: t('pointsN', { n: fmt(save.best(def.id)!) }),
+        },
+        others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), resume: t('keepPlaying'), onApp: setOver,
+      }}>
+      <Board size={board.size()} label={t('boardLabel')} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }}
+        over={<Show when={lost()}>{(why) => <LostCard title={t(`lost.${why()}`)} text={t(`lost.${why()}.text`)} undo={undo} undoName={t('undoMove')} again={restart} />}</Show>} />
+      <Show when={win()} keyed>{(w) => (
+        <WinDialog {...w} confetti="jewel" others={others} level={named()} back={way} again={restart} next={props.onNext ? { name: props.nextLabel ?? t('nextLevel'), onNext: props.onNext } : undefined} />
+      )}</Show>
+      <Show when={over()}>{(p) => <OverLevel page={p()} game="jewels" onClose={() => { setOver(null); renderer?.dress(); }} />}</Show>
+      <Show when={help()} keyed>{(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} much={h.much} turn={L.turn} onClose={closeHelp} />}</Show>
+    </PlayFrame>
+  );
+}

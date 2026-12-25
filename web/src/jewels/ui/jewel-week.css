@@ -1,0 +1,28 @@
+.jewel-week {
+  --well: #1c2233; --well-line: #46506e; --ink: #ffffff; --shut: #8b94ab; --faint: 0.42;
+  display: grid; gap: 12px; box-sizing: border-box; width: 100%; max-width: 366px; margin: 0 auto; padding: 8px 0 18px;
+}
+:root[data-theme="light"] .jewel-week { --well: #eef1f7; --well-line: #aab5ca; --ink: #1b2130; --shut: #5f6880; --faint: 0.36; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .jewel-week { zoom: 1.45; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .jewel-week { zoom: 1.62; }
+.jewel-row { display: flex; justify-content: center; gap: 9px; padding: 0 2px; }
+.jewel-day { flex: 0 1 82px; aspect-ratio: 1; --day-text: var(--ink); --day-number: var(--ink); }
+.jewel-day:is([data-state="locked"], [data-state="none"]) { --day-text: var(--shut); --day-number: var(--shut); }
+.jewel-day.ui-day:focus-visible { border-radius: 18px; }
+.jewel-well { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid var(--well-line); border-radius: 18px; background: var(--well); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.25); }
+.jewel-day[data-state="solved"] .jewel-well { border-color: var(--ui-star-line); }
+.jewel-day[data-today]:not([data-state="solved"]) .jewel-well { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent), 0 0 20px color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+.jewel-set { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); }
+.jewel-day[data-state="open"] .jewel-set { opacity: var(--faint); }
+/* the words on a set jewel: white with a dark edge, on every colour and in both themes */
+.jewel-day[data-state="solved"] { --day-text: #ffffff; --day-number: #ffffff; }
+.jewel-day[data-state="solved"] .jewel-set { filter: brightness(0.86) saturate(1.15); }
+.jewel-day[data-state="solved"] :is(.ui-day-name, .ui-day-face b) { text-shadow: 0 0 2px #0a0d16, 0 1px 3px #0a0d16, 0 0 8px rgba(10, 13, 22, 0.85); }
+.jewel-day[data-state="solved"] .ui-day-sign { filter: drop-shadow(0 0 2px #0a0d16); }
+.jewel-day[data-today]:not([data-state="solved"]) .ui-day-face { margin-top: -10px; }
+:root[data-theme="light"] .jewel-day[data-state="open"] { --day-lit: #5a3200; }
+
+/* solved just now: the jewel falls into its well, flashes and is set */
+.jewel-day[data-fresh] .jewel-set { animation: jewel-set 460ms var(--ui-ease-pop) 500ms backwards; }
+@keyframes jewel-set { from { translate: 0 -60px; scale: 1.25; opacity: 0; } 70% { filter: brightness(1.7); } }
+@media (prefers-reduced-motion: reduce) { .jewel-day[data-fresh] .jewel-set { animation: none; } }
