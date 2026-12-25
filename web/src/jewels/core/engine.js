@@ -325,8 +325,11 @@ export function play(L, before, move) {
       }
       for (const i of spent) if (isSpecial(cells[i])) step.fired.push({ at: i, kind: kindOf(cells[i]) });
     }
-    // a Prism goes off when it is turned: nothing can be swapped with it there
-    if (chain === 1 && move.kind === 'turn') area = at.filter((i) => kindOf(cells[i]) === PRISM);
+    // a Prism goes off when it is turned: nothing can be swapped with it there; two clear the board, as when swapped
+    if (chain === 1 && move.kind === 'turn') {
+      area = at.filter((i) => kindOf(cells[i]) === PRISM);
+      if (area.length > 1) area = Array.from(cells, (_, i) => i);
+    }
     const groups = linesAt(L, st.cells);
     if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
     settle(L, st, step);

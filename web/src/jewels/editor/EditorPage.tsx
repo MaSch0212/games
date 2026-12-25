@@ -133,7 +133,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   const result = createMemo((): EditResult => {
     const r = checked();
     if (!r) return { state: 'busy' };
-    if (r.status === 'ok') return { state: 'ok', text: t('checkResult', { moves: r.moves, par: r.par }), short: t(r.moves === 1 ? 'movesN1' : 'movesN', { n: r.moves }), tier: r.tier, tierName: tr('label.', r.label) };
+    if (r.status === 'ok') return { state: 'ok', text: t(r.moves === 1 ? 'checkResult1' : 'checkResult', { moves: r.moves, par: r.par }), short: t(r.moves === 1 ? 'movesN1' : 'movesN', { n: r.moves }), tier: r.tier, tierName: tr('label.', r.label) };
     if (r.status === 'invalid') return { state: 'bad', problems: ('errors' in r ? r.errors : []).map((e) => t(`err.${e}`)) };
     return { state: 'bad', text: t(`st.${r.status}`), problems: [t(`why.${r.status}`)] };
   });

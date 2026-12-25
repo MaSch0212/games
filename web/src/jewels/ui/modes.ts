@@ -1,7 +1,7 @@
 // Jewels' modes in the overview: Classic and Zen under Endless, Rush and Whirl under Challenges.
 import { modeAsView } from '../../shared/hub/ModeView';
 import { t } from '../arcade-strings';
-import { MOST, TIME_JEWEL_MS } from '../core/arcade.js';
+import { CLASSIC_SAFE, MOST, TIME_JEWEL_MS } from '../core/arcade.js';
 import { fmt } from '../i18n';
 import { arcade, type Mode } from '../state/arcade';
 
@@ -9,7 +9,7 @@ const mode = (id: Mode, icon: string, tone: 'rush' | 'zen', icons: string[]) => 
   const sum = id === 'zen';
   return modeAsView({
     game: 'jewels', id, name: t(id), icon, tone, empty: t(sum ? 'zen.empty' : 'classic.empty'),
-    rules: icons.map((icon, i) => ({ icon, title: t(`${id}.${i + 1}`), text: t(`${id}.${i + 1}.text`, { most: MOST, s: TIME_JEWEL_MS / 1000 }) })),
+    rules: icons.map((icon, i) => ({ icon, title: t(`${id}.${i + 1}`), text: t(`${id}.${i + 1}.text`, { most: MOST, n: CLASSIC_SAFE, s: TIME_JEWEL_MS / 1000 }) })),
     label: t(sum ? 'yourPoints' : 'yourBest'),
     value: () => { const n = sum ? arcade.total(id) : arcade.best(id); return n || sum ? fmt(n) : '–'; },
     waiting: () => !!arcade.board(id),

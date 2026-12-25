@@ -782,7 +782,10 @@ var gen = (function(exports) {
 					kind: kindOf(cells[i])
 				});
 			}
-			if (chain === 1 && move.kind === "turn") area = at.filter((i) => kindOf(cells[i]) === 3);
+			if (chain === 1 && move.kind === "turn") {
+				area = at.filter((i) => kindOf(cells[i]) === 3);
+				if (area.length > 1) area = Array.from(cells, (_, i) => i);
+			}
 			const groups = linesAt(L, st.cells);
 			if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
 			settle(L, st, step);
@@ -1184,7 +1187,9 @@ var gen = (function(exports) {
 		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
 		return h;
 	}
-	function make({ tier, features, seed, tries = 60, taken = () => false }) {
+	/** Most puzzles drawn are too easy to solve by luck, but quick to draw. */
+	var triesFor = (features) => features.includes("puzzle") ? 400 : 60;
+	function make({ tier, features, seed, tries = triesFor(features), taken = () => false }) {
 		for (let n = 0; n < tries; n++) {
 			const level = generate({
 				tier,

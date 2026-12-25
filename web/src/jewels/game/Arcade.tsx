@@ -127,15 +127,20 @@ export function Arcade(props: { mode: Mode }) {
   const giveUp = () => { if (rush && started() && !ended) arcade.record(mode, run().points); };
   function restart() {
     giveUp();
+    const done = ended;
+    ended = true; // what goes from the store now is this run
+    if (!rush && !done) arcade.keep(mode, null);
+    show(done ? begin(mode) : fresh(mode)); // after an end, a kept board is a run another tab has under way
+  }
+  function show(next: Run) {
     stopJingle();
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     if (run().state.moves) sfx('restart');
-    if (!rush) arcade.keep(mode, null);
     moveNo++;
     ended = false;
     setOver(null); setStarted(false); setRank(0);
-    setRun(fresh(mode)); setSeen(run());
+    setRun(next); setSeen(next);
     renderer!.load(run().state);
   }
   /** Asks first while a run is under way; a run that is given up counts with the points it has. */
@@ -164,15 +169,18 @@ export function Arcade(props: { mode: Mode }) {
         return false;
       },
     });
-    // the same run in another tab went on there: go on from it, not over it
+    // the same run in another tab went on there, or ended: go on from it, not over it
     createEffect(on(() => { const kept = arcade.board(mode); return kept && { ...kept }; }, (kept) => {
+      if (!ended && !kept && run().state.moves) { show(fresh(mode)); return; }
       const mine = packRun(run()), next = !ended && kept && (Object.keys(mine) as (keyof typeof mine)[]).some((k) => kept[k] !== mine[k]) && unpackRun(kept);
       if (!next) return;
       moveNo++;
       setRun(next); setSeen(next);
       renderer!.load(next.state);
     }, { defer: true }));
+    window.addEventListener('pagehide', giveUp);
     onCleanup(() => {
+      window.removeEventListener('pagehide', giveUp);
       giveUp();
       moveNo++;
       stopJingle();
@@ -191,7 +199,7 @@ export function Arcade(props: { mode: Mode }) {
   const fuse = () => shortestFuse(seen());
   const Now = () => {
     if (zen) return <><Value name={t('total')} value={fmt(arcade.total('zen'))} usual="00,000" /><Value name={t('board')} value={fmt(seen().points)} usual="0,000" /></>;
-    if (whirl) return <><Points /><Value name={t('fuse')} value={fuse() ? String(fuse()) : '–'} usual="22" label={fuse() ? t('fuseLabel', { n: fuse() }) : t('noFuse')} alert={fuse() > 0 && fuse() <= 3} /></>;
+    if (whirl) return <><Points /><Value name={t('fuse')} value={fuse() ? String(fuse()) : '–'} usual="22" label={fuse() ? t(fuse() === 1 ? 'fuseLabel1' : 'fuseLabel', { n: fuse() }) : t('noFuse')} alert={fuse() > 0 && fuse() <= 3} /></>;
     const left = () => fmtTime(Math.ceil(run().left / 1000) * 1000);
     return <><Show when={rush}><Value value={left()} usual="0:00" label={`${t('time')}: ${left()}`} alert={run().left <= 10_000} /></Show><Points /><Times /></>;
   };

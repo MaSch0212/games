@@ -57,7 +57,7 @@ const { t } = createI18n({
     'master.title': 'Meisterschliff', 'master.text': 'Gewinne {n} Meister-Level.', 'master.text1': 'Gewinne ein Meister-Level.',
     'flawless.title': 'Ohne Kratzer', 'flawless.text': 'Hole das Abzeichen Makellos in {n} Leveln.', 'flawless.text1': 'Hole das Abzeichen Makellos in einem Level.',
     'optimal.title': 'Scharfes Auge', 'optimal.text': 'Hole das Abzeichen Optimal in {n} Leveln.', 'optimal.text1': 'Hole das Abzeichen Optimal in einem Level.',
-    'spare.title': 'Reichlich übrig', 'spare.text': 'Gewinne ein Level mit {n} Zügen übrig.',
+    'spare.title': 'Reichlich übrig', 'spare.text': 'Gewinne ein Level und behalte {n} Züge übrig.',
     'ft.collect': 'Sammler', 'ft.frost': 'Tauwetter', 'ft.chain': 'Entfesselt', 'ft.stone': 'Steinbrecher', 'ft.keys': 'Schlüsselmeister', 'ft.fuse': 'Entschärft', 'ft.turn': 'Gut gedreht', 'ft.puzzle': 'Reiner Tisch',
     'ftx.collect': 'Gewinne {n} Level, in denen Juwelen gesammelt werden.', 'ftx.frost': 'Gewinne {n} Level mit Frost.', 'ftx.chain': 'Gewinne {n} Level mit Ketten.', 'ftx.stone': 'Gewinne {n} Level mit Steinen.', 'ftx.keys': 'Gewinne {n} Level mit Schlüsseln.', 'ftx.fuse': 'Gewinne {n} Level mit Lunten.', 'ftx.turn': 'Gewinne {n} Level, in denen gedreht wird.', 'ftx.puzzle': 'Gewinne {n} Rätsel.',
     'cascade.title': 'Eins führt zum anderen', 'cascade.text': 'Löse eine Kettenreaktion mit {n} Schritten aus.',
