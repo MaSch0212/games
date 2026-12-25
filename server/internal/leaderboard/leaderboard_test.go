@@ -86,9 +86,10 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 7 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
-		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "hive" || boards[4].Mode != "legacy" || boards[4].Unit != "" ||
-		boards[5].Game != "bubbles" || boards[5].Mode != "zen" || boards[5].Unit != "points" || boards[6].Mode != "rush" || boards[6].Unit != "ms" {
+	if len(boards) != 8 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "escape" || boards[4].Mode != "" ||
+		boards[5].Game != "hive" || boards[5].Mode != "legacy" || boards[5].Unit != "" ||
+		boards[6].Game != "bubbles" || boards[6].Mode != "zen" || boards[6].Unit != "points" || boards[7].Mode != "rush" || boards[7].Unit != "ms" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {
@@ -169,7 +170,7 @@ func TestModeBoards(t *testing.T) {
 		}
 		return out
 	}
-	zen, rush := boards[5], boards[6]
+	zen, rush := boards[6], boards[7]
 	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("zen: %v, want %v", got, want)
 	}
@@ -266,7 +267,7 @@ func TestTheNextPlayerAheadOnEveryKindOfBoard(t *testing.T) {
 			t.Errorf("%s: %+v", boards[i].Game, me)
 		}
 	}
-	rush := boards[6]
+	rush := boards[7]
 	if rush.Me == nil || rush.Me.Next == nil || *rush.Me.Next != (Next{1, "Ann", 29_500}) {
 		t.Errorf("rush: %+v", rush.Me)
 	}

@@ -136,6 +136,9 @@ func TestEmbeddedFilesImport(t *testing.T) {
 		count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'hive-campaign' AND active = 1`); legacy != 710 || hive == 0 {
 		t.Fatalf("%d legacy and %d campaign levels of Hive", legacy, hive)
 	}
+	if n := count(d, `SELECT COUNT(DISTINCT layout_hash) FROM levels WHERE collection = 'escape-campaign' AND active = 1`); n != 710 {
+		t.Fatalf("%d campaign levels of Escape", n)
+	}
 }
 
 // Hive's campaign from before its rework is imported as its Legacy levels: a level that was a campaign level keeps its

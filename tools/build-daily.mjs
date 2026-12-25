@@ -1,7 +1,7 @@
 // Bundles each game's core/server.js (the daily challenges and the holiday levels) into one script for the server
-// (server/internal/daily/gen.js for Crates, bubbles.js for Bubbles, hive.js for Hive), which runs it with Node:
+// (server/internal/daily/gen.js for Crates, bubbles.js for Bubbles, hive.js for Hive, escape.js for Escape), which runs it with Node:
 // `node gen.js <function> <arguments as JSON>...` prints the function's result as JSON (null when it found no level).
-// Run after changing anything in web/src/crates/core/, web/src/bubbles/core/ or web/src/hive/core/: `node tools/build-daily.mjs`. With
+// Run after changing anything in web/src/crates/core/, web/src/bubbles/core/, web/src/hive/core/ or web/src/escape/core/: `node tools/build-daily.mjs`. With
 // --check it only tells whether the committed bundles are up to date (pnpm test:daily).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ const BUNDLES = [
   { entry: 'web/src/crates/core/server.js', out: 'server/internal/daily/gen.js' },
   { entry: 'web/src/bubbles/core/server.js', out: 'server/internal/daily/bubbles.js' },
   { entry: 'web/src/hive/core/server.js', out: 'server/internal/daily/hive.js' },
+  { entry: 'web/src/escape/core/server.js', out: 'server/internal/daily/escape.js' },
 ];
 
 // what the server calls: a function of core/server.js (process.argv[2]) with arguments given as JSON

@@ -86,9 +86,11 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Crates))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
 	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
+	mux.HandleFunc("GET /api/escape/daily/{date}/results", s.dailyResults(games.Escape))
 	mux.HandleFunc("GET /api/daily/{date}/players", s.dailyPlayers(games.Crates))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/players", s.dailyPlayers(games.Bubbles))
 	mux.HandleFunc("GET /api/hive/daily/{date}/players", s.dailyPlayers(games.Hive))
+	mux.HandleFunc("GET /api/escape/daily/{date}/players", s.dailyPlayers(games.Escape))
 	for _, g := range games.All {
 		mux.HandleFunc("GET /api/"+g.ID+"/levels/{id}/results", s.levelResults(g))
 	}
@@ -112,6 +114,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/hive/levels/mine", s.signedIn(getOwnLevels(s, community.MineHive)))
 	mux.HandleFunc("POST /api/hive/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncHive)))
 	mux.HandleFunc("POST /api/hive/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishHive)))
+	mux.HandleFunc("GET /api/escape/levels/mine", s.signedIn(getOwnLevels(s, community.MineEscape)))
+	mux.HandleFunc("POST /api/escape/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncEscape)))
+	mux.HandleFunc("POST /api/escape/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishEscape)))
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
@@ -543,7 +548,7 @@ func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64
 }
 
 // Each game with an editor has its own levels at its own address: /api/levels/... for Crates, /api/bubbles/levels/...
-// for Bubbles, /api/hive/levels/... for Hive. The handlers are alike; the community package checks and stores the levels of each.
+// for Bubbles, /api/hive/levels/... for Hive, /api/escape/levels/... for Escape. The handlers are alike; the community package checks and stores the levels of each.
 
 func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {
 	getOwnLevels(s, community.Mine)(w, r, user)

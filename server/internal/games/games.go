@@ -15,7 +15,7 @@ type Game struct {
 	// them stay and progress on them is kept like on the others; they have a leaderboard of their own and count nowhere
 	// else.
 	Legacy []string
-	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Crates).
+	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Crates, Escape).
 	Scored bool
 	// Mistakes: a result is the mistakes made, the fewer the better, and 0 is a result (Hive); a game of moves needs 1.
 	Mistakes bool
@@ -37,8 +37,9 @@ var (
 	Bubbles = Game{ID: "bubbles", Campaign: "bubbles-campaign", Daily: "bubbles-daily", Holiday: "bubbles-holiday", Other: []string{"bubbles-community"}, Scored: true, SeenPrefix: "bubbles-"}
 	Hive    = Game{ID: "hive", Campaign: "hive-campaign", Daily: "hive-daily", Holiday: "hive-holiday", Other: []string{"hive-community"},
 		Legacy: []string{HiveLegacy.Campaign, HiveLegacy.Daily, HiveLegacy.Holiday}, Mistakes: true, Swift: true, SeenPrefix: "hive-"}
+	Escape = Game{ID: "escape", Campaign: "escape-campaign", Daily: "escape-daily", Holiday: "escape-holiday", Other: []string{"escape-community"}, SeenPrefix: "escape-"}
 	// All, in the order the app shows them.
-	All = []Game{Crates, Bubbles, Hive}
+	All = []Game{Crates, Bubbles, Hive, Escape}
 )
 
 // MinBest is the smallest result of a win: 0 mistakes, or 1 move or point.

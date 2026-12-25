@@ -175,7 +175,7 @@ func TestHiveLegacyBoard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hive, legacy := boards[3], boards[4]
+	hive, legacy := boards[3], boards[5]
 	if hive.Game != "hive" || hive.Mode != "" || hive.Levels != 2 || len(hive.Entries) != 1 || hive.Entries[0].Username != "Bob" || hive.Entries[0].Score != 81 || hive.Me != nil {
 		t.Fatalf("hive board: %+v", hive)
 	}

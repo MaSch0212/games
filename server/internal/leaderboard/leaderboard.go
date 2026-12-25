@@ -75,9 +75,9 @@ type game struct {
 }
 
 // games, in the order the app shows them. A new game adds its own function here.
-var ranked = []game{{games.Crates.ID, crates}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}}
+var ranked = []game{{games.Crates.ID, crates}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}, {games.Escape.ID, escape}}
 
-// Crates points per campaign level: 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
+// Points per campaign level of a game of moves (Crates, and Escape, which is about as hard): 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
 // star and 12 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
 // undo or a tip). The campaign and the holiday levels count and, at half the points, the daily challenges (late solves
 // too, so players who join later can catch up): the same levels for everyone, and nobody can add more. Players' own
@@ -103,23 +103,28 @@ func starsFor(moves, par int) int {
 	return 1
 }
 
-// counted is the SQL condition for the levels of the Crates board, on levels l: the campaign, and the daily challenges
-// and holiday levels released so far (both parameters: daily.Today).
-const counted = `l.active = 1 AND (l.collection = 'campaign' OR (l.collection = 'daily' AND json_extract(l.data, '$.date') <= ?)
-	OR (l.collection = 'holiday' AND json_extract(l.data, '$.day') <= ?))`
-
 func crates(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+	return movesStats(ctx, d, games.Crates)
+}
+
+func escape(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+	return movesStats(ctx, d, games.Escape)
+}
+
+// movesStats adds up every ranked player's stats on the levels of g, a game of moves, that count (countedIn), and tells
+// how many such levels there are.
+func movesStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, int, error) {
 	today := daily.Today(now())
 	var levels int
-	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+counted, today, today).Scan(&levels); err != nil {
+	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+countedIn(g), today, today).Scan(&levels); err != nil {
 		return nil, 0, err
 	}
 	rows, err := d.QueryContext(ctx, `
 		SELECT p.user_id, p.best, p.assisted, p.flawless, p.optimal,
-			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1), l.collection = 'daily'
+			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1), l.collection = ?
 		FROM progress p
 		JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
-		JOIN levels l ON l.id = p.level_id AND `+counted, today, today)
+		JOIN levels l ON l.id = p.level_id AND `+countedIn(g), g.Daily, today, today)
 	if err != nil {
 		return nil, 0, err
 	}

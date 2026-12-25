@@ -45,7 +45,8 @@ func bubbleStars(score int, lines []float64, best float64) int {
 	}
 }
 
-// countedIn is counted for another game's collections, on levels l (both parameters: daily.Today).
+// countedIn is the SQL condition for the levels that count on a game's board, on levels l: the campaign, and the daily
+// challenges and holiday levels released so far (both parameters: daily.Today).
 func countedIn(g games.Game) string {
 	return `l.active = 1 AND (l.collection = '` + g.Campaign + `' OR (l.collection = '` + g.Daily + `' AND json_extract(l.data, '$.date') <= ?)
 	OR (l.collection = '` + g.Holiday + `' AND json_extract(l.data, '$.day') <= ?))`

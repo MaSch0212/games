@@ -107,7 +107,7 @@ func TestGeneratingAHolidayLevelStopsWithTheContext(t *testing.T) {
 	c, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	_, err := GenerateHoliday(c, HolidayRef{"christmas", 2026, 1})
+	_, err := GenerateHoliday(c, HolidayRef{"christmas", 2026, 24}) // the hardest: far from done by then
 	if err == nil || time.Since(start) > 5*time.Second {
 		t.Fatalf("got %v after %s, want a quick stop", err, time.Since(start))
 	}

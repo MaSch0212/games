@@ -1,6 +1,6 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
-// of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores; and with daily and holiday
+// of Crates, Bubbles, Hive and Escape, in Hive's Legacy levels, and Bubbles Zen and Rush scores; and with daily and holiday
 // levels of Hive's first make, which the server then moves to Legacy (oldHiveLevels), and achievements. Never used
 // outside -dev.
 //
@@ -173,7 +173,8 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0),
 			COALESCE(json_extract(data, '$.stars[0]'), 0)
 		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday',
-			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday')
+			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday',
+			'escape-campaign', 'escape-daily', 'escape-holiday')
 		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
@@ -188,7 +189,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			return 0, err
 		}
 		l.twoStars = int(stars)
-		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" || l.collection == "hive-legacy" {
+		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" || l.collection == "hive-legacy" || l.collection == "escape-campaign" {
 			l.position = campaign[l.collection] // the order, counted from 0
 			campaign[l.collection]++
 		}
@@ -214,7 +215,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy":
+			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy", "escape-campaign":
 				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
@@ -265,7 +266,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			}
 			flawless := best != nil && extra <= max(1, l.par/5) && r.Float64() < 0.4+0.6*p.Skill
 			optimal := flawless && extra == 0
-			onTime := l.collection == "daily" && r.Float64() < 0.7
+			onTime := (l.collection == "daily" || l.collection == "escape-daily") && r.Float64() < 0.7
 			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, best, assisted, flawless, optimal, on_time, updated_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, best, assisted, flawless, optimal, onTime, stamp); err != nil {
 				return 0, err
@@ -332,10 +333,10 @@ func seedPlayTime(ctx context.Context, tx *sql.Tx, users []int64, now time.Time)
 		r := draw(fmt.Sprint(n), "anonymous device")
 		devices = append(devices, device{id: fmt.Sprintf("devseed-anon-%d", n), start: int(r.Float64() * span), keen: 0.15 + 0.6*r.Float64()*r.Float64(), fade: 0.02 + 0.1*r.Float64()})
 	}
-	gamesBy := []string{"crates", "bubbles", "hive"}
+	gamesBy := []string{"crates", "bubbles", "hive", "escape"}
 	for _, dv := range devices {
 		r := draw(dv.id, "play time")
-		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64()} // Crates first
+		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64(), r.Float64()} // Crates first
 		for back := dv.start; back >= 0; back-- {
 			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
 			age := float64(dv.start - back)

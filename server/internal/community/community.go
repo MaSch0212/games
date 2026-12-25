@@ -1,7 +1,7 @@
 // Package community stores the levels players build in the editor: their drafts, synced between their devices, and
 // the levels they published for everyone to play. A published level never changes again.
 //
-// Each game with an editor (Crates, Bubbles, Hive) has its own levels in the same table: a kind tells them apart, and one
+// Each game with an editor (Crates, Bubbles, Hive, Escape) has its own levels in the same table: a kind tells them apart, and one
 // game's sync or publish never sees, changes or reveals a level of the other.
 package community
 
@@ -54,6 +54,7 @@ var (
 	crates  = kind{game: "crates", collection: "community", reusable: []string{"endless", "community"}}
 	bubbles = kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}
 	hive    = kind{game: "hive", collection: "hive-community", reusable: []string{"hive-community"}}
+	escape  = kind{game: "escape", collection: "escape-community", reusable: []string{"escape-community"}}
 )
 
 // record is a level as user_levels keeps it, alike for every game: what differs is in checked and extra (JSON).
@@ -68,7 +69,7 @@ type record struct {
 	author    string
 	published string
 	copied    bool
-	// what the layout hash takes besides the rows (Hive's tiling, catalog.HiveHashParts)
+	// what the layout hash takes besides the rows (catalog.HiveHashParts, catalog.EscapeHashParts)
 	hashed []string
 }
 
@@ -244,7 +245,7 @@ func List(ctx context.Context, d *sql.DB) ([]Shared, error) {
 	return out, nil
 }
 
-// The storage below is the same for every game; the functions above and in bubbles.go and hive.go check a game's levels and turn
+// The storage below is the same for every game; the functions above and in bubbles.go, hive.go and escape.go check a game's levels and turn
 // them into records and back.
 
 type stored struct {

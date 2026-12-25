@@ -164,6 +164,12 @@ func TestCommunity(t *testing.T) {
 	if st, _ := Load(ctx, d, 1); st.Community != (Community{Solvers: 2, Liked: 3, BubblesSolvers: 2, HiveSolvers: 1}) {
 		t.Fatalf("community with a Hive level %+v", st.Community)
 	}
+	exec(t, d, `INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES ('e1', 'escape-community', '', '{}', '')`)
+	exec(t, d, `INSERT INTO user_levels (id, user_id, rows, updated_at, published_at, game) VALUES ('e1', 1, '', 1, 't', 'escape')`)
+	exec(t, d, `INSERT INTO progress (user_id, level_id, best, updated_at) VALUES (4, 'e1', 7, 't')`)
+	if st, _ := Load(ctx, d, 1); st.Community != (Community{Solvers: 2, Liked: 3, BubblesSolvers: 2, HiveSolvers: 1, EscapeSolvers: 1}) {
+		t.Fatalf("community with an Escape level %+v", st.Community)
+	}
 }
 
 func TestCount(t *testing.T) {
