@@ -336,7 +336,7 @@ func seedPlayTime(ctx context.Context, tx *sql.Tx, users []int64, now time.Time)
 	gamesBy := []string{"crates", "bubbles", "hive", "jewels", "escape"}
 	for _, dv := range devices {
 		r := draw(dv.id, "play time")
-		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64(), r.Float64()} // Crates first
+		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64(), r.Float64(), r.Float64()} // one per game, Crates first
 		for back := dv.start; back >= 0; back-- {
 			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
 			age := float64(dv.start - back)

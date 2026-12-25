@@ -170,7 +170,7 @@ func TestModeBoards(t *testing.T) {
 		}
 		return out
 	}
-	zen, rush := boards[6], boards[7]
+	zen, rush := boards[7], boards[8]
 	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("zen: %v, want %v", got, want)
 	}
@@ -267,7 +267,7 @@ func TestTheNextPlayerAheadOnEveryKindOfBoard(t *testing.T) {
 			t.Errorf("%s: %+v", boards[i].Game, me)
 		}
 	}
-	rush := boards[7]
+	rush := boards[8]
 	if rush.Me == nil || rush.Me.Next == nil || *rush.Me.Next != (Next{1, "Ann", 29_500}) {
 		t.Errorf("rush: %+v", rush.Me)
 	}

@@ -533,7 +533,7 @@ included, is `web/src/crates/core/holidays.js`, which the server uses for the ho
 | Halloween | 20 October - 2 November | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
 
 Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
-is. The board's holiday art is in `web/src/crates/game/holiday-paint.js` (Bubbles, Hive and Jewels: their `game/festive.js`;
+is. The board's holiday art is in `web/src/crates/game/holiday-paint.js` (Bubbles, Hive, Jewels and Escape: their `game/festive.js`, Escape's `festive.ts`;
 Jewels dresses up only the board's frame and Pim's ledge, never a jewel), the pages' in `web/src/shared/Festive.tsx`
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").

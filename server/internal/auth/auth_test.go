@@ -901,7 +901,7 @@ func TestScores(t *testing.T) {
 		t.Errorf("rush: %v", rush)
 	}
 	// open to everyone, without an own entry
-	if zen := boards(browser())[6]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+	if zen := boards(browser())[7]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
 	}
 }

@@ -75,6 +75,14 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 /* four games: two and two, until one row has the room */
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: 12px; }
 @media (min-width: 1240px) { :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, max-content); } }
+/* five games on a phone: 44px for each on the narrowest */
+[data-layout="phone"] .home-today:has(.home-day:nth-child(5)) { grid-template-columns: 88px minmax(0, 1fr); --at: 45px; }
+[data-layout="phone"] .home-days:has(> :nth-child(5)) { gap: 4px; }
+[data-layout="phone"] .home-days:has(> :nth-child(5)) b { font-size: 12px; }
+/* five games: three, and the two others as wide as they */
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(5):last-child) { display: grid; grid-template-columns: repeat(6, minmax(28px, 1fr)); gap: 12px; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(5):last-child) .home-day { grid-column: span 2; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(5):last-child) .home-day:nth-child(n + 4) { grid-column: span 3; }
 
 /* ---- a game ---- */
 .home-games { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -121,6 +129,10 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1240px) { :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* five games: three, and two in the middle below */
+:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(5):last-child) > * { grid-column: span 2; }
+:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(5):last-child) > :nth-child(4) { grid-column: 2 / span 2; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-game { padding: 0; border-radius: var(--ui-r-panel); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-cover { position: relative; inset: auto; display: block; aspect-ratio: 16 / 9; border-radius: 23px 23px 0 0; }
 [data-layout="tablet-side"] .home-cover { aspect-ratio: 2 / 1; }
