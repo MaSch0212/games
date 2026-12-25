@@ -1,0 +1,89 @@
+// Checks a level built in the editor (the Workshop): whether it can be played at all, then how the players of the
+// generator (solver.js stroll) do on it, which gives its moves, par and star lines as for the campaign's levels. Its
+// difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
+import { chained, colorOf, EMPTY, fuseOf, GAP, holdsOf, isKey, isSpecial, isStone } from './cells.js';
+import { finalScore, initialState, linesAt, loadLevel } from './engine.js';
+import { FEATURES, outcome, PLAYERS, TIERS } from './generator.js';
+import { makeRng } from './random.js';
+import { replay, solve, solvePuzzle, stroll } from './solver.js';
+
+/** The most moves a level may have (the server takes no more). */
+export const MOST_MOVES = 100;
+/** Up to how many moves of the middle player a level counts as Easy, Medium, Hard, Expert (more: Master); the campaign's are about 10, 18, 23, 29. */
+const MIDDLE = [14, 21, 27, 40];
+
+/**
+ * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys' and 'frost' (the goal
+ * without any on the board), 'line' (jewels in a line before the first move), and in a puzzle 'floating' (jewels over an
+ * empty cell) and 'specials' (special jewels: solvePuzzle does not know them).
+ */
+export function levelErrors(level) {
+  const L = loadLevel(level), g = L.goals, errors = [];
+  if (!L.open.length && !L.start.some((v) => colorOf(v) || isSpecial(v))) return ['empty'];
+  if (!g.points && !Object.keys(g.collect ?? {}).length && !g.frost && !g.keys && !g.clear) errors.push('goal');
+  if (g.keys && !L.start.some(isKey)) errors.push('keys');
+  if (g.frost && !L.frost.some(Boolean)) errors.push('frost');
+  if (linesAt(L, L.start).length) errors.push('line');
+  if (g.clear) {
+    const open = new Set(L.open), above = (i) => { let k = i - L.cols; while (k >= 0 && L.start[k] === GAP) k -= L.cols; return k; };
+    const filled = (i) => L.start[i] > 0 || open.has(i);
+    if (L.start.some((v, i) => v === EMPTY && !open.has(i) && above(i) >= 0 && filled(above(i)))) errors.push('floating');
+    if (L.start.some(isSpecial)) errors.push('specials');
+  }
+  return errors;
+}
+
+function featuresOf(L) {
+  const some = (is) => L.start.some((v) => is(v)), g = L.goals;
+  const has = { collect: !!g.collect, frost: L.frost.some(Boolean), chain: some(chained), stone: some(isStone), keys: some(isKey), fuse: some(fuseOf), turn: L.turn, puzzle: !!g.clear };
+  return FEATURES.filter((f) => has[f]);
+}
+
+/** The shortest way, one depth after the other while there is time. */
+function checkPuzzle(L, clock) {
+  // a swap takes at least three jewels or links of their chains; a turn may take none
+  const work = initialState(L).cells.reduce((n, v) => n + (colorOf(v) ? 1 + (chained(v) ? holdsOf(v) : 0) : 0), 0);
+  const most = L.turn ? MOST_MOVES : Math.min(MOST_MOVES, Math.floor(work / 3));
+  for (let depth = 1, last = 1; depth <= most; depth++) {
+    const t = clock.now(), found = solvePuzzle(L, depth), took = clock.now() - t;
+    if (found) {
+      const score = finalScore(L, replay(L, found.moves));
+      return { moves: found.par, par: found.par, stars: [1, score, score], tier: Math.min(5, Math.max(1, found.par - 1)), solution: found.moves };
+    }
+    if (took * Math.max(1, took / last) > clock.left()) return 'unknown';
+    last = Math.max(1, took);
+  }
+  return 'unsolvable';
+}
+
+function checkGame(L, clock) {
+  const rng = makeRng(L.seed ^ 0x5bd1e995);
+  let wins = [];
+  for (let n = 0; n < PLAYERS; n++) {
+    if (clock.left() <= 0) return 'unknown';
+    const game = stroll(L, rng, MOST_MOVES);
+    if (game) wins.push(game);
+  }
+  if (!wins.length) {
+    const found = solve(L);
+    if (!found) return 'unsolvable';
+    wins = [found];
+  }
+  const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * PLAYERS);
+  const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && wins.length >= needOf(t)) ?? 5;
+  return { ...outcome(wins, Math.min(needOf(tier), wins.length), tier), tier };
+}
+
+/**
+ * Checks { rows, frost, colors, seed, turn, goals }: { status: 'invalid', errors } | { status: 'unsolvable' } (no way to
+ * win was found) | { status: 'unknown' } (out of time) | { status: 'ok', moves, par, stars, tier, label, features, solution }.
+ */
+export function checkLevel(level, { now = () => Date.now(), budgetMs = 10000 } = {}) {
+  const errors = levelErrors(level);
+  if (errors.length) return { status: 'invalid', errors };
+  const L = loadLevel(level), end = now() + budgetMs, clock = { now, left: () => end - now() };
+  const found = L.goals.clear ? checkPuzzle(L, clock) : checkGame(L, clock);
+  if (typeof found === 'string') return { status: found };
+  const { solution, ...numbers } = found;
+  return { status: 'ok', ...numbers, label: TIERS[found.tier - 1].label, features: featuresOf(L), solution };
+}

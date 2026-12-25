@@ -24,8 +24,10 @@ import { Badges, Stars } from '../../shared/ui/Signs';
 import { movable } from '../core/cells.js';
 import { finalScore, initialState, isLost, isWon, loadLevel, movesLeft, MOVE_BONUS, play } from '../core/engine.js';
 import { tip } from '../core/solver.js';
+import { levelWon, moveDone, undone } from '../achievements';
 import { fmt, t, tr } from '../i18n';
 import type { JewelLevel, Move } from '../levels';
+import { mine } from '../state/mine';
 import { save } from '../state/save';
 import { sync } from '../state/sync';
 import { Board, useBoard } from './Board';
@@ -48,9 +50,10 @@ const LEVELS_BACK = (): Back => ({ href: `/jewels${filterQuery()}`, label: t('ta
 /**
  * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
  * onNext: what "Next level" does (none: no such button). daily: the date of a daily challenge (a win on that day on this
- * device is on time). onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
+ * device is on time). builtBy: a level a player built (the Workshop): it counts for no achievement, and nobody's
+ * results are shown. onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
  */
-export function Game(props: { def: JewelLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; campaign?: boolean; onDevice?: boolean }) {
+export function Game(props: { def: JewelLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def, navigate = useNavigate(), L = loadLevel(def), puzzle = !!def.goals.clear;
   const [state, setState] = createSignal<State>(initialState(L));
   /** The board as it is on screen: the goals and the points follow a move once it has been shown. */
@@ -60,13 +63,13 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
   const [lost, setLost] = createSignal<'moves' | 'fuse' | 'stuck' | null>(null);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
-  const others = signInEnabled() && !props.onDevice
+  const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
 
   // the help: the basics on the first level, then a card for each thing the first time a level has it
   const feats = featuresOf(def), fresh = feats.filter((f) => !save.seen(f));
   // outside the campaign, a level with much the player has not met asks first whether to learn it there
-  const much = !props.campaign && fresh.length >= MUCH ? { what: t('much.what', { n: fresh.length }), leave: () => navigate('/jewels') } : undefined;
+  const much = !props.campaign && props.builtBy !== 'me' && fresh.length >= MUCH ? { what: t('much.what', { n: fresh.length }), leave: () => navigate('/jewels') } : undefined;
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean; much?: Much } | null>(
     // (the special jewels wait for the second level: the first has enough to tell)
     !save.seen('basic') ? { basics: true, feats: fresh.filter((f) => f !== 'specials'), much } : fresh.length ? { basics: false, feats: fresh, much } : null,
@@ -112,6 +115,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     setHistory([...history(), before]);
     setState(result.state);
     moves = [...moves, moveText(m)];
+    if (!props.builtBy) moveDone(result);
     // a win counts from here on, not once it has been shown: the player may leave, or close the app, before that
     const won = isWon(L, result.state) ? record() : null;
     keep();
@@ -140,6 +144,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     sfx('undo');
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
+    if (!props.builtBy) undone();
     moves = moves.slice(0, -1);
     show(h[h.length - 1]!);
     keep();
@@ -158,6 +163,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   function record() {
     const s = state();
     const r = save.recordWin(def, finalScore(L, s), s.moves, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    if (!props.builtBy) levelWon(movesLeft(L, s));
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
     if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
@@ -221,6 +227,12 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
 
   const way = props.back ?? LEVELS_BACK();
   const named = () => [props.kind, props.full ?? props.num].filter(Boolean).join(' ');
+  // a copy in the editor: any level but an own one (its back link leads to the editor), once won
+  const canEdit = () => props.builtBy !== 'me' && save.isDone(def);
+  function openInEditor() {
+    const copy = mine.create(t('copyOf', { name: [props.kind, props.num].filter(Boolean).join(' ') }), def, undefined, true);
+    navigate(`/jewels/editor/${copy.id}`);
+  }
   const goals = () => goalsOf(L, seen());
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
@@ -238,7 +250,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
           stars: <><Stars n={save.starsOf(def)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
           text: t('pointsN', { n: fmt(save.best(def.id)!) }),
         },
-        others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), resume: t('keepPlaying'), onApp: setOver,
+        others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
       }}>
       <Board size={board.size()} label={t('boardLabel')} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }}
         over={<Show when={lost()}>{(why) => <LostCard title={t(`lost.${why()}`)} text={t(`lost.${why()}.text`)} undo={undo} undoName={t('undoMove')} again={restart} />}</Show>} />

@@ -16,6 +16,7 @@ import { save } from '../state/save';
 import { challenges } from './challenges';
 import { endless } from './endless';
 import { holidays } from './holidays';
+import { workshop } from './workshop';
 
 const play = kept('jewels');
 
@@ -32,7 +33,7 @@ export const jewels: HubGame = {
   season: () => <HolidayCard game={jewels} holidays={holidays} />,
   today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
   refresh: () => void refreshDaily(),
-  challenges, endless, workshop: [],
+  challenges, endless, workshop,
   // the basics and everything met so far (in testing mode, all of it)
   help: (close) => <HelpDialog basics feats={HELP_FEATURES.filter((f) => testing() || save.seen(f))} review onClose={close} />,
 };

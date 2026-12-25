@@ -1,5 +1,8 @@
+import { de, en } from './editor-strings';
+
 export const STRINGS = {
   en: {
+    ...en,
     title: 'Jewels', beta: 'Beta',
     tabLevels: 'Levels', tabEndless: 'Endless', tabChallenges: 'Challenges', tabDaily: 'Daily', viewHolidays: 'Holidays', endless: 'Endless',
     hubNotFlawless: 'Not flawless yet', hubWhyFlawless: 'with an undo, or fewer than 3 stars', hubNotOptimal: 'Not optimal yet', hubWhyOptimal: 'with an undo, or too many moves', hubGoOptimal: 'Go for Optimal', hubNewLevels: 'New levels',
@@ -65,6 +68,7 @@ export const STRINGS = {
     'holidayText.aprilfools': 'Four joke boxes, from Medium to Master. No joke.',
   },
   de: {
+    ...de,
     title: 'Jewels', beta: 'Beta',
     tabLevels: 'Level', tabEndless: 'Endlos', tabChallenges: 'Challenges', tabDaily: 'Täglich', viewHolidays: 'Feiertage', endless: 'Endlos',
     hubNotFlawless: 'Noch nicht makellos', hubWhyFlawless: 'mit Rückgängig oder unter 3 Sternen', hubNotOptimal: 'Noch nicht optimal', hubWhyOptimal: 'mit Rückgängig oder zu vielen Zügen', hubGoOptimal: 'Ziel: optimal', hubNewLevels: 'Neue Level',

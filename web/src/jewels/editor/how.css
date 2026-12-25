@@ -1,0 +1,26 @@
+.jewels-how-paint, .jewels-how-again { position: relative; width: 260px; height: 160px; }
+.jewels-how-paint > div { position: absolute; top: 55px; left: 0; display: flex; gap: 2px; }
+.jewels-how-paint > div + div { background: var(--ui-sunken); animation: jewels-how-paint 3.4s steps(4, jump-end) infinite; }
+.jewels-how-paint > div > * { flex: none; width: 50px; height: 50px; }
+.jewels-how-paint .jewels-pic-any { border-width: 9px; border-color: transparent; }
+.jewels-how-finger { position: absolute; z-index: 1; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 35%, rgba(255, 255, 255, 0.35) 36% 60%, transparent 62%); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 0 0 4px rgba(0, 0, 0, 0.45); }
+.jewels-how-paint .jewels-how-finger { top: 80px; left: 233px; animation: jewels-how-draw 3.4s linear infinite; }
+
+.jewels-how-again > div { position: absolute; top: 44px; left: 42px; width: 72px; height: 72px; }
+.jewels-how-again > div + div { left: 146px; }
+.jewels-how-again img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jewels-how-again img:nth-child(2) { animation: jewels-how-second 3.6s step-end infinite; }
+.jewels-how-again img:nth-child(3) { animation: jewels-how-third 3.6s step-end infinite; }
+.jewels-how-again .jewels-how-finger { top: 124px; left: 78px; animation: jewels-how-tap 3.6s ease-in-out infinite; }
+
+.jewels-how-goals { display: flex; align-items: center; gap: 16px; }
+.jewels-how-goals > * { width: 48px; height: 48px; }
+.jewels-how-goals > .ui-i { width: 40px; height: 40px; color: var(--ui-accent-text); }
+
+/* a jewel appears each time the finger is over its place */
+@keyframes jewels-how-paint { 0%, 10% { clip-path: inset(0 208px 0 0); } 62%, 100% { clip-path: inset(0); } }
+@keyframes jewels-how-draw { 0%, 10% { left: 25px; } 62%, 100% { left: 233px; } }
+@keyframes jewels-how-second { 0% { visibility: hidden; } 30%, 100% { visibility: visible; } }
+@keyframes jewels-how-third { 0% { visibility: hidden; } 60%, 100% { visibility: visible; } }
+@keyframes jewels-how-tap { 0%, 20%, 40%, 50%, 70%, 100% { transform: none; } 30%, 60% { transform: scale(0.75); } }
+@media (prefers-reduced-motion: reduce) { .jewels-how-paint > div, .jewels-how-again img, .jewels-how-finger { animation: none !important; } }

@@ -14,6 +14,7 @@ import { WinDialog, WinLine } from '../../shared/play/WinDialog';
 import { leftHanded } from '../../shared/prefs';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { ask } from '../../shared/ui/Question';
+import { moveDone } from '../achievements';
 import { t } from '../arcade-strings';
 import { MODES, multiplier, newRun, packRun, playRun, runOver, rushTick, shortestFuse, unpackRun } from '../core/arcade.js';
 import { movable } from '../core/cells.js';
@@ -72,6 +73,7 @@ export function Arcade(props: { mode: Mode }) {
     const no = ++moveNo;
     if (rush && !started()) startClock();
     setRun(r.run);
+    moveDone(r.result);
     // the points count from here on, not once they have been shown: the player may leave before that
     const end = !rush && runOver(r.run) ? finish() : null;
     if (zen) arcade.add('zen', r.points, packRun(r.run)); else if (!rush && !end) arcade.keep(mode, packRun(r.run));

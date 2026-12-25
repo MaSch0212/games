@@ -13,6 +13,9 @@ import { createEndless as hiveEndless } from '../hive/state/endless';
 import { createMine as hiveMine } from '../hive/state/mine';
 import { createProgress } from '../hive/state/progress';
 import { createSave as hiveSave } from '../hive/state/save';
+import { createEndless as jewelsEndless } from '../jewels/state/endless';
+import { createMine as jewelsMine } from '../jewels/state/mine';
+import { createSave as jewelsSave } from '../jewels/state/save';
 import { onSynced } from './synced';
 
 beforeEach(() => localStorage.clear());
@@ -26,6 +29,7 @@ const saves = [
   ['Crates', 'games.crates.v2', () => { const s = cratesSave(); return { s, win: (id: string) => void s.recordWin(level(id), 5, false) }; }],
   ['Bubbles', 'games.bubbles.v2', () => { const s = bubblesSave(); return { s, win: (id: string) => void s.recordWin(level(id), 5, 5, false) }; }],
   ['Hive', 'games.hive.v1', () => { const s = hiveSave(); return { s, win: (id: string) => void s.recordWin({ id, stars: [2, 1], par: 60 }, 0, 30) }; }],
+  ['Jewels', 'games.jewels.v1', () => { const s = jewelsSave(); return { s, win: (id: string) => void s.recordWin(level(id), 5, 5, false) }; }],
 ] as const;
 
 describe.each(saves)('%s: results', (_, key, open) => {
@@ -58,6 +62,7 @@ const endlesses = [
   ['Crates', 'games.crates.endless.v1', () => cratesEndless(undefined, worker, 1)],
   ['Bubbles', 'games.bubbles.endless.v1', () => bubblesEndless(undefined, worker, 1)],
   ['Hive', 'games.hive.endless.v1', () => hiveEndless(undefined, worker, 1)],
+  ['Jewels', 'games.jewels.endless.v1', () => jewelsEndless(undefined, worker, 1)],
 ] as const;
 
 describe.each(endlesses)('%s: Endless', (_, key, open) => {
@@ -84,6 +89,7 @@ const mines = [
   ['Crates', 'games.crates.mine.v1', () => { const m = cratesMine(); return { m, make: (n: string) => m.create(n, ['###']), edit: (id: string, n: string) => m.update(id, n, ['###']) }; }],
   ['Bubbles', 'games.bubbles.mine.v1', () => { const m = bubblesMine(); return { m, make: (n: string) => m.create(n, ['1'], 1), edit: (id: string, n: string) => m.update(id, n, ['1'], 1, false) }; }],
   ['Hive', 'games.hive.mine.v1', () => { const m = hiveMine(); return { m, make: (n: string) => m.create(n, cells as never), edit: (id: string, n: string) => m.update(id, n, cells as never) }; }],
+  ['Jewels', 'games.jewels.mine.v1', () => { const m = jewelsMine(), made = { rows: ['ab'], colors: 5, seed: 1, goals: {} } as never; return { m, make: (n: string) => m.create(n, made), edit: (id: string, n: string) => m.update(id, n, made) }; }],
 ] as const;
 
 describe.each(mines)('%s: own levels', (_, key, open) => {
