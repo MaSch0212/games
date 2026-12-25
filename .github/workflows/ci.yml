@@ -14,38 +14,31 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # the changeset check reads the version tags
-          fetch-tags: true
-      - uses: jdx/mise-action@v5
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
   image:
     name: Image
-    needs: check
-    runs-on: ubuntu-latest
-    env:
+    uses: ./.github/workflows/image.yml
+    with:
       # pull requests only build; forks have no secrets
-      PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  edge:
+    name: Tag edge
+    needs: [checks, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
-        if: env.PUSH == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: ${{ env.PUSH == 'true' }}
-          tags: masch0212/games:edge
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Tag the image
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: docker buildx imagetools create --tag masch0212/games:edge "masch0212/games@${DIGEST}"

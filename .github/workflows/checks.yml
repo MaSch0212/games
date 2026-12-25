@@ -1,0 +1,47 @@
+name: Checks
+
+# Everything `pnpm check` runs, as jobs side by side. Used by CI and by Release. Runners are cheap to set up (about ten
+# seconds), so a job is worth it for whatever takes longer than that; the slowest one decides how long it all takes.
+# A check added to `pnpm check` in package.json needs its place here too.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # one run shows everything that is broken
+      matrix:
+        include:
+          - name: Types, levels, changesets, build
+            run: pnpm typecheck && pnpm test:release && pnpm test:daily && pnpm test:levels && pnpm build
+          - name: Server
+            run: pnpm test:go
+          - name: Web tests (Jewels)
+            run: pnpm exec vitest run web/src/jewels
+          - name: Web tests (Hive)
+            run: pnpm exec vitest run web/src/hive
+          - name: Web tests (Bubbles)
+            run: pnpm exec vitest run web/src/bubbles
+          # all that has no job of its own above, so a new game is tested without a change here
+          - name: Web tests (the rest)
+            run: pnpm exec vitest run --exclude 'src/{jewels,hive,bubbles}/**'
+          # the solver test runs on one core: its shipped levels in two shares, the random levels with the generator
+          - name: Crates solver (levels 1/2)
+            run: node tools/test/solver.test.mjs --levels 1/2 --random 0
+          - name: Crates solver (levels 2/2)
+            run: node tools/test/solver.test.mjs --levels 2/2 --random 0
+          - name: Crates solver (random), generator
+            run: node tools/test/solver.test.mjs --levels 0/1 && node tools/test/generate.test.mjs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changeset check reads the version tags
+          fetch-tags: true
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
