@@ -32,6 +32,8 @@ export const canGoWrong = (B) => B.counts || B.fuses || B.changes || B.paints ||
  *   { status: 'solved', moves, par, extra, states }   moves: a shortest solution from S, par: its length
  *   { status: 'stuck', states }                       proven: it cannot be won from S
  *   { status: 'unknown', states }                     more than maxStates or ms, or no solution within maxExtra
+ * @param {import('./types').Board} B @param {import('./types').State} S @param {{ maxStates?: number, ms?: number, maxExtra?: number }} opts
+ * @returns {import('./types').Solved}
  */
 export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxExtra = Infinity } = {}) {
   if (isWon(B, S)) return { status: 'solved', moves: [], par: 0, extra: 0, states: 0 };
@@ -54,6 +56,7 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
     table = new Int32Array(size * 4); mask = table.length - 1;
     for (let i = 0; i < count; i++) { let h = hash(pool, i * L); while (table[h]) h = (h + 1) & mask; table[h] = i + 1; }
   };
+  const goneAtStart = S.pos.filter((p) => p < 0).length;
   const word = (s, b) => (s.pos[b] < 0 ? 0 : ((s.pos[b] + 1) << 6) | s.skin[b]);
   const write = (s) => {
     for (let b = 0; b < n; b++) rec[b] = word(s, b);
@@ -82,12 +85,12 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
   };
   const load = (i) => {
     const at = i * L;
-    T.out = S.out;
+    T.out = S.out - goneAtStart;
     for (let b = 0; b < n; b++) {
       const w = pool[at + b];
       T.pos[b] = w ? (w >> 6) - 1 : -1;
       T.skin[b] = w & 63;
-      if (!w && S.pos[b] >= 0) T.out++;
+      if (!w) T.out++;
     }
     for (let e = 0; e < E; e++) T.used[e] = pool[at + n + e];
     T.moves = made[i];

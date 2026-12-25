@@ -6,12 +6,14 @@
 //   used   how many blocks each exit has taken (only counted exits)
 //   moves, out   moves made, blocks that have left
 // A move is [block, place] or, when the block goes through an exit from there, [block, place, direction].
+/** @param {import('./types').Board} B @returns {import('./types').State} */
 export function start(B) {
   return {
     pos: Int16Array.from(B.blocks, (b) => b.at), skin: Uint8Array.from(B.blocks, (b) => b.color * 8 + b.inner),
     used: new Uint8Array(B.exits.length), moves: 0, out: 0,
   };
 }
+/** @param {import('./types').State} S @returns {import('./types').State} */
 export const copy = (S) => ({ pos: S.pos.slice(), skin: S.skin.slice(), used: S.used.slice(), moves: S.moves, out: S.out });
 export const colorOf = (S, b) => S.skin[b] >> 3;
 
@@ -47,6 +49,8 @@ let stamp = 0;
 /**
  * Where a block can be dragged, as a list of places (its own first), and how it gets there: `from` (when given, an
  * Int16Array of the board's size) is filled with the place before each. It does not ask whether the block is movable.
+ * @param {import('./types').Board} B @param {import('./types').State} S @param {number} b @param {Uint8Array} occ @param {Int16Array | null} from
+ * @returns {number[]}
  */
 export function reach(B, S, b, occ, from = null) {
   const block = B.blocks[b], { cells } = block, { W, mat, mats } = B, me = b + 2, color = colorOf(S, b), out = [S.pos[b]];
@@ -74,7 +78,10 @@ export function reach(B, S, b, occ, from = null) {
   return out;
 }
 
-/** The ways out for block b from place p, now: the lanes of its shape there that are free and lead to an open exit of its colour. */
+/**
+ * The ways out for block b from place p, now: the lanes of its shape there that are free and lead to an open exit of its colour.
+ * @param {import('./types').Board} B @param {import('./types').State} S @param {number} b @param {number} p @param {Uint8Array} occ @returns {import('./types').Lane[]}
+ */
 export function waysOut(B, S, b, p, occ) {
   const block = B.blocks[b], lanes = B.shapes[block.shape].lanes[p], color = colorOf(S, b);
   if (!lanes || !color) return [];
@@ -95,7 +102,10 @@ export function paintAt(B, b, p) {
   return best;
 }
 
-/** What a move does, without asking whether it is allowed: a new state, and in `ev` (when given) what happened. */
+/**
+ * What a move does, without asking whether it is allowed: a new state, and in `ev` (when given) what happened.
+ * @param {import('./types').Board} B @param {import('./types').State} S @param {import('./types').Move} move @param {import('./types').Happened | null} ev @returns {import('./types').State}
+ */
 export function apply(B, S, [b, p, dir], ev = null) {
   const T = copy(S);
   T.moves++;
@@ -112,7 +122,7 @@ export function apply(B, S, [b, p, dir], ev = null) {
   return T;
 }
 
-/** Whether a move is allowed now. */
+/** Whether a move is allowed now. @param {import('./types').Board} B @param {import('./types').State} S @param {import('./types').Move} move */
 export function allowed(B, S, [b, p, dir]) {
   if (b < 0 || b >= B.blocks.length || !movable(B, S, b) || isWon(B, S) || burnt(B, S) >= 0) return false;
   const occ = occupancy(B, S);
@@ -120,7 +130,10 @@ export function allowed(B, S, [b, p, dir]) {
   return dir === undefined ? p !== S.pos[b] : waysOut(B, S, b, p, occ).some((l) => l.dir === dir);
 }
 
-/** Plays moves from the start: the states, the first one included, or null when one is not allowed. */
+/**
+ * Plays moves from the start: the states, the first one included, or null when one is not allowed.
+ * @param {import('./types').Board} B @param {import('./types').Move[]} moves @returns {import('./types').State[] | null}
+ */
 export function replay(B, moves) {
   const states = [start(B)];
   for (const m of moves) {
