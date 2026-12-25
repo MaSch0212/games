@@ -1,4 +1,4 @@
-import { cleanup, render, screen, fireEvent } from '@solidjs/testing-library';
+import { cleanup, render, screen, fireEvent, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
@@ -196,6 +196,21 @@ test('the controls of the device are explained once, on the first level played o
   await screen.findByRole('switch', { name: 'Show arrow buttons' });
 });
 
+test('Restart beside the board takes a second tap too, and none when nothing would be lost', async () => {
+  touchScreen();
+  save.markSeen(['touch']);
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+  expect(screen.queryByRole('button', { name: 'Sure?' })).toBeNull();
+  right(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+  expect(moves()).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  expect(screen.getByRole('button', { name: 'Restart' })).toBeTruthy();
+});
+
 test('in the drawer Restart takes a second tap once there are moves to lose', async () => {
   touchScreen();
   save.markSeen(['touch']);
@@ -203,9 +218,10 @@ test('in the drawer Restart takes a second tap once there are moves to lose', as
   await vi.waitFor(() => expect(moves()).toBe('0'));
   right(1);
   await more();
-  fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+  const drawer = within(document.querySelector<HTMLElement>('.ui-more-in')!);
+  fireEvent.click(drawer.getByRole('button', { name: 'Restart' }));
   expect(moves()).toBe('1');
-  fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+  fireEvent.click(drawer.getByRole('button', { name: 'Sure?' }));
   await vi.waitFor(() => expect(moves()).toBe('0'));
 });
 

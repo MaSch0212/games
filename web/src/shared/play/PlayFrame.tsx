@@ -12,7 +12,7 @@ import { leftHanded } from '../prefs';
 import { Slot } from '../slot';
 import { fitText, FixedValue, tighten } from '../ui/FixedValue';
 import { TierBars } from '../ui/Signs';
-import { PlayMenu, type PlayMenuProps } from './PlayMenu';
+import { PlayMenu, useArmed, type PlayMenuProps } from './PlayMenu';
 import { roomOf, type Room } from './room';
 import '../ui/base.css';
 import '../ui/button.css';
@@ -44,6 +44,8 @@ export type ToolProps = {
   /** a ring round it while what it gave is still on the board (a tip); its count waits until then */
   ring?: 'gold' | 'violet';
   disabled?: boolean;
+  /** `restart`: Restart beside More; `float`: small, over the board above the arrow buttons, on a phone that has them */
+  place?: 'restart' | 'float';
   popup?: 'menu' | 'dialog';
   expanded?: boolean;
   /** 0 to 1: how far the next one is, along its lower edge */
@@ -72,7 +74,7 @@ export function Tool(props: ToolProps) {
   };
   const label = () => { const name = props.label ?? props.name; return props.count === undefined ? (props.label || props.keys ? name : undefined) : `${name}, ${props.count}`; };
   return (
-    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.kind === 'red' ? 'ui-alarm' : ''} ${props.onHold ? 'ui-tool-hold' : ''}`.replace(/\s+/g, ' ').trim()} data-ring={props.ring} aria-label={label()} title={props.label} aria-pressed={props.pressed}
+    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.kind === 'red' ? 'ui-alarm' : ''} ${props.onHold ? 'ui-tool-hold' : ''}`.replace(/\s+/g, ' ').trim()} data-ring={props.ring} data-place={props.place} aria-label={label()} title={props.label} aria-pressed={props.pressed}
       aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
       onClick={(e) => props.onClick?.(e)} onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>
@@ -81,6 +83,17 @@ export function Tool(props: ToolProps) {
       <Show when={props.keys && playLayout() === 'desktop'}><kbd aria-hidden="true">{props.keys}</kbd></Show>
       <Show when={props.fill !== undefined}><i class="ui-tool-fill" style={{ '--fill': `${Math.round(props.fill! * 100)}%` }} /></Show>
     </button>
+  );
+}
+
+/** Restart beside the board, for fingers; a desktop's bar has its own. It asks "Sure?" as the one in the drawer does. For `PlayFrame`'s `again`. */
+export function RestartTool(props: { name: string; restart: { onRestart: () => void; sure: () => boolean }; disabled?: boolean }) {
+  const again = useArmed(() => props.restart.onRestart(), () => props.restart.sure());
+  return (
+    <Show when={playLayout() !== 'desktop'}>
+      <Tool icon="rotate-ccw" name={again.armed() ? again.word() : props.name} kind={again.armed() ? 'red' : undefined} place="restart" disabled={props.disabled}
+        sfx={again.armed() || !props.restart.sure() ? 'none' : 'tap'} onClick={again.press} />
+    </Show>
   );
 }
 
@@ -131,13 +144,13 @@ function Name(props: { level: PlayLevel; fits: (name: { full: () => void; fit: (
 /**
  * `values`: `Value`s; `meter`: a row of its own on a phone (Bubbles' stars); `tools`: `Tool`s, the most used one last;
  * `bar`: `Tool`s only a desktop's bar has (Restart); `center`: between More and the tools (Hive's switch); `pad`: arrow
- * buttons; `under`: the board lies under everything (Hive's, which can be moved), and `onRoom` says how much is taken at
+ * buttons; `again`: a `RestartTool`, beside More; `under`: the board lies under everything (Hive's, which can be moved), and `onRoom` says how much is taken at
  * each edge; `paused`: the clock stands, so the numbers are lit, also over the drawer.
  */
 export function PlayFrame(props: {
   back: BackTo; onLeave?: (e: MouseEvent) => void;
   level: PlayLevel; plate?: boolean;
-  values?: JSX.Element; meter?: JSX.Element; tools?: JSX.Element; bar?: JSX.Element; center?: JSX.Element; pad?: JSX.Element;
+  values?: JSX.Element; meter?: JSX.Element; tools?: JSX.Element; bar?: JSX.Element; center?: JSX.Element; pad?: JSX.Element; again?: JSX.Element;
   menu: PlayMenuProps; menuOpen: boolean; onMenu: (open: boolean) => void;
   under?: boolean; onRoom?: (room: Room) => void; paused?: boolean; ref?: (el: HTMLElement) => void; children: JSX.Element;
 }) {
@@ -190,7 +203,7 @@ export function PlayFrame(props: {
       <Slot class="ui-play-meter">{props.meter}</Slot>
       <div class="ui-play-board">{props.children}</div>
       <div class="ui-play-foot">
-        <div class="ui-play-more"><Tool icon="menu" name={t('more')} popup="dialog" expanded={props.menuOpen} pressed={desktop() && props.menuOpen ? true : undefined} sfx={props.menuOpen ? 'close' : 'open'} ref={(el) => { more = el; }} onClick={() => props.onMenu(!props.menuOpen)} /></div>
+        <div class="ui-play-more"><Tool icon="menu" name={t('more')} popup="dialog" expanded={props.menuOpen} pressed={desktop() && props.menuOpen ? true : undefined} sfx={props.menuOpen ? 'close' : 'open'} ref={(el) => { more = el; }} onClick={() => props.onMenu(!props.menuOpen)} />{props.again}</div>
         <Slot class="ui-play-center">{props.center}</Slot>
         <div class="ui-play-tools"><Show when={desktop()}>{props.bar}</Show>{props.tools}</div>
       </div>

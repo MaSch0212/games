@@ -180,3 +180,17 @@ test('a won level cannot be undone while the win is still on its way', async () 
   await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 9000 });
   expect(plate()).toBe('8 left');
 }, 15000); // the bubbles left over are counted first
+
+test('with touch Restart stands beside More and asks first once a shot would be lost', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse'), addEventListener() {}, removeEventListener() {} }));
+  window.dispatchEvent(new Event('resize'));
+  open();
+  const restart = tool('Restart');
+  expect(restart.previousElementSibling).toBe(tool('More'));
+  key(' ');
+  expect(plate()).toBe('8 left');
+  fireEvent.click(restart);
+  expect([plate(), restart.textContent]).toEqual(['8 left', 'Sure?']);
+  fireEvent.click(restart);
+  expect([plate(), restart.textContent]).toEqual(['9 left', 'Restart']);
+});

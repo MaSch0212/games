@@ -23,7 +23,7 @@ Left hand, upright: Undo and Tip stand at the left, More at the right. On its si
 below Back, the level and its numbers move to the right. Back stays at the top left.
 
 Arrow buttons (Crates only): the board gets a little smaller, nothing lies over it. Upright they stand in the corner of
-the hand; Tip above More and a tall Undo (as low as More where the level has no Tip) take the other side. On its side they stand below Tip and Undo, on the side of the
+the hand; Restart above More and Tip above Undo take the other side, on levels with magnets a small Pull floats over the board, above the arrow buttons. On its side they stand below Tip and Undo, on the side of the
 hand.
 
 ### Menu: drawer on touch, More on desktop
@@ -35,7 +35,10 @@ playing. Below the line, as icons only, the app’s own: Settings, Achievements,
 Restart and Help share the row. More on desktop has the same two groups; the icons show their name under the mouse. On
 desktop More is at the far right in every game and holds Help; Restart is the first button on the left, in every game.
 
-Restart asks “Sure?” for three seconds once moves would be lost: in the drawer in every game, on desktop in Hive’s bar
+Crates and Bubbles have Restart beside the board too: next to More, on the side away from the edge, and with arrow
+buttons on a phone above it. It asks like the one in the drawer.
+
+Restart asks “Sure?” for three seconds once moves would be lost: with touch in every game, on desktop in Hive’s bar
 as today (its clock starts over). Elsewhere on desktop a click or R restarts at once.
 
 “Edit a copy” is only there once the level is beaten, in all three games, and never on the player’s own levels.

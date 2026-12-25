@@ -6,7 +6,7 @@ import { usePageClass } from '../page';
 import { setLeftHanded } from '../prefs';
 import type { Result } from '../play/Others';
 import { useOthers } from '../play/Others';
-import { PlayFrame, Tool, Value } from '../play/PlayFrame';
+import { PlayFrame, RestartTool, Tool, Value } from '../play/PlayFrame';
 import { Gone, PlayLoad } from '../play/PlayLoad';
 import type { PlayMenu } from '../play/PlayMenu';
 import { OverLevel, type LevelPage } from '../play/OverLevel';
@@ -37,7 +37,8 @@ export function PlayExample() {
     <PlayFrame back={{ href: '/dev/ui', label: 'Levels' }} level={{ kind: q.name ? undefined : 'Level', name: q.name ?? '60', tier: 4, tierName: 'Expert' }} menu={menu} menuOpen={open()} onMenu={setOpen} under={q.under !== undefined} paused={q.under !== undefined && open()}
       values={<Show when={q.under === undefined} fallback={<><Value value="1" usual="19" /><Value value="0:42" usual="59:59" sub="/ 1:05" label="Time" onClick={() => setOpen(true)} /></>}><Value name="Moves" value={q.moves ?? '3'} usual="999" /></Show>}
       bar={<Tool icon="rotate-ccw" name="Restart" keys="R" />}
-      tools={<><Show when={q.tools === '3'}><Tool icon="magnet" name="Pull" count={2} keys="P" /></Show><Tool icon="lightbulb" name="Tip" count={1} keys="T" ref={setTip} pressed={note()} ring={note() ? 'gold' : undefined} onClick={() => setNote((v) => !v)} /><Tool icon="undo-2" name="Undo" keys="Z" kind="gold" /></>}
+      again={<RestartTool name="Restart" restart={menu.restart!} />}
+      tools={<><Show when={q.tools === '3'}><Tool icon="magnet" place="float" name="Pull" count={2} keys="P" /></Show><Tool icon="lightbulb" name="Tip" count={1} keys="T" ref={setTip} pressed={note()} ring={note() ? 'gold' : undefined} onClick={() => setNote((v) => !v)} /><Tool icon="undo-2" name="Undo" keys="Z" kind="gold" /></>}
       pad={q.pad === undefined ? undefined : <ArrowPad onStep={() => {}} />}>
       <div class="ui-example-board" />
       <Show when={note()}><ToolBubble anchor={tip()} icon="lightbulb" kind="tip" onClose={() => setNote(false)}>Follow the arrow to the next important move.</ToolBubble></Show>

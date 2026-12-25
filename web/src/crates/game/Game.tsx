@@ -21,7 +21,7 @@ import { ArrowPad } from '../../shared/play/ArrowPad';
 import { kept } from '../../shared/play/kept';
 import { useOthers } from '../../shared/play/Others';
 import { OverLevel } from '../../shared/play/OverLevel';
-import { PlayFrame, Tool, Value, type PlayLevel } from '../../shared/play/PlayFrame';
+import { PlayFrame, RestartTool, Tool, Value, type PlayLevel } from '../../shared/play/PlayFrame';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
@@ -371,6 +371,7 @@ export function Game(props: { level: GameLevel }) {
     const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check, true);
     navigate(`/crates/editor/${copy.id}`);
   }
+  const ask = { onRestart: () => start(), sure: () => session.moves() > 0 && !session.won() };
   const openHelp = () => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true });
   const ownBack = level.mode === 'mine' ? { href: `/crates/editor/${def.id}`, label: 'editorTitle' } : undefined; // its back link leads to the editor
 
@@ -385,9 +386,10 @@ export function Game(props: { level: GameLevel }) {
     <PlayFrame back={backOf(level.mode, ownBack)} level={{ ...head, note: notChecked }}
       values={<Value name={t(session.moves() === 1 ? 'move1' : 'moves')} value={String(session.moves())} usual={movesRoom} />}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={() => start()} />}
+      again={<RestartTool name={t('restartShort')} restart={ask} disabled={session.won()} />}
       tools={<>
         <Show when={hasPull}>
-          <Tool icon="magnet" name={t('pull')} label={t('pullTitle')} keys="P" count={pulls()} kind={pullMode() ? 'magnet' : 'raised'} pressed={pullMode()} disabled={pulls() <= 0 || session.won()} sfx="toggle" onClick={togglePull} />
+          <Tool icon="magnet" place="float" name={t('pull')} label={t('pullTitle')} keys="P" count={pulls()} kind={pullMode() ? 'magnet' : 'raised'} pressed={pullMode()} disabled={pulls() <= 0 || session.won()} sfx="toggle" onClick={togglePull} />
         </Show>
         <Show when={!stuck()} fallback={<Tool icon="alert" name={t('stuckShort')} keys="T" kind="red" popup="dialog" expanded={note() === 'stuck'} sfx={note() === 'stuck' ? 'close' : 'open'} ref={setStuckBtn} onClick={() => toggleNote('stuck')} />}>
           <Show when={tipsAllowed() > 0}>
@@ -405,7 +407,7 @@ export function Game(props: { level: GameLevel }) {
           stars: <><Stars n={save.starsOf(def)} tip={save.assisted(def.id)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
           text: t('resultsMoves', { n: save.best(def.id)! }),
         },
-        others, restart: { onRestart: () => start(), sure: () => session.moves() > 0 && !session.won() }, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        others, restart: ask, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
       }}>
       <div class="crates-stage" ref={stage}><canvas ref={canvas} /></div>
       <Show when={stats.on}><StatsOverlay /></Show>

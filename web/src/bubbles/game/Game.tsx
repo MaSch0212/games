@@ -10,7 +10,7 @@ import { kept } from '../../shared/play/kept';
 import { LostCard } from '../../shared/play/LostCard';
 import { useOthers } from '../../shared/play/Others';
 import { OverLevel } from '../../shared/play/OverLevel';
-import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
+import { PlayFrame, RestartTool, Tool, Value } from '../../shared/play/PlayFrame';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { leftHanded } from '../../shared/prefs';
@@ -410,6 +410,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
       values={L.goal === 'fireflies' ? <Value icon={<i class="bubbles-fly" />} label={`${t('fireflies')}: ${state().left}`} value={String(state().left)} usual={String(initialState(L).left)} /> : undefined}
       meter={<StarMeter value={shown()} one={limits.one} two={limits.two} three={limits.three} label={t('points')} />}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
+      again={<RestartTool name={t('restartShort')} restart={ask} disabled={!!win() || cleared()} />}
       tools={<>
         <Show when={doomed() && !done()}>
           <Tool icon="alert" name={t('noWin')} kind="red" popup="dialog" expanded={note() === 'doomed'} sfx={note() === 'doomed' ? 'close' : 'open'} ref={setDoomedBtn} onClick={() => setNote(note() === 'doomed' ? null : 'doomed')} />

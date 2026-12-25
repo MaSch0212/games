@@ -95,18 +95,26 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 [data-play="phone"] .ui-play-more { grid-row: 1; }
 [data-play="phone"] .ui-play-center { grid-column: 2; grid-row: 1; }
 [data-play="phone"] [data-hand="left"] .ui-play-tools { grid-column: 1; flex-direction: row-reverse; }
-[data-play="phone"] [data-hand="left"] .ui-play-more { grid-column: 3; justify-self: end; }
-/* with the arrow buttons: they stand in the hand's corner, the tools two and two beside them, More below */
+[data-play="phone"] [data-hand="left"] .ui-play-more { grid-column: 3; justify-self: end; flex-direction: row-reverse; }
+/* Restart beside More: up to five in the row, a little narrower on small phones, so that none moves when one comes */
+[data-play="phone"] .ui-play:not(:has(> .ui-play-pad)):has([data-place="restart"]) .ui-tool { width: min(66px, (100vw - 2 * var(--x) - 40px) / 5); font-size: min(13px, 3.4vw); }
+[data-play="phone"] .ui-tool[data-place="restart"] { padding-inline: 0; } /* "Neustart" on one line */
+/* with the arrow buttons: they stand in the hand's corner, the tools two and two beside them: Restart above More, Tip above Undo */
 [data-play="phone"] .ui-play:has(> .ui-play-pad) { grid-template: "back info info info" auto "meter meter meter meter" auto "board board board board" minmax(0, 1fr) "foot foot . pad" auto / calc(var(--x) + 46px) auto minmax(0, 1fr) auto; }
 [data-play="phone"] .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template: "back info info info" auto "meter meter meter meter" auto "board board board board" minmax(0, 1fr) "pad pad . foot" auto / calc(var(--x) + 46px) auto minmax(0, 1fr) auto; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-foot { grid-column: auto; margin-right: 0; --tool: clamp(62px, 100vw - 258px, 68px); /* less on the smallest phones */ grid-template: 52px 52px / var(--tool) var(--tool); grid-auto-flow: column; gap: 10px; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools { display: contents; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-foot { grid-column: auto; margin-right: 0; --tool: clamp(62px, 100vw - 258px, 68px); /* less on the smallest phones */ grid-template: 52px 52px / var(--tool) var(--tool); gap: 10px; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) :is(.ui-play-tools, .ui-play-more) { display: contents; }
 [data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool { width: var(--tool); height: 52px; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-more { grid-column: 1; grid-row: 2; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > :last-child { grid-column: 2; grid-row: 2; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools:has(> :nth-child(2):last-child) > :last-child { grid-row: 1 / span 2; height: 100%; } /* beside two others it fills the block; alone it is as large as More */
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > :nth-last-child(2) { grid-column: 1; grid-row: 1; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > :nth-last-child(3) { grid-column: 2; grid-row: 1; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool { grid-column: 2; grid-row: -3; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > .ui-tool:last-child { grid-row: -2; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-more > .ui-tool { grid-column: 1; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-more > .ui-tool:first-child { grid-row: -2; }
+/* Pull floats over the board, small, right above the arrow buttons at the edge: a row of its own would cost the board too much */
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool[data-place="float"] { position: fixed; right: var(--x); bottom: calc(max(14px, env(safe-area-inset-bottom) + 4px) + 114px + 10px); width: 44px; height: 44px; border-radius: 50%; }
+[data-play="phone"] .ui-play[data-hand="left"]:has(> .ui-play-pad) .ui-tool[data-place="float"] { right: auto; left: var(--x); }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool[data-place="float"]:disabled { pointer-events: none; } /* the board below takes the tap */
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool[data-place="float"] .ui-tool-name { display: none; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool[data-place="float"] .ui-tool-count { top: -5px; left: auto; right: -5px; }
 [data-play="phone"] .ui-play[data-hand="left"]:has(> .ui-play-pad) .ui-play-foot { margin-left: 0; margin-right: var(--x); direction: rtl; }
 [data-play="phone"] .ui-play[data-hand="left"]:has(> .ui-play-pad) .ui-tool { direction: ltr; }
 
@@ -138,6 +146,10 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 [data-play="phone-side"] .ui-value:has(.ui-value-name) .ui-value-number { font-size: 24px; }
 [data-play="phone-side"] .ui-value-name { font-size: 13px; }
 [data-play="phone-side"] .ui-value-text { flex-direction: column; align-items: center; gap: 0; }
+/* Restart beside More, away from the edge */
+:is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:not([data-hand="left"]) .ui-play-more { flex-direction: row-reverse; }
+[data-play="phone-side"] .ui-play:has([data-place="restart"]):not(:has(> .ui-play-meter, > .ui-play-pad)) { grid-template-columns: 80px minmax(0, 1fr) auto; }
+[data-play="phone-side"] .ui-play[data-hand="left"]:has([data-place="restart"]):not(:has(> .ui-play-meter, > .ui-play-pad)) { grid-template-columns: auto minmax(0, 1fr) 80px; }
 /* with a meter its column is wide: the level stands beside the way back, as on a phone upright */
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) { --name: 18; }
 [data-play="phone-side"] .ui-play:not([data-hand="left"]):has(> .ui-play-meter) { grid-template: "back info board foot" auto "meter meter board foot" auto ". . board foot" minmax(0, 1fr) / 46px 136px minmax(0, 1fr) 190px; }
@@ -173,6 +185,7 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 [data-play="phone-side"] [data-under] .ui-value-text { align-items: flex-end; }
 
 [data-play="tablet-side"] .ui-play { --col: 160px; --name: 24; padding: 24px 28px 28px; row-gap: 18px; }
+[data-play="tablet-side"] .ui-play:has([data-place="restart"]) { --col: 178px; }
 [data-play="tablet-side"] .ui-play:has(> .ui-play-meter) { --col: 230px; }
 [data-play="tablet-side"] .ui-play-info { align-items: flex-start; gap: 16px; }
 [data-play="tablet-side"] [data-hand="left"] .ui-play-info { align-items: flex-end; }
@@ -188,10 +201,15 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
   grid-template: "back info meter more" 72px "board board board board" minmax(0, 1fr) "tools tools tools tools" auto / auto minmax(0, 1fr) auto auto;
 }
 [data-play="tablet"] .ui-play-foot { display: contents; }
-[data-play="tablet"] .ui-play-more { grid-area: more; align-self: center; position: relative; z-index: 1; }
+[data-play="tablet"] .ui-play-more { grid-area: more; flex-direction: row-reverse; align-self: center; position: relative; z-index: 1; }
 [data-play="tablet"] .ui-play-tools { grid-area: tools; position: relative; z-index: 1; }
 [data-play="tablet"] .ui-play-center { grid-area: tools; justify-self: center; position: relative; z-index: 1; }
 [data-play="tablet"] .ui-play-meter { align-self: center; width: 330px; }
+/* Restart beside More takes the meter's room in the head: it gets a row of its own, as on a phone */
+@media (max-width: 899px) {
+  [data-play="tablet"] .ui-play:has(> .ui-play-meter):has([data-place="restart"]) { grid-template: "back info more" 72px "meter meter meter" auto "board board board" minmax(0, 1fr) "tools tools tools" auto / auto minmax(0, 1fr) auto; }
+  [data-play="tablet"] .ui-play:has([data-place="restart"]) .ui-play-meter { width: 100%; }
+}
 [data-play="tablet"] [data-hand="left"] .ui-play-tools { flex-direction: row-reverse; }
 [data-play="tablet"] .ui-play-pad { grid-area: tools; justify-self: end; }
 [data-play="tablet"] .ui-play:has(> .ui-play-pad) .ui-play-tools { justify-content: flex-start; align-self: end; }
