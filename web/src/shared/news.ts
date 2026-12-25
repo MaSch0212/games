@@ -64,6 +64,18 @@ function playedBubbles(): boolean {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-my-games',
+    after: '1.11.1',
+    icon: 'star',
+    covers: ['hive', 'bubbles', 'crates'],
+    link: { href: '/#edit', label: { en: 'Choose your games', de: 'Spiele auswählen' } },
+    title: { en: 'Your games, your order', de: 'Deine Spiele, deine Reihenfolge' },
+    text: {
+      en: 'Tap Edit on the home page to put your favorites first and hide the games you don’t play. With an account, it follows you to all your devices.',
+      de: 'Tippe auf der Startseite auf Bearbeiten, um deine Favoriten nach oben zu holen und Spiele auszublenden, die du nicht spielst. Mit Konto gilt das auf all deinen Geräten.',
+    },
+  },
+  {
     id: '2026-12-bubbles-hive-released',
     after: '1.11.1',
     icon: 'sparkles',
