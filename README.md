@@ -820,8 +820,8 @@ run) and Dig (stones lie at the bottom; once they are low enough the board goes 
   move at once and returns it as steps, which `game/renderer.js` shows (`game/blasts.js` works out when each jewel of a step goes and
   how the blast pushes the others, `game/blast-art.js` draws fire, lightning and sunbeams). For a phone's battery it draws as little
   as the other games' boards: see the top of `renderer.js`;
-- `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not: a keen one who
-  looks at every move, or a casual one who overlooks half of them;
+- `solver.js` a search that sees the jewels to come (solutions), `stroll`, a player who does not: a keen one who
+  looks at every move, or a casual one who overlooks half of them, and `tip`, the move that looks best for the goal;
 - `generator.js` draws a level and lets such players play it. It is a casual game: the moves and the star lines come from how the casual ones
   did, so that about nine of ten games or more are won. The quickest keen one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;
 - `campaign.js` the plan of the 240 levels, `server.js` the daily challenges and holiday levels (bundled by

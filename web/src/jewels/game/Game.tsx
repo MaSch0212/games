@@ -173,7 +173,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   }
   /** Shows the win, once its move has been shown: the moves left count up, then the dialog comes. */
   function showWin(r: ReturnType<typeof record>) {
-    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score, crafts = def.craft > 0;
+    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score, crafts = crafting();
     const text = r.beyond ? t('win.textBeyond')
       : r.optimal ? t('win.textBoth')
       : r.flawless && (r.hadOptimal || !crafts) ? t('win.textFlawless')
@@ -237,15 +237,17 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   }
   const goals = () => goalsOf(L, seen());
   /** The special jewels made so far for the Gem Cutter badge: beside the moves, or with the goals where the level's name needs that room. */
+  // (nothing of it before the help has told of special jewels, on the second level)
+  const crafting = () => def.craft > 0 && !!save.seen('specials');
   const craft = () => ({ text: `${seen().crafted}/${def.craft}`, says: t('craftLabel', { n: seen().crafted, of: def.craft }), done: seen().crafted >= def.craft });
   const craftBelow = () => ['phone-side', 'tablet'].includes(playLayout());
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={<>
         <Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done()} />
-        <Show when={def.craft && !craftBelow()}><Value icon={<CraftSign done={craft().done} />} value={craft().text} usual="9/9" label={craft().says} /></Show>
+        <Show when={crafting() && !craftBelow()}><Value icon={<CraftSign done={craft().done} />} value={craft().text} usual="9/9" label={craft().says} onClick={() => setMenu(true)} /></Show>
       </>}
-      meter={<div class="jewels-status"><Goals goals={goals()} craft={def.craft && craftBelow() ? craft() : undefined} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
+      meter={<div class="jewels-status"><Goals goals={goals()} craft={crafting() && craftBelow() ? craft() : undefined} onOpen={() => setMenu(true)} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       tools={<>
         <Show when={!puzzle}><Tool icon="lightbulb" name={t('tip')} label={t('tipLabel')} keys="T" sfx="none" disabled={!!win() || done()} onClick={showTip} /></Show>
@@ -253,7 +255,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
       </>}
       menuOpen={menu()} onMenu={setMenu}
       menu={{
-        goals: [...goals().map((g) => ({ icon: <GoalSign sign={g.sign} />, text: g.asks })), ...(puzzle ? [] : [{ icon: <Stars n={3} size={18} />, text: t('pointsN', { n: fmt(def.stars[2]!) }) }]), ...(def.craft ? [{ icon: <Icon name="badge-star" class="ui-i" />, text: t(def.craft === 1 ? 'goal.craft1' : 'goal.craft', { n: def.craft }) }] : [])],
+        goals: [...goals().map((g) => ({ icon: <GoalSign sign={g.sign} />, text: g.asks })), ...(puzzle ? [] : [{ icon: <Stars n={3} size={18} />, text: t('goal.stars', { two: fmt(def.stars[1]!), three: fmt(def.stars[2]!) }) }]), { icon: <Icon name="badge-check" class="ui-i" />, text: t(puzzle ? 'goal.flawlessPuzzle' : 'goal.flawless') }, ...(crafting() ? [{ icon: <Icon name="badge-star" class="ui-i" />, text: t(def.craft === 1 ? 'goal.craft1' : 'goal.craft', { n: def.craft }) }] : [])],
         best: save.best(def.id) == null ? null : {
           stars: <><Stars n={save.starsOf(def)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('gemCutter') : undefined} /></>,
           text: t('pointsN', { n: fmt(save.best(def.id)!) }),

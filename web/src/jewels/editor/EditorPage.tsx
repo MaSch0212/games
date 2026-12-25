@@ -134,7 +134,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   const result = createMemo((): EditResult => {
     const r = checked();
     if (!r) return { state: 'busy' };
-    if (r.status === 'ok') return { state: 'ok', text: r.craft ? t('checkResult', { moves: r.moves, craft: r.craft }) : moves(r.moves), short: moves(r.moves), tier: r.tier, tierName: tr('label.', r.label) };
+    if (r.status === 'ok') return { state: 'ok', text: moves(r.moves), badge: r.craft ? { n: r.craft, says: t(r.craft === 1 ? 'goal.craft1' : 'goal.craft', { n: r.craft }) } : undefined, tier: r.tier, tierName: tr('label.', r.label) };
     if (r.status === 'invalid') return { state: 'bad', problems: ('errors' in r ? r.errors : []).map((e) => t(`err.${e}`)) };
     return { state: 'bad', text: t(`st.${r.status}`), problems: [t(`why.${r.status}`)] };
   });

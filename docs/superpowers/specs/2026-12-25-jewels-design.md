@@ -74,6 +74,8 @@ A level has a number of moves and one goal or two:
 | keys | every key has fallen out at the bottom |
 | lanterns | so many lanterns are caught; new ones light up at the bottom, never more at a time than the level began with |
 | treasure | every stone with a treasure in it is broken |
+| stones | every stone is broken |
+| chains | every chain is open |
 | puzzle | the board is empty: nothing is refilled, the moves are exact |
 
 Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone** (fills a cell, breaks beside a line,
@@ -83,8 +85,8 @@ Stars by points (three lines, as in Bubbles), moves left count as points. Flawle
 
 **Gem Cutter** (German "Feinschliff"; in the save and on the server still the field `optimal`): won without undo, with
 `craft` special jewels made by the player's own moves. What a swap or turn makes itself counts, what a cascade makes does
-not (`crafted` in the state, `core/engine.js`). `craft` is one for every six moves, two at least, but no more than players
-who go for special jewels manage on that level (`craftOf`, `core/generator.js`); puzzles have none, so no second badge.
+not (`crafted` in the state, `core/engine.js`). `craft` is one for every six moves (nine on Easy), two at least, but no more than three of
+four players who go for special jewels manage on that level (`craftOf`, `core/generator.js`); puzzles have none, so no second badge.
 It took the place of Optimal, won within `par` moves, on 2026-12-25 (the owner: it was random). Measured, that was true:
 few moves come from cascades nobody can foresee. A line of points was no better: who played for it reached it no more often.
 
@@ -92,22 +94,33 @@ few moves come from cascades nobody can foresee. A line of points was no better:
 The generator draws a shape, obstacles and a goal for a tier; 40 casual games and 20 keen ones are played on it. The moves
 and the star lines come from the casual player, who overlooks half of the moves; the solution from the keen one.
 A level that too many casual games lose is dropped. Goals that need a line at one spot or in time
-(frost, keys, fuses, treasure, lanterns) have a kind of jewel less, or two: more moves alone did not help, as even the keen
+(frost, chains, keys, treasure, lanterns; stones and fuses from Hard on) have a kind of jewel less, or two: more moves alone did not help, as even the keen
 player waited long for the right line. The simulated player is a guess at a real one, not measured on people.
 Puzzle levels are searched exhaustively, so their moves are exact; the campaign's take four swaps at most.
 
-The Gem Cutter badge (the same tool), for players who do not go for special jewels and for the crafty one who does: Easy 29 to
-38 % against 88 %, Medium 26 to 32 % against 87 %, Hard 12 to 19 % against 74 %, Expert 18 to 26 % against 74 %.
+**After a play test** (six Sonnet agents, 2026-12-25; the owner had all of it changed):
 
-The casual player on the campaign (`node tools/jewels/measure.mjs --games 100`), and the same player on the levels before this change:
+- Stones and chains are the goal of a level that has no other (`stones`, `chains`), and at least one fuse runs out before the
+  moves do. Before, such levels asked for points alone and what stood in the way could be ignored.
+- A level that more than 8 % of all simulated games win within three moves is dropped. Eight levels were always over by then.
+  Four kinds of jewels cascade so much that points and collecting ask for 1.6 times as much there.
+- The campaign brings collecting from its fourth level on, among the basics, instead of ten levels of points alone.
+- The spare moves shrink from Expert on (1, Master 0): a little tighter at the top, still casual.
+- The tip shows the move that looks best for the goal (`tip`, `core/solver.js`), not the first that lines something up. Who
+  only follows tips now wins 96 to 100 % of the levels of each tier; it was 30 to 45 % from Easy to Expert.
 
-| tier | win | 2 stars | 3 stars | win before | 3 stars before |
+The Gem Cutter badge (`node tools/jewels/measure.mjs`), for players who do not go for special jewels and for the crafty one who
+does: Easy 35 to 43 % against 94 %, Medium 29 to 36 % against 92 %, Hard 28 to 33 % against 89 %, Expert 21 to 27 % against 87 %.
+
+The casual player on the campaign, and the same player on the first levels, before it became a casual game:
+
+| tier | win | 2 stars | 3 stars | win at first | 3 stars at first |
 |---|---|---|---|---|---|
-| Easy | 96 % | 87 % | 69 % | 77 % | 20 % |
-| Medium | 97 % | 89 % | 59 % | 48 % | 11 % |
-| Hard | 92 % | 84 % | 48 % | 35 % | 10 % |
-| Expert | 93 % | 85 % | 43 % | 19 % | 5 % |
-| Master | 92 % | 81 % | 39 % | 13 % | 1 % |
+| Easy | 95 % | 86 % | 67 % | 77 % | 20 % |
+| Medium | 96 % | 86 % | 56 % | 48 % | 11 % |
+| Hard | 92 % | 83 % | 47 % | 35 % | 10 % |
+| Expert | 87 % | 77 % | 40 % | 19 % | 5 % |
+| Master | 86 % | 77 % | 35 % | 13 % | 1 % |
 
 ## Modes
 

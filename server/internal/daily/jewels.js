@@ -955,6 +955,8 @@ var gen = (function(exports) {
 		if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
 		if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
 		if (g.treasure) out.treasure = st.cells.reduce((n, v) => n + (hasTreasure(v) ? 1 : 0), 0);
+		if (g.stones) out.stones = st.cells.reduce((n, v) => n + (isStone(v) ? 1 : 0), 0);
+		if (g.chains) out.chains = st.cells.reduce((n, v) => n + (chained(v) ? 1 : 0), 0);
 		if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		return out;
 	}
@@ -1064,6 +1066,12 @@ var gen = (function(exports) {
 			for (const i of step.cleared) sum += worth[i];
 			if (left.treasure) {
 				for (const i of [...step.hit, ...step.cleared]) if (hasTreasure(st.cells[i])) sum += 6;
+			}
+			if (left.stones) {
+				for (const i of [...step.hit, ...step.cleared]) if (isStone(st.cells[i])) sum += 2 + 8 / left.stones;
+			}
+			if (left.chains) {
+				for (const i of step.hit) if (chained(st.cells[i])) sum += 2 + 8 / left.chains;
 			}
 			return sum;
 		};
@@ -1209,17 +1217,38 @@ var gen = (function(exports) {
 	/** What needs a line at one spot of the board, or in time: with a kind of jewel less, or two, such lines turn up often enough. */
 	var EXACT = {
 		frost: 1,
-		fuse: 1,
+		chain: 1,
 		treasure: 1,
 		keys: 2,
 		lantern: 2
 	};
+	/** The same from Hard on: below, four kinds would be over in a few moves. */
+	var EXACT_HARD = {
+		stone: 1,
+		fuse: 1
+	};
 	/** How many kinds of jewels a level has: never fewer than four. */
-	var colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? 0)));
+	var colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? (tier > 2 ? EXACT_HARD[f] : 0) ?? 0)));
+	/** With four kinds of jewels they go so quickly that points and collecting ask for more. */
+	var FEW = 1.6;
 	/** How many go for special jewels. */
-	var CRAFTERS = 20;
-	/** Moves on top of what the casual players needed. */
-	var SPARE = 2;
+	var CRAFTERS = 40;
+	var CRAFT_SHARE = .75;
+	/** Moves on top of what the casual players needed, for each tier. */
+	var SPARE = [
+		2,
+		2,
+		2,
+		1,
+		0
+	];
+	/** A level is dropped when more than this share of all games win it within so many moves: over before it began. */
+	var HASTY = .08;
+	var HASTY_MOVES = 3;
+	/** The fewest moves of a level that is no puzzle. */
+	var LEAST = 8;
+	/** A fuse has to run out before the moves do, or nobody needs to look at it: at least one within this share of them. */
+	var FUSE_SHARE = .85;
 	var MOST = 70;
 	var SHAPES = [
 		() => false,
@@ -1246,10 +1275,10 @@ var gen = (function(exports) {
 				}
 			}
 		};
-		const goals = {};
-		if (has("stone")) put(2 + tier * 2, () => "S" + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
-		if (has("chain")) put(2 + tier * 2, () => tier > 3 && rng() < .4 ? "*y" : "*x");
-		if (has("fuse")) put(tier > 3 ? 4 : 2, () => "*" + String.fromCharCode(90 - tier * 2));
+		const goals = {}, ask = T.ask * (colors < 5 ? FEW : 1);
+		if (has("stone")) put(Math.min(8, 2 + tier * 2), () => "S" + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
+		if (has("chain")) put(Math.min(8, 2 + tier * 2), () => tier > 3 && rng() < .25 ? "*y" : "*x");
+		if (has("fuse")) put(tier > 2 ? 4 : 2, () => "*" + String.fromCharCode(64 + randInt(rng, 12, 16)));
 		if (has("keys")) {
 			put(tier > 4 ? 4 : 2, () => "K.", ([, y]) => y > 4 - Math.ceil(tier / 2) && y < 7 - Math.ceil(tier / 2));
 			goals.keys = true;
@@ -1259,7 +1288,7 @@ var gen = (function(exports) {
 			goals.lanterns = 3 + tier + randInt(rng, 0, 1);
 		}
 		if (has("treasure")) {
-			put(tier > 4 ? 4 : 2, () => "T" + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 4);
+			put(tier > 1 ? 4 : 2, () => "T" + randInt(rng, 1, 2), ([, y]) => y > 4);
 			put(2 + tier * 2, () => "S" + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 3);
 			goals.treasure = true;
 		}
@@ -1269,8 +1298,12 @@ var gen = (function(exports) {
 			frost = grid.map((r) => r.slice(0, size / 2).map((c) => c !== "##" && rng() < share ? rng() < thick ? 2 : 1 : 0)).map((r) => [...r, ...[...r].reverse()].join(""));
 			if (frost.some((r) => /[12]/.test(r))) goals.frost = true;
 		}
-		if (has("collect")) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * T.ask)]));
-		if (!Object.keys(goals).length) goals.points = Math.round((1500 * T.ask + randInt(rng, 0, 5) * 100) / 100) * 100;
+		if (has("collect")) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * ask)]));
+		if (!Object.keys(goals).length) {
+			if (has("stone")) goals.stones = true;
+			if (has("chain")) goals.chains = true;
+		}
+		if (!Object.keys(goals).length) goals.points = Math.round((1500 * ask + randInt(rng, 0, 5) * 100) / 100) * 100;
 		return {
 			rows: grid.map((r) => r.join("")),
 			...goals.frost ? { frost } : {},
@@ -1288,7 +1321,7 @@ var gen = (function(exports) {
 	function outcome(keen, casual, need, tier) {
 		const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
 		const best = quickest(keen.length ? keen : casual), usual = quickest(casual.length ? casual : keen);
-		const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE;
+		const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE[tier - 1];
 		const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
 		const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
 		return {
@@ -1302,15 +1335,15 @@ var gen = (function(exports) {
 		};
 	}
 	/**
-	* How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six,
-	* two at least, but no more than the tier's share of the players who go for them make in a win. 0 (no badge) where that is
+	* How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six
+	* (nine on an Easy one), two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
 	* none, and in a puzzle.
 	*/
 	function craftOf(L, moves, tier) {
 		if (!L.specials) return 0;
 		const rng = makeRng(L.seed ^ 528734635);
 		const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY)?.crafted ?? 0).sort((a, b) => b - a);
-		return Math.min(Math.max(2, Math.round(moves / 6)), made[Math.ceil(TIERS[tier - 1].three * CRAFTERS) - 1]);
+		return Math.min(Math.max(2, Math.round(moves / (tier === 1 ? 9 : 6))), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
 	}
 	/** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
 	var PUZZLE_STARS = [
@@ -1376,8 +1409,13 @@ var gen = (function(exports) {
 			if (game) casual.push(game);
 			if (n + 1 - casual.length > 40 - need) return null;
 		}
-		const found = outcome(Array.from({ length: 20 }, () => stroll(open, rng, MOST)).filter(Boolean), casual, need, tier);
-		if (found.moves < 6 || found.moves > 45 || wonAtOnce(open)) return null;
+		const keen = Array.from({ length: 20 }, () => stroll(open, rng, MOST)).filter(Boolean);
+		const found = outcome(keen, casual, need, tier);
+		const games = [...casual, ...keen];
+		if (games.filter((g) => g.moves.length <= HASTY_MOVES).length > HASTY * games.length) return null;
+		const fuses = open.start.map(fuseOf).filter(Boolean);
+		if (fuses.length && Math.min(...fuses) > found.moves * FUSE_SHARE) return null;
+		if (found.moves < LEAST || found.moves > 45 || wonAtOnce(open)) return null;
 		const craft = craftOf(open, found.moves, tier);
 		return craft ? {
 			...def,

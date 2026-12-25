@@ -1,6 +1,6 @@
 // Plays a level on its own: `solve` looks for a good way through (it sees the jewels to come, as the level's seed gives
 // them), `stroll` plays like somebody who takes what looks best now and does not see them.
-import { colorOf, fuseOf, hasTreasure, holdsOf, isKey, isLantern, JEWELS } from './cells.js';
+import { chained, colorOf, fuseOf, hasTreasure, holdsOf, isKey, isLantern, isStone, JEWELS } from './cells.js';
 import { doomed, finalScore, goalsLeft, initialState, isLost, isWon, movesOf, play } from './engine.js';
 
 /** How much is still missing, each goal from 1 (all of it) to 0. */
@@ -20,6 +20,10 @@ export function missing(L, st) {
   if (g.lanterns) sum += left.lanterns / g.lanterns;
   if (g.treasure) { // by the hits it still takes
     const hits = (cells) => cells.reduce((n, v) => n + (hasTreasure(v) ? holdsOf(v) : 0), 0);
+    sum += hits(st.cells) / Math.max(1, hits(L.start));
+  }
+  for (const [goal, is] of [['stones', isStone], ['chains', chained]]) if (g[goal]) {
+    const hits = (cells) => cells.reduce((n, v) => n + (is(v) ? holdsOf(v) : 0), 0);
     sum += hits(st.cells) / Math.max(1, hits(L.start));
   }
   return sum;
@@ -121,20 +125,28 @@ function eye(L, st) {
     let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
     for (const i of step.cleared) sum += worth[i];
     if (left.treasure) for (const i of [...step.hit, ...step.cleared]) if (hasTreasure(st.cells[i])) sum += 6;
+    if (left.stones) for (const i of [...step.hit, ...step.cleared]) if (isStone(st.cells[i])) sum += 2 + 8 / left.stones;
+    if (left.chains) for (const i of step.hit) if (chained(st.cells[i])) sum += 2 + 8 / left.chains;
     return sum;
   };
 }
 
-/** A move that lines something up, to show a player who sees none, and one that does not lose at once if there is any; null when none does. */
+/** What a special jewel is worth to a tip: more than a plain line, less than a line that brings the goal close. */
+const TIP_CRAFT = 6;
+/**
+ * The move to show a player who asks: of those that line something up, the one that looks best for the goal (what falls
+ * in is not looked at: a tip foretells nothing), and none that loses at once if there is another; null when none lines up.
+ */
 export function tip(L, st) {
-  let any = null;
+  const look = eye(L, st);
+  let best = null, top = -Infinity;
   for (const move of movesOf(L, st)) {
     const { state, steps: [first] } = play(L, st, move);
     if (!first?.cleared.length && !first?.hit.length) continue; // (every turn is allowed, a swap only when it lines something up)
-    if (!doomed(state)) return move;
-    any ??= move;
+    const value = look(first) + TIP_CRAFT * (state.crafted - st.crafted) - (doomed(state) ? 1e6 : 0);
+    if (value > top) { top = value; best = move; }
   }
-  return any;
+  return best;
 }
 
 /** Plays a list of moves; null when one of them is not allowed. */

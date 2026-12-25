@@ -3,7 +3,7 @@
 // did, so nearly all of them win. The quickest keen player's game goes along as the level's solution, so every level can be won. `craft` is how many special
 // jewels the player has to make with their own moves for the Gem Cutter badge (craftOf). (Until 2026-12-25 the second
 // badge was Optimal, for few moves: that is luck here, as nobody sees what falls in.)
-import { JEWELS } from './cells.js';
+import { fuseOf, JEWELS } from './cells.js';
 import { initialState, isWon, loadLevel, MOVE_BONUS, movesOf, play } from './engine.js';
 import { makePuzzle } from './puzzles.js';
 import { makeRng, pick, randInt, shuffle } from './random.js';
@@ -20,15 +20,25 @@ export const TIERS = [
 /** What a level can hold beside plain jewels; `turn` changes how it is played, `puzzle` is a kind of its own. */
 export const FEATURES = ['collect', 'frost', 'chain', 'stone', 'keys', 'fuse', 'turn', 'puzzle', 'lantern', 'treasure'];
 /** What needs a line at one spot of the board, or in time: with a kind of jewel less, or two, such lines turn up often enough. */
-const EXACT = { frost: 1, fuse: 1, treasure: 1, keys: 2, lantern: 2 };
+const EXACT = { frost: 1, chain: 1, treasure: 1, keys: 2, lantern: 2 };
+/** The same from Hard on: below, four kinds would be over in a few moves. */
+const EXACT_HARD = { stone: 1, fuse: 1 };
 /** How many kinds of jewels a level has: never fewer than four. */
-const colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? 0)));
+const colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? (tier > 2 ? EXACT_HARD[f] : 0) ?? 0)));
+/** With four kinds of jewels they go so quickly that points and collecting ask for more. */
+const FEW = 1.6;
 /** How many keen and how many casual players try a level. */
 export const PLAYERS = 20, CASUALS = 40;
 /** How many go for special jewels. */
-const CRAFTERS = 20;
-/** Moves on top of what the casual players needed. */
-const SPARE = 2;
+const CRAFTERS = 40, CRAFT_SHARE = 0.75;
+/** Moves on top of what the casual players needed, for each tier. */
+const SPARE = [2, 2, 2, 1, 0];
+/** A level is dropped when more than this share of all games win it within so many moves: over before it began. */
+const HASTY = 0.08, HASTY_MOVES = 3;
+/** The fewest moves of a level that is no puzzle. */
+const LEAST = 8;
+/** A fuse has to run out before the moves do, or nobody needs to look at it: at least one within this share of them. */
+const FUSE_SHARE = 0.85;
 const MOST = 70;
 
 const SHAPES = [
@@ -54,16 +64,16 @@ function sketch({ tier, features, seed }) {
       for (const cx of [x, size - 1 - x]) { grid[y][cx] = text(); n++; }
     }
   };
-  const goals = {};
-  if (has('stone')) put(2 + tier * 2, () => 'S' + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
-  if (has('chain')) put(2 + tier * 2, () => (tier > 3 && rng() < 0.4 ? '*y' : '*x'));
-  if (has('fuse')) put(tier > 3 ? 4 : 2, () => '*' + String.fromCharCode(64 + 26 - tier * 2));
+  const goals = {}, ask = T.ask * (colors < 5 ? FEW : 1);
+  if (has('stone')) put(Math.min(8, 2 + tier * 2), () => 'S' + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
+  if (has('chain')) put(Math.min(8, 2 + tier * 2), () => (tier > 3 && rng() < 0.25 ? '*y' : '*x'));
+  if (has('fuse')) put(tier > 2 ? 4 : 2, () => '*' + String.fromCharCode(64 + randInt(rng, 12, 16)));
   if (has('keys')) { put(tier > 4 ? 4 : 2, () => 'K.', ([, y]) => y > 4 - Math.ceil(tier / 2) && y < 7 - Math.ceil(tier / 2)); goals.keys = true; }
   // (they light up at the bottom: there they have the whole way to rise)
   if (has('lantern')) { put(2, () => '*l', ([, y]) => y > 5); goals.lanterns = 3 + tier + randInt(rng, 0, 1); }
   // buried: at the bottom, with stones above
   if (has('treasure')) {
-    put(tier > 4 ? 4 : 2, () => 'T' + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 4);
+    put(tier > 1 ? 4 : 2, () => 'T' + randInt(rng, 1, 2), ([, y]) => y > 4);
     put(2 + tier * 2, () => 'S' + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 3);
     goals.treasure = true;
   }
@@ -74,8 +84,10 @@ function sketch({ tier, features, seed }) {
     frost = half.map((r) => [...r, ...[...r].reverse()].join(''));
     if (frost.some((r) => /[12]/.test(r))) goals.frost = true;
   }
-  if (has('collect')) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * T.ask)]));
-  if (!Object.keys(goals).length) goals.points = Math.round((1500 * T.ask + randInt(rng, 0, 5) * 100) / 100) * 100;
+  if (has('collect')) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * ask)]));
+  // what stands in the way is the goal itself where there is no other: else it could be ignored
+  if (!Object.keys(goals).length) { if (has('stone')) goals.stones = true; if (has('chain')) goals.chains = true; }
+  if (!Object.keys(goals).length) goals.points = Math.round((1500 * ask + randInt(rng, 0, 5) * 100) / 100) * 100;
   return { rows: grid.map((r) => r.join('')), ...(goals.frost ? { frost } : {}), colors, seed, ...(has('turn') ? { turn: true } : {}), goals };
 }
 
@@ -95,22 +107,22 @@ export function winRate(def, players = PLAYERS, seed = 77) {
 export function outcome(keen, casual, need, tier) {
   const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
   const best = quickest(keen.length ? keen : casual), usual = quickest(casual.length ? casual : keen);
-  const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE;
+  const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE[tier - 1];
   const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * MOVE_BONUS).sort((a, b) => a - b);
   const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
   return { moves, stars: [1, reachedBy(0.9), reachedBy(TIERS[tier - 1].three)], solution: best[0].moves };
 }
 
 /**
- * How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six,
- * two at least, but no more than the tier's share of the players who go for them make in a win. 0 (no badge) where that is
+ * How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six
+ * (nine on an Easy one), two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
  * none, and in a puzzle.
  */
 export function craftOf(L, moves, tier) {
   if (!L.specials) return 0;
   const rng = makeRng(L.seed ^ 0x1f83d9ab);
   const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY)?.crafted ?? 0).sort((a, b) => b - a);
-  return Math.min(Math.max(2, Math.round(moves / 6)), made[Math.ceil(TIERS[tier - 1].three * CRAFTERS) - 1]);
+  return Math.min(Math.max(2, Math.round(moves / (tier === 1 ? 9 : 6))), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
 }
 
 /** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
@@ -148,7 +160,11 @@ export function generate({ tier, features = [], seed }) {
   }
   const keen = Array.from({ length: PLAYERS }, () => stroll(open, rng, MOST)).filter(Boolean);
   const found = outcome(keen, casual, need, tier);
-  if (found.moves < 6 || found.moves > 45 || wonAtOnce(open)) return null;
+  const games = [...casual, ...keen];
+  if (games.filter((g) => g.moves.length <= HASTY_MOVES).length > HASTY * games.length) return null;
+  const fuses = open.start.map(fuseOf).filter(Boolean);
+  if (fuses.length && Math.min(...fuses) > found.moves * FUSE_SHARE) return null;
+  if (found.moves < LEAST || found.moves > 45 || wonAtOnce(open)) return null;
   const craft = craftOf(open, found.moves, tier);
   return craft ? { ...def, ...found, craft, ...named } : null;
 }

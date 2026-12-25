@@ -447,6 +447,8 @@ export function goalsLeft(L, st) {
   if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
   if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
   if (g.treasure) out.treasure = st.cells.reduce((n, v) => n + (hasTreasure(v) ? 1 : 0), 0);
+  if (g.stones) out.stones = st.cells.reduce((n, v) => n + (isStone(v) ? 1 : 0), 0);
+  if (g.chains) out.chains = st.cells.reduce((n, v) => n + (chained(v) ? 1 : 0), 0);
   if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   return out;
 }

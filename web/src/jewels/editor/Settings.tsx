@@ -53,6 +53,8 @@ export function Settings(props: { level: Draft; onChange: (l: Draft) => void; on
         <Switch name={t('setFrost')} picture={icePicture()} on={!!goals().frost} onChange={(frost) => props.onChange(setGoals(l(), { frost }))} />
         <Switch name={t('setKeys')} picture={cellPicture('K.')} on={!!goals().keys} onChange={(keys) => props.onChange(setGoals(l(), { keys }))} />
         <Switch name={t('setTreasure')} picture={featurePicture('treasure')} on={!!goals().treasure} onChange={(treasure) => props.onChange(setGoals(l(), { treasure }))} />
+        <Switch name={t('setStones')} picture={featurePicture('stone')} on={!!goals().stones} onChange={(stones) => props.onChange(setGoals(l(), { stones }))} />
+        <Switch name={t('setChains')} picture={featurePicture('chain')} on={!!goals().chains} onChange={(chains) => props.onChange(setGoals(l(), { chains }))} />
       </Show>
       <h3>{t('board')}</h3>
       <Choice gold wide label={t('setMove')} value={l().turn ? 'turn' : 'swap'} options={[{ id: 'swap', name: t('how.swap') }, { id: 'turn', name: t('how.turn') }]}

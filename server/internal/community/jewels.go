@@ -36,6 +36,8 @@ type JewelsGoals struct {
 	Keys     bool           `json:"keys,omitempty"`
 	Lanterns int            `json:"lanterns,omitempty"` // how many to catch
 	Treasure bool           `json:"treasure,omitempty"`
+	Stones   bool           `json:"stones,omitempty"` // every stone broken
+	Chains   bool           `json:"chains,omitempty"` // every chain opened
 	Clear    bool           `json:"clear,omitempty"` // a puzzle: the board empty, nothing refilled
 }
 
@@ -178,7 +180,7 @@ func (l JewelsLevel) valid() bool {
 		l.Colors >= minJewelColors && l.Colors <= maxJewelColors && l.Seed >= 0 && l.Seed <= math.MaxUint32 && l.Goals.valid()
 }
 
-// hasGoal tells whether the level (a valid one) asks for something, and has the frost, the keys, the lanterns and the treasure it asks for.
+// hasGoal tells whether the level (a valid one) asks for something, and has the frost, the keys, the lanterns, the treasure, the stones and the chains it asks for.
 func (l JewelsLevel) hasGoal() bool {
 	g := l.Goals
 	if g.Keys && !hasJewelCell(l.Rows, "K") {
@@ -187,13 +189,19 @@ func (l JewelsLevel) hasGoal() bool {
 	if g.Treasure && !hasJewelCell(l.Rows, "T") {
 		return false
 	}
+	if g.Stones && !hasJewelCell(l.Rows, "ST") {
+		return false
+	}
+	if g.Chains && !hasJewelMark(l.Rows, 'x') && !hasJewelMark(l.Rows, 'y') {
+		return false
+	}
 	if g.Lanterns > 0 && !hasJewelMark(l.Rows, 'l') {
 		return false
 	}
 	if g.Frost && !l.frosted() {
 		return false
 	}
-	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Lanterns > 0 || g.Treasure || g.Clear
+	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Lanterns > 0 || g.Treasure || g.Stones || g.Chains || g.Clear
 }
 
 func (l JewelsLevel) frosted() bool {

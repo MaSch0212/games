@@ -1,6 +1,7 @@
 .ui-edit-result { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 20px; color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.15; }
 .ui-edit-result > span:not(.ui-tiers) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-edit-result .ui-i { flex: none; width: 17px; height: 17px; }
+.ui-edit-result > .ui-edit-badge { flex: none; display: inline-flex; align-items: center; gap: 3px; }
 .ui-edit-ok { color: var(--ui-ok-text); }
 .ui-edit-lock { color: var(--ui-info-text); }
 .ui-edit-bad { all: unset; box-sizing: border-box; position: relative; margin: -4px 0; /* no higher than the line without it: the board stays where it is */ display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 28px; padding: 0 9px; border: 1px solid var(--ui-danger-text); border-radius: 14px; background: color-mix(in srgb, var(--ui-danger-text) 14%, var(--ui-bg)); color: var(--ui-danger-text); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }

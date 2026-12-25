@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { initialState, isLost, isWon, loadLevel, movesOf, play } from './engine.js';
 import { makeRng } from './random.js';
 import { tip } from './solver.js';
+import levels from '../../../../server/internal/catalog/data/jewels.json';
 
 test.each([true, false])('with lanterns the tip lines something up itself, and does not lose where another move would not (turning: %s)', (turn) => {
   const rows = ['*.*.*.*.*.*.', ...Array.from({ length: 4 }, () => '*.'.repeat(6)), '*l*.*.*l*.*.'];
@@ -17,4 +18,15 @@ test.each([true, false])('with lanterns the tip lines something up itself, and d
       st = play(L, st, all[Math.floor(rng() * all.length)]!)!.state;
     }
   }
+});
+
+test('the tip goes for the goal: who only follows tips wins most levels', () => {
+  const played = levels.filter((l, i) => !l.goals.clear && i % 6 === 0);
+  const won = played.filter((def) => {
+    const L = loadLevel(def as never);
+    let st = initialState(L);
+    while (!isWon(L, st) && !isLost(L, st)) st = play(L, st, tip(L, st)!)!.state;
+    return isWon(L, st);
+  });
+  expect(won.length / played.length).toBeGreaterThan(0.85);
 });

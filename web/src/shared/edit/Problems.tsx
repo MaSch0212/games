@@ -12,8 +12,8 @@ import './problems.css';
 export type EditResult =
   /** not known yet */
   | { state: 'busy' }
-  /** `text`: "Solvable in 13 moves"; `short`: where there is little room ("13 moves") */
-  | { state: 'ok'; text: string; short?: string; tier: number; tierName: string }
+  /** `text`: "Solvable in 13 moves"; `short`: where there is little room ("13 moves"); `badge`: what the second badge asks for, behind its sign */
+  | { state: 'ok'; text: string; short?: string; badge?: { n: number; says: string }; tier: number; tierName: string }
   /** `problems`: a sentence for each; `text`: in place of "2 things missing" ("No solution", "Draw some cells") */
   | { state: 'bad'; text?: string; problems: string[] };
 
@@ -26,7 +26,8 @@ export function Problems(props: { result: EditResult; shared: boolean; open: boo
     <div class="ui-edit-result">
       <Show when={ok()}>{(r) => <>
         <TierBars tier={r().tier} name={r().tierName} size={14} />
-        <Show when={!props.shared}><Icon name="circle-check" class="ui-i ui-edit-ok" label={t('solvable')} /><span title={r().text}>{narrow() ? r().short ?? r().text : r().text}</span></Show>
+        <Show when={!props.shared}><Icon name="circle-check" class="ui-i ui-edit-ok" label={t('solvable')} /><span title={r().text}>{narrow() ? r().short ?? r().text : r().text}</span>
+          <Show when={r().badge}>{(b) => <span class="ui-edit-badge" role="img" aria-label={b().says} title={b().says}><Icon name="badge-star" class="ui-i" />{b().n}</span>}</Show></Show>
       </>}</Show>
       <Show when={props.shared}><Icon name="lock" class="ui-i ui-edit-lock" /><span>{t(side() ? 'shared' : 'sharedNote')}</span></Show>
       <Show when={!props.shared && props.result.state === 'busy'}><span role="status">{t('checking')}</span></Show>

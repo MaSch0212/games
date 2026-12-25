@@ -13,17 +13,19 @@ export const MOST_MOVES = 100;
 const MIDDLE = [7, 10, 14, 20];
 
 /**
- * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys', 'lanterns', 'treasure' and
+ * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys', 'lanterns', 'treasure', 'stones', 'chains' and
  * 'frost' (the goal without any on the board), 'line' (jewels in a line before the first move), and in a puzzle 'floating' (jewels over an
  * empty cell) and 'specials' (special jewels and lanterns: solvePuzzle does not know them).
  */
 export function levelErrors(level) {
   const L = loadLevel(level), g = L.goals, errors = [];
   if (!L.open.length && !L.start.some((v) => colorOf(v) || isSpecial(v))) return ['empty'];
-  if (!g.points && !Object.keys(g.collect ?? {}).length && !g.frost && !g.keys && !g.lanterns && !g.treasure && !g.clear) errors.push('goal');
+  if (!g.points && !Object.keys(g.collect ?? {}).length && !g.frost && !g.keys && !g.lanterns && !g.treasure && !g.stones && !g.chains && !g.clear) errors.push('goal');
   if (g.keys && !L.start.some(isKey)) errors.push('keys');
   if (g.lanterns && !L.lanterns) errors.push('lanterns');
   if (g.treasure && !L.start.some(hasTreasure)) errors.push('treasure');
+  if (g.stones && !L.start.some(isStone)) errors.push('stones');
+  if (g.chains && !L.start.some(chained)) errors.push('chains');
   if (g.frost && !L.frost.some(Boolean)) errors.push('frost');
   if (linesAt(L, L.start).length) errors.push('line');
   if (g.clear) {

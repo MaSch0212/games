@@ -25,6 +25,14 @@ describe('generated levels', () => {
       }
     });
   }
+  it('make what stands in the way matter: stones and chains are the goal, a fuse runs out before the moves do', () => {
+    for (const tier of [1, 3]) {
+      expect(first(tier, ['stone']).goals).toEqual({ stones: true });
+      expect(first(tier, ['chain']).goals).toEqual({ chains: true });
+      const def = first(tier, ['fuse']), fuses = [...def.rows.join('').matchAll(/\*([A-Z])/g)].map((m: Any) => m[1].charCodeAt(0) - 64);
+      expect(Math.min(...fuses)).toBeLessThan(def.moves);
+    }
+  });
   it('are the same from the same seed', () => {
     expect(first(2, ['frost'])).toEqual(first(2, ['frost']));
   });
