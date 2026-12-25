@@ -23,7 +23,7 @@ export type Move = [number, number] | [number, number, number];
 export type Happened = { exit?: number; left?: boolean; peeled?: boolean; painted?: number };
 
 export type Solved = { status: 'solved' | 'stuck' | 'unknown'; states: number; moves?: Move[]; par?: number; extra?: number };
-export type Rating = { score: number; tier: number; extra: number; wander: number; features: string[] };
+export type Rating = { score: number; tier: number; extra: number; looked: number; fails: number; features: string[] };
 export type Plan = { sides: number[][]; colors: number[]; fill: number[]; big: number };
 export type Generated = { level: Layout; rating: Rating; solution: Move[]; par: number; off: number; exact: boolean };
 /** A level as it is kept: its layout with its par, tier and extras. */

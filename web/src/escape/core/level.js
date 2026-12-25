@@ -52,7 +52,7 @@ export function makeLevel({ tier, features = null, allow = null, pick = null, se
     let f = features;
     if (!f && pick) { f = pick.filter(() => rng() < 0.6); if (!f.length && pick.length) f = [pick[Math.floor(rng() * pick.length)]]; f = f.slice(0, 4); }
     f ??= drawFeatures(rng, tier, allow ?? FEATURES);
-    let g = generate({ tier, features: f, seed: s, timeMs: Math.min(left, Math.max(1500, timeMs * 0.45)), ...rest });
+    let g = generate({ tier, features: f, seed: s, timeMs: Math.min(left, Math.max(1500, timeMs * 0.45)), spare: !features, ...rest });
     if (!g) continue;
     if (!g.exact) g = tidy(g, tier, f, features ? 'all' : pick ? 'one' : '');
     if (!best || (g.exact && !best.exact) || (g.exact === best.exact && g.off < best.off)) best = g;

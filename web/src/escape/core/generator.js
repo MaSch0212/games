@@ -335,16 +335,17 @@ function hopeful(B) {
  * cleared was found in the time. `exact`: it is of the tier and every extra matters.
  *   w, h: the field's size without its walls (else one of the tier's); mask: a field drawn already ({ w, h, at })
  *   timeMs: how long to look; maxStates: how large one search may get
- * @param {{ tier: number, features?: string[], seed?: number, timeMs?: number, w?: number, h?: number, maxStates?: number, outlines?: string[], mask?: any, fill?: number, aim?: number, plan?: import('./types').Plan }} opts
+ * @param {{ tier: number, features?: string[], seed?: number, timeMs?: number, w?: number, h?: number, maxStates?: number, outlines?: string[], mask?: any, fill?: number, aim?: number, plan?: import('./types').Plan, spare?: boolean }} opts
  * @returns {import('./types').Generated | null}
  */
-export function generate({ tier, features = [], seed = 1, timeMs = 10000, w = 0, h = 0, maxStates = 40000, outlines = Object.keys(OUTLINES), mask = null, fill = 0, aim = AIM[tier - 1], plan = PLAN[tier] }) {
+export function generate({ tier, features = [], seed = 1, timeMs = 10000, w = 0, h = 0, maxStates = 40000, outlines = Object.keys(OUTLINES), mask = null, fill = 0, aim = AIM[tier - 1], plan = PLAN[tier], spare = false }) {
   const rng = makeRng(seed), t0 = Date.now(), over = () => Date.now() - t0 > timeMs;
   let best = null;
   const look = (D) => {
     const level = toLevel(D), B = compile(level);
     if (B.errors || !hopeful(B)) return null;
-    const r = solve(B, undefined, { maxStates });
+    // (a level that takes far more room-making than wanted is out by that alone, so the search goes no further)
+    const r = solve(B, undefined, { maxStates, maxExtra: Math.ceil((aim + 4) / 2.2) });
     if (r.status !== 'solved') return null;
     const rating = rate(B, r), missing = features.filter((f) => !rating.features.includes(f)).length;
     const off = Math.abs(rating.score - aim) + 5 * missing;
@@ -369,7 +370,8 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, w = 0,
     const lazy = cur.off < NEAR ? cur.lazy : idle(cur.level, cur.r, features, maxStates), off = cur.off + 2 * lazy.length + (cur.rating.tier === tier ? 0 : 3);
     const exact = cur.rating.tier === tier && !lazy.length && features.every((x) => cur.rating.features.includes(x));
     if (!best || off < best.off) best = { level: cur.level, rating: cur.rating, solution: cur.r.moves, par: cur.r.par, off, exact };
-    if (exact) break;
+    // (spare: what does nothing may be left out, so a level of the tier is done; level.js takes it out)
+    if (exact || (spare && cur.rating.tier === tier && features.every((x) => cur.rating.features.includes(x)))) break;
   }
   return best;
 }

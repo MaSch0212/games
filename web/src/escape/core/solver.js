@@ -3,6 +3,8 @@
 // Every coloured block needs one move through an exit per layer, whatever happens; what a level is about is how many moves
 // have to be spent besides, to make room (`extra`). So the search counts only those: moves through an exit are free, and
 // all states with the same number of extra moves are one step of the search. Par is the exits' moves plus the extra ones.
+// The exits of a whole step are looked at before any room is made: the step after the solution's, by far the largest, is
+// never built.
 //
 // Where nothing can come of waiting (`eager`: no shutters, changing or counted exits, no fuses), a block that can leave
 // for good leaves at once: any solution stays one when that move comes first. That leaves few states.
@@ -115,10 +117,8 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
   let layer = [];
   write(S);
   add(S.moves, -1, 0, layer);
-  const lists = new Array(n);
   for (let extra = 0; layer.length; extra++) {
-    if (extra > maxExtra) return { status: 'unknown', states: count };
-    const next = [];
+    const next = [], shut = []; // shut: the states nothing leaves for good from
     for (let i = 0; i < layer.length; i++) { // grows while exits are taken: they cost nothing
       const at = layer[i];
       if (count > maxStates || ((i & 255) === 0 && Date.now() - t0 > ms)) return { status: 'unknown', states: count };
@@ -126,11 +126,9 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
       occupancy(B, T, occ);
       let gone = false;
       for (let b = 0; b < n && !gone; b++) {
-        lists[b] = null;
-        if (!movable(B, T, b)) continue;
-        const list = lists[b] = reach(B, T, b, occ), lanes = B.shapes[B.blocks[b].shape].lanes;
-        if (!(T.skin[b] >> 3)) continue;
-        for (const p of list) {
+        if (!(T.skin[b] >> 3) || !movable(B, T, b)) continue;
+        const lanes = B.shapes[B.blocks[b].shape].lanes;
+        for (const p of reach(B, T, b, occ)) {
           if (!lanes[p]) continue;
           for (const l of waysOut(B, T, b, p, occ)) {
             const t = apply(B, T, [b, p, l.dir]);
@@ -143,13 +141,20 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
           if (gone) break;
         }
       }
-      if (gone) continue;
+      if (!gone) shut.push(at);
+    }
+    if (extra === maxExtra) return { status: shut.length ? 'unknown' : 'stuck', states: count };
+    for (let i = 0; i < shut.length; i++) {
+      const at = shut[i];
+      if (count > maxStates || ((i & 255) === 0 && Date.now() - t0 > ms)) return { status: 'unknown', states: count };
+      load(at);
+      occupancy(B, T, occ);
       if (B.fuses && (T.moves++, burnt(B, T) >= 0)) continue;
       for (let b = 0; b < n; b++) {
-        if (!lists[b] || lists[b].length < 2) continue;
-        const g = groupOf[b], skin = T.skin[b];
-        for (let j = 1; j < lists[b].length; j++) {
-          const p = lists[b][j], paint = paintAt(B, b, p);
+        if (!movable(B, T, b)) continue;
+        const list = reach(B, T, b, occ), g = groupOf[b], skin = T.skin[b];
+        for (let j = 1; j < list.length; j++) {
+          const p = list[j], paint = paintAt(B, b, p);
           rec.set(pool.subarray(at * L, at * L + L));
           rec[b] = ((p + 1) << 6) | (paint ? paint * 8 + (skin & 7) : skin);
           if (g) for (let x = 1; x < g.length; x++) sink(g, x);

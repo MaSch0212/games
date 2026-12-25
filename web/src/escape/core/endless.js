@@ -17,5 +17,5 @@ export const FIELD_SIZES = { small: [[5, 5], [5, 6], [6, 5]], medium: [[6, 7], [
  */
 export function makeEndless({ tier, allow = null, pick = null, size = 'auto', seed = 1, timeMs = BUDGET[tier - 1] }) {
   const plan = FIELD_SIZES[size] ? { ...PLAN[tier], sides: FIELD_SIZES[size] } : PLAN[tier];
-  return makeLevel({ tier, allow, pick, seed, timeMs, plan, maxStates: tier >= 4 ? 90000 : 40000 });
+  return makeLevel({ tier, allow, pick, seed, timeMs, plan, maxStates: tier >= 4 ? 30000 : 15000 });
 }

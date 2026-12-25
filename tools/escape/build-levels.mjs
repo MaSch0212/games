@@ -23,7 +23,7 @@ const SEEDS = 10;
 function make(slot, index, avoid) {
   let best = null;
   for (let k = 0; k < SEEDS && !best?.exact; k++) {
-    const g = generate({ tier: slot.tier, features: slot.features, aim: slot.aim, plan: slot.plan ?? PLAN[slot.tier], seed: 7919 * (index + 1) + k * 104729, timeMs: 5000 + 3000 * slot.tier, maxStates: slot.tier >= 4 ? 90000 : 40000 });
+    const g = generate({ tier: slot.tier, features: slot.features, aim: slot.aim, plan: slot.plan ?? PLAN[slot.tier], seed: 7919 * (index + 1) + k * 104729, timeMs: 5000 + 3000 * slot.tier, maxStates: 40000 });
     if (g && !avoid.includes(levelId(g.level)) && (!best || (g.exact && !best.exact) || (g.exact === best.exact && g.off < best.off))) best = g;
   }
   if (!best) return null;

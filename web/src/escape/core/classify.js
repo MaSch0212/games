@@ -1,50 +1,82 @@
 // How hard a level is. Three things make one hard for a person: the moves that have to be spent on making room (`extra`:
-// each has to be thought of, nothing on the board asks for it), how long somebody who only tries things wanders about
-// until the board is clear (`wander`, from simulated games), and how much there is to keep an eye on.
-import { apply, isWon, movable, occupancy, reach, start, waysOut } from './play.js';
-import { makeRng } from './random.js';
+// each has to be thought of, nothing on the board asks for it), how much there is to look at until the next block can leave
+// (`looked`, from simulated games: five single moves are easy, five that only help together are not) and whether the
+// nearest exit is a trap (`fails`), and a little how much there is to keep an eye on. Many blocks alone make a level long.
+import { apply, burnt, isWon, movable, occupancy, reach, start, waysOut } from './play.js';
+import { makeRng, shuffle } from './random.js';
+import { canGoWrong } from './solver.js';
 
 export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 export const LABELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 /** The score from which on a level is Medium, Hard, Expert, Master. */
-export const LINES = [6, 10, 14, 18.5];
+export const LINES = [6, 10, 14, 19.5];
 /** The middle of each tier's scores, what the generator aims at. */
-export const AIM = [4, 8, 12, 16.2, 21];
+export const AIM = [4, 8, 12, 16.7, 23];
 export const tierOf = (score) => 1 + LINES.filter((l) => score >= l).length;
 
-const GAMES = 14, LIMIT = 400;
+const GAMES = 3, SIGHT = 1200, TRIES = 3, LOST = 100;
 
 /**
- * How many moves besides those through exits a player makes who takes an exit when there is one and else drags any block
- * anywhere: the middle of several games, each at most LIMIT (one that is stuck starts over and counts on). Fuses do not
- * count here: somebody who sees one burn deals with it first.
+ * How much somebody has to think who looks ahead: they take an exit when there is one, else search for the nearest one, all
+ * they can do with one move, with two, and so on, and go there. `looked`: the positions looked at in a whole game, `fails`:
+ * how often the nearest exit led to where nothing goes on (or no further than SIGHT positions) and they started over; both
+ * the middle of several games. Fuses that would run out are seen.
  */
-export function wander(B, seed = 1, games = GAMES) {
-  const rng = makeRng(seed), occ = new Uint8Array(B.n), all = [];
-  for (let g = 0; g < games; g++) {
-    let S = start(B), n = 0, idle = 0;
-    while (n < LIMIT && !isWon(B, S)) {
-      occupancy(B, S, occ);
-      const outs = [], rest = [];
-      for (let b = 0; b < B.blocks.length; b++) {
-        if (!movable(B, S, b)) continue;
-        const list = reach(B, S, b, occ);
-        for (const p of list) for (const l of waysOut(B, S, b, p, occ)) outs.push([b, p, l.dir]);
-        if (list.length > 1) rest.push([b, list]);
-      }
-      if (outs.length) { S = apply(B, S, outs[Math.floor(rng() * outs.length)]); idle = 0; }
-      else if (rest.length) {
-        const [b, list] = rest[Math.floor(rng() * rest.length)];
-        S = apply(B, S, [b, list[1 + Math.floor(rng() * (list.length - 1))]]);
-        n++; idle++;
-      } else { S = start(B); n += 5; idle = 0; }
-      // nothing has left for long: something may have gone wrong for good
-      if (idle > 60) { S = start(B); n += 5; idle = 0; }
+export function think(B, seed = 1, games = GAMES) {
+  const risky = canGoWrong(B);
+  const rng = makeRng(seed), occ = new Uint8Array(B.n), looked = [], fails = [];
+  const key = (S) => String.fromCharCode(...S.pos, ...S.skin, ...S.used, S.moves % 2);
+  /** All moves of S: through exits, or else the others. */
+  const moves = (S, exits) => {
+    const out = [];
+    occupancy(B, S, occ);
+    for (let b = 0; b < B.blocks.length; b++) {
+      if ((exits && !B.blocks[b].color) || !movable(B, S, b)) continue;
+      const list = reach(B, S, b, occ);
+      if (exits) { for (const p of list) for (const l of waysOut(B, S, b, p, occ)) out.push([b, p, l.dir]); } else for (let i = 1; i < list.length; i++) out.push([b, list[i]]);
     }
-    all.push(Math.min(n, LIMIT));
+    return out;
+  };
+  /** The state after the nearest exit, or null; n: positions looked at. */
+  const nearest = (S) => {
+    let layer = [S], n = 0;
+    const seen = new Set([key(S)]);
+    while (layer.length) {
+      for (const T of shuffle(rng, layer)) {
+        n++;
+        const outs = moves(T, true).map((m) => apply(B, T, m)).filter((t) => burnt(B, t) < 0);
+        if (outs.length) return { to: outs[Math.floor(rng() * outs.length)], n };
+      }
+      const next = [];
+      for (const T of layer) {
+        for (const m of moves(T, false)) {
+          const t = apply(B, T, m), k = key(t);
+          if (seen.has(k) || burnt(B, t) >= 0) continue;
+          seen.add(k);
+          next.push(t);
+        }
+        if (seen.size > SIGHT) break;
+      }
+      if (seen.size > SIGHT) {
+        for (const T of next) { n++; const outs = moves(T, true).map((m) => apply(B, T, m)).filter((t) => burnt(B, t) < 0); if (outs.length) return { to: outs[0], n }; }
+        return { to: null, n: risky ? LOST : n }; // (most likely lost, and somebody who sees that does not look on)
+      }
+      layer = next;
+    }
+    return { to: null, n: 0 }; // nothing goes on: that is seen without looking at it all
+  };
+  for (let g = 0; g < games; g++) {
+    let S = start(B), n = 0, f = 0;
+    while (!isWon(B, S) && f < TRIES) {
+      const r = nearest(S);
+      n += r.n;
+      if (r.to) S = r.to; else { f++; if (f < TRIES) S = start(B); }
+    }
+    looked.push(n / (1 + f));
+    fails.push(f);
   }
-  all.sort((a, b) => a - b);
-  return all[all.length >> 1];
+  const middle = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+  return { looked: middle(looked), fails: middle(fails) };
 }
 
 /** How many of the extras (features.js) a compiled level uses. */
@@ -73,7 +105,7 @@ export function featuresOf(B) {
  * @param {import('./types').Board} B @param {{ extra?: number }} r @returns {import('./types').Rating}
  */
 export function rate(B, r, seed = 1) {
-  const w = wander(B, seed), features = featuresOf(B);
-  const score = 1.55 * r.extra + 0.95 * Math.log2(1 + w) + 0.14 * B.need + 0.45 * features.length + (B.fuses ? 0.8 : 0);
-  return { score: Math.round(score * 100) / 100, tier: tierOf(score), extra: r.extra, wander: w, features };
+  const { looked, fails } = think(B, seed), features = featuresOf(B);
+  const score = Math.max(0, 1.55 * r.extra + 1.55 * Math.log2(1 + looked) + 0.1 * B.need + 0.5 * features.length + 0.8 * fails - 3.5);
+  return { score: Math.round(score * 100) / 100, tier: tierOf(score), extra: r.extra, looked: Math.round(looked), fails, features };
 }

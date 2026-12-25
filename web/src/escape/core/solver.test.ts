@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { compile } from './board.js';
-import { rate } from './classify.js';
+import { rate, think } from './classify.js';
 import { drawFeatures, FEATURES } from './features.js';
 import { generate, idle, without } from './generator.js';
 import { burnt, isWon, apply, movable, occupancy, reach, replay, start, waysOut } from './play.js';
@@ -80,6 +80,25 @@ test('a level without one of its extras is still a level', () => {
     expect(rate(B, solve(B)).features).toEqual([]);
   }
 }, 30000);
+
+test('a place is free when exits lead to it, however it was found first', () => {
+  // the campaign's level 71 as it was: 14 moves were said to be the fewest, and 13 do
+  const l = { rows: ['###444###', '#.......#', '#.......#', '#.......5', '#.......5', '#.......#', '#.......#', '###77666#'], blocks: ['.........', '.A..B..C.', '.ADD.EFC.', '.GGDHHFI.', '.GG.HJKI.', '.LLMMMKI.', '.LLMMNNN.', '.........'], kinds: ['A7i3', 'B7', 'C4', 'D0c4', 'E5', 'F4', 'G0c4', 'H4', 'I4', 'J4i4', 'K5', 'L0c5', 'M4i4', 'N6'], exits: [] };
+  const B = compile(l), r = solve(B);
+  expect(r.par).toBe(13);
+  expect(isWon(B, replay(B, r.moves!)!.at(-1)!)).toBe(true);
+});
+
+test('two moves that only help together are more to look at than one, and one more than none', () => {
+  // red, two cells high, leaves to the right; the stones before it have to go up and down
+  const level = (stones: string) => compile({ rows: ['#####', '###.#', '#...1', '#...1', '###.#', '#####'], blocks: ['.....', '.....', stones.includes('B') ? '.A.B.' : '.A...', stones.includes('C') ? '.A.C.' : '.A...', '.....', '.....'], kinds: ['A1', ...[...stones].map((x) => `${x}0`)], exits: [] });
+  const [none, one, two] = ['', 'B', 'BC'].map((x) => { const B = level(x), r = solve(B); return { extra: r.extra, looked: think(B).looked, score: rate(B, r as never).score }; });
+  expect([none!.extra, one!.extra, two!.extra]).toEqual([0, 1, 2]);
+  expect(none!.looked).toBe(1);
+  expect(one!.looked).toBeGreaterThan(none!.looked);
+  expect(two!.looked).toBeGreaterThan(one!.looked);
+  expect(two!.score).toBeGreaterThan(one!.score);
+});
 
 test('paint that nobody has to use does nothing', () => {
   // red leaves to the left; blue has no exit until the paint makes it red

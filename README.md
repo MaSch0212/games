@@ -857,7 +857,7 @@ game is as it is: `docs/superpowers/specs/2026-12-25-escape-design.md`.
 | `board.js` | The level format (in its header), what makes a level broken, a level made ready for play and search |
 | `play.js` | The rules: where a block can go, which exits take it, what a move changes. The game, the solver and the generator all use these |
 | `solver.js` | The fewest moves: every block needs one move per layer to leave, so the search counts only the moves besides |
-| `classify.js` | The difficulty as one score: the moves that make room, how long somebody wanders who only tries things, and how much there is to watch |
+| `classify.js` | The difficulty as one score: the moves that make room, how many positions somebody looks at who searches for the nearest exit each time, whether that leads into a dead end, and how much there is to watch |
 | `fields.js`, `generator.js` | One level: a field, exits and blocks packed in, changed little by little and solved each time until the score is right; every extra must matter |
 | `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra (three small lessons, then nine levels), then waves that rise |
 | `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |

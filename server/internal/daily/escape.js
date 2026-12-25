@@ -682,70 +682,331 @@ var gen = (function(exports) {
 		}
 		return arr;
 	}
+	// web/src/escape/core/solver.js
+	/** The groups of blocks that are alike, as lists of block indices. */
+	function alike(B) {
+		const by = /* @__PURE__ */ new Map();
+		B.blocks.forEach((b, i) => {
+			const k = [
+				b.shape,
+				!b.color,
+				b.axis,
+				b.ice,
+				b.fuse,
+				b.crate,
+				b.key,
+				b.lock
+			].join();
+			if (!by.has(k)) by.set(k, []);
+			by.get(k).push(i);
+		});
+		return [...by.values()];
+	}
+	/** Whether a block that can leave may always do so at once. */
+	var eagerBoard = (B) => !B.shutters && !B.changes && !B.counts && !B.fuses;
+	/** Whether a move can lose the level: it takes something away that is needed, or the shutters' beat is missed. */
+	var canGoWrong = (B) => B.counts || B.fuses || B.changes || B.paints || B.layers || B.mats || B.shutters;
+	/**
+	* Searches from state S (default: the start). Returns
+	*   { status: 'solved', moves, par, extra, states }   moves: a shortest solution from S, par: its length
+	*   { status: 'stuck', states }                       proven: it cannot be won from S
+	*   { status: 'unknown', states }                     more than maxStates or ms, or no solution within maxExtra
+	* @param {import('./types').Board} B @param {import('./types').State} S @param {{ maxStates?: number, ms?: number, maxExtra?: number }} opts
+	* @returns {import('./types').Solved}
+	*/
+	function solve(B, S = start(B), { maxStates = 4e5, ms = 1e400, maxExtra = 1e400 } = {}) {
+		if (isWon(B, S)) return {
+			status: "solved",
+			moves: [],
+			par: 0,
+			extra: 0,
+			states: 0
+		};
+		if (burnt(B, S) >= 0) return {
+			status: "stuck",
+			states: 0
+		};
+		const n = B.blocks.length, groups = alike(B), eager = eagerBoard(B), t0 = Date.now();
+		const groupOf = new Array(n);
+		for (const g of groups) for (const b of g) groupOf[b] = g.length > 1 ? g : null;
+		const E = B.counts ? B.exits.length : 0, L = n + E + (B.shutters ? 1 : 0);
+		let size = 4096, pool = new Uint16Array(size * L), made = new Uint16Array(size), parent = new Int32Array(size), move = new Int32Array(size), count = 0;
+		let table = new Int32Array(size * 4), mask = table.length - 1;
+		const rec = new Uint16Array(L), T = copy(S), occ = new Uint8Array(B.n);
+		const hash = (a, at) => {
+			let h = 0x811c9dc5;
+			for (let i = 0; i < L; i++) h = Math.imul(h ^ a[at + i], 16777619);
+			return (h ^ h >>> 15) & mask;
+		};
+		const grow = () => {
+			size *= 2;
+			const more = (a, l) => {
+				const b = new a.constructor(l);
+				b.set(a);
+				return b;
+			};
+			pool = more(pool, size * L);
+			made = more(made, size);
+			parent = more(parent, size);
+			move = more(move, size);
+			table = new Int32Array(size * 4);
+			mask = table.length - 1;
+			for (let i = 0; i < count; i++) {
+				let h = hash(pool, i * L);
+				while (table[h]) h = h + 1 & mask;
+				table[h] = i + 1;
+			}
+		};
+		const word = (s, b) => s.pos[b] < 0 ? 0 : s.pos[b] + 1 << 6 | s.skin[b];
+		const write = (s) => {
+			for (let b = 0; b < n; b++) rec[b] = word(s, b);
+			for (const g of groups) if (g.length > 1) for (let i = 1; i < g.length; i++) sink(g, i);
+			for (let e = 0; e < E; e++) rec[n + e] = s.used[e];
+			if (B.shutters) rec[L - 1] = s.moves % 2;
+		};
+		const sink = (g, i) => {
+			const v = rec[g[i]];
+			let j = i;
+			for (; j > 0 && rec[g[j - 1]] > v; j--) rec[g[j]] = rec[g[j - 1]];
+			rec[g[j]] = v;
+		};
+		/** Keeps `rec` when it is new: its number, else -1. */
+		const add = (moves, from, m, list) => {
+			let h = hash(rec, 0);
+			probe: for (; table[h]; h = h + 1 & mask) {
+				const at = (table[h] - 1) * L;
+				for (let i = 0; i < L; i++) if (pool[at + i] !== rec[i]) continue probe;
+				return -1;
+			}
+			table[h] = count + 1;
+			pool.set(rec, count * L);
+			made[count] = moves;
+			parent[count] = from;
+			move[count] = m;
+			list.push(count);
+			if (++count === size) grow();
+			return count - 1;
+		};
+		const load = (i) => {
+			const at = i * L;
+			T.out = 0;
+			for (let b = 0; b < n; b++) {
+				const w = pool[at + b];
+				T.pos[b] = w ? (w >> 6) - 1 : -1;
+				T.skin[b] = w & 63;
+				if (!w && B.blocks[b].color) T.out++;
+			}
+			for (let e = 0; e < E; e++) T.used[e] = pool[at + n + e];
+			T.moves = made[i];
+		};
+		const pack = (b, p, dir) => b | p << 8 | dir + 1 << 16;
+		const finish = (i, extra) => {
+			const path = [];
+			for (let k = i; parent[k] >= 0; k = parent[k]) path.push(k);
+			path.reverse();
+			const moves = [];
+			let cur = copy(S);
+			for (const k of path) {
+				const b = move[k] & 255, p = move[k] >> 8 & 255, dir = (move[k] >> 16) - 1, was = (pool[parent[k] * L + b] >> 6) - 1;
+				const real = (groupOf[b] ?? [b]).find((x) => cur.pos[x] === was);
+				const m = dir < 0 ? [real, p] : [
+					real,
+					p,
+					dir
+				];
+				moves.push(m);
+				cur = apply(B, cur, m);
+			}
+			return {
+				status: "solved",
+				moves,
+				par: moves.length,
+				extra,
+				states: count
+			};
+		};
+		let layer = [];
+		write(S);
+		add(S.moves, -1, 0, layer);
+		for (let extra = 0; layer.length; extra++) {
+			const next = [], shut = [];
+			for (let i = 0; i < layer.length; i++) {
+				const at = layer[i];
+				if (count > maxStates || (i & 255) === 0 && Date.now() - t0 > ms) return {
+					status: "unknown",
+					states: count
+				};
+				load(at);
+				occupancy(B, T, occ);
+				let gone = false;
+				for (let b = 0; b < n && !gone; b++) {
+					if (!(T.skin[b] >> 3) || !movable(B, T, b)) continue;
+					const lanes = B.shapes[B.blocks[b].shape].lanes;
+					for (const p of reach(B, T, b, occ)) {
+						if (!lanes[p]) continue;
+						for (const l of waysOut(B, T, b, p, occ)) {
+							const t = apply(B, T, [
+								b,
+								p,
+								l.dir
+							]);
+							if (B.fuses && burnt(B, t) >= 0) continue;
+							write(t);
+							const k = add(t.moves, at, pack(b, p, l.dir), layer);
+							if (k >= 0 && isWon(B, t)) return finish(k, extra);
+							if (eager && t.pos[b] < 0) {
+								gone = true;
+								break;
+							}
+						}
+						if (gone) break;
+					}
+				}
+				if (!gone) shut.push(at);
+			}
+			if (extra === maxExtra) return {
+				status: shut.length ? "unknown" : "stuck",
+				states: count
+			};
+			for (let i = 0; i < shut.length; i++) {
+				const at = shut[i];
+				if (count > maxStates || (i & 255) === 0 && Date.now() - t0 > ms) return {
+					status: "unknown",
+					states: count
+				};
+				load(at);
+				occupancy(B, T, occ);
+				if (B.fuses && (T.moves++, burnt(B, T) >= 0)) continue;
+				for (let b = 0; b < n; b++) {
+					if (!movable(B, T, b)) continue;
+					const list = reach(B, T, b, occ), g = groupOf[b], skin = T.skin[b];
+					for (let j = 1; j < list.length; j++) {
+						const p = list[j], paint = paintAt(B, b, p);
+						rec.set(pool.subarray(at * L, at * L + L));
+						rec[b] = p + 1 << 6 | (paint ? paint * 8 + (skin & 7) : skin);
+						if (g) for (let x = 1; x < g.length; x++) sink(g, x);
+						if (B.shutters) rec[L - 1] ^= 1;
+						add(made[at] + 1, at, pack(b, p, -1), next);
+					}
+				}
+			}
+			layer = next;
+		}
+		return {
+			status: "stuck",
+			states: count
+		};
+	}
 	// web/src/escape/core/classify.js
 	/** The score from which on a level is Medium, Hard, Expert, Master. */
 	var LINES = [
 		6,
 		10,
 		14,
-		18.5
+		19.5
 	];
 	/** The middle of each tier's scores, what the generator aims at. */
 	var AIM = [
 		4,
 		8,
 		12,
-		16.2,
-		21
+		16.7,
+		23
 	];
 	var tierOf = (score) => 1 + LINES.filter((l) => score >= l).length;
-	var GAMES = 14;
-	var LIMIT = 400;
+	var GAMES = 3;
+	var SIGHT = 1200;
+	var TRIES = 3;
+	var LOST = 100;
 	/**
-	* How many moves besides those through exits a player makes who takes an exit when there is one and else drags any block
-	* anywhere: the middle of several games, each at most LIMIT (one that is stuck starts over and counts on). Fuses do not
-	* count here: somebody who sees one burn deals with it first.
+	* How much somebody has to think who looks ahead: they take an exit when there is one, else search for the nearest one, all
+	* they can do with one move, with two, and so on, and go there. `looked`: the positions looked at in a whole game, `fails`:
+	* how often the nearest exit led to where nothing goes on (or no further than SIGHT positions) and they started over; both
+	* the middle of several games. Fuses that would run out are seen.
 	*/
-	function wander(B, seed = 1, games = GAMES) {
-		const rng = makeRng(seed), occ = new Uint8Array(B.n), all = [];
-		for (let g = 0; g < games; g++) {
-			let S = start(B), n = 0, idle = 0;
-			while (n < LIMIT && !isWon(B, S)) {
-				occupancy(B, S, occ);
-				const outs = [], rest = [];
-				for (let b = 0; b < B.blocks.length; b++) {
-					if (!movable(B, S, b)) continue;
-					const list = reach(B, S, b, occ);
-					for (const p of list) for (const l of waysOut(B, S, b, p, occ)) outs.push([
-						b,
-						p,
-						l.dir
-					]);
-					if (list.length > 1) rest.push([b, list]);
-				}
-				if (outs.length) {
-					S = apply(B, S, outs[Math.floor(rng() * outs.length)]);
-					idle = 0;
-				} else if (rest.length) {
-					const [b, list] = rest[Math.floor(rng() * rest.length)];
-					S = apply(B, S, [b, list[1 + Math.floor(rng() * (list.length - 1))]]);
+	function think(B, seed = 1, games = GAMES) {
+		const risky = canGoWrong(B);
+		const rng = makeRng(seed), occ = new Uint8Array(B.n), looked = [], fails = [];
+		const key = (S) => String.fromCharCode(...S.pos, ...S.skin, ...S.used, S.moves % 2);
+		/** All moves of S: through exits, or else the others. */
+		const moves = (S, exits) => {
+			const out = [];
+			occupancy(B, S, occ);
+			for (let b = 0; b < B.blocks.length; b++) {
+				if (exits && !B.blocks[b].color || !movable(B, S, b)) continue;
+				const list = reach(B, S, b, occ);
+				if (exits) for (const p of list) for (const l of waysOut(B, S, b, p, occ)) out.push([
+					b,
+					p,
+					l.dir
+				]);
+				else for (let i = 1; i < list.length; i++) out.push([b, list[i]]);
+			}
+			return out;
+		};
+		/** The state after the nearest exit, or null; n: positions looked at. */
+		const nearest = (S) => {
+			let layer = [S], n = 0;
+			const seen = /* @__PURE__ */ new Set([key(S)]);
+			while (layer.length) {
+				for (const T of shuffle(rng, layer)) {
 					n++;
-					idle++;
-				} else {
-					S = start(B);
-					n += 5;
-					idle = 0;
+					const outs = moves(T, true).map((m) => apply(B, T, m)).filter((t) => burnt(B, t) < 0);
+					if (outs.length) return {
+						to: outs[Math.floor(rng() * outs.length)],
+						n
+					};
 				}
-				if (idle > 60) {
-					S = start(B);
-					n += 5;
-					idle = 0;
+				const next = [];
+				for (const T of layer) {
+					for (const m of moves(T, false)) {
+						const t = apply(B, T, m), k = key(t);
+						if (seen.has(k) || burnt(B, t) >= 0) continue;
+						seen.add(k);
+						next.push(t);
+					}
+					if (seen.size > SIGHT) break;
+				}
+				if (seen.size > SIGHT) {
+					for (const T of next) {
+						n++;
+						const outs = moves(T, true).map((m) => apply(B, T, m)).filter((t) => burnt(B, t) < 0);
+						if (outs.length) return {
+							to: outs[0],
+							n
+						};
+					}
+					return {
+						to: null,
+						n: risky ? LOST : n
+					};
+				}
+				layer = next;
+			}
+			return {
+				to: null,
+				n: 0
+			};
+		};
+		for (let g = 0; g < games; g++) {
+			let S = start(B), n = 0, f = 0;
+			while (!isWon(B, S) && f < TRIES) {
+				const r = nearest(S);
+				n += r.n;
+				if (r.to) S = r.to;
+				else {
+					f++;
+					if (f < TRIES) S = start(B);
 				}
 			}
-			all.push(Math.min(n, LIMIT));
+			looked.push(n / (1 + f));
+			fails.push(f);
 		}
-		all.sort((a, b) => a - b);
-		return all[all.length >> 1];
+		const middle = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+		return {
+			looked: middle(looked),
+			fails: middle(fails)
+		};
 	}
 	/** How many of the extras (features.js) a compiled level uses. */
 	function featuresOf(B) {
@@ -772,13 +1033,14 @@ var gen = (function(exports) {
 	* @param {import('./types').Board} B @param {{ extra?: number }} r @returns {import('./types').Rating}
 	*/
 	function rate(B, r, seed = 1) {
-		const w = wander(B, seed), features = featuresOf(B);
-		const score = 1.55 * r.extra + .95 * Math.log2(1 + w) + .14 * B.need + .45 * features.length + (B.fuses ? .8 : 0);
+		const { looked, fails } = think(B, seed), features = featuresOf(B);
+		const score = Math.max(0, 1.55 * r.extra + 1.55 * Math.log2(1 + looked) + .1 * B.need + .5 * features.length + .8 * fails - 3.5);
 		return {
 			score: Math.round(score * 100) / 100,
 			tier: tierOf(score),
 			extra: r.extra,
-			wander: w,
+			looked: Math.round(looked),
+			fails,
 			features
 		};
 	}
@@ -917,213 +1179,6 @@ var gen = (function(exports) {
 			h,
 			at: new Uint8Array(w * h).fill(1),
 			kind: "box"
-		};
-	}
-	// web/src/escape/core/solver.js
-	/** The groups of blocks that are alike, as lists of block indices. */
-	function alike(B) {
-		const by = /* @__PURE__ */ new Map();
-		B.blocks.forEach((b, i) => {
-			const k = [
-				b.shape,
-				!b.color,
-				b.axis,
-				b.ice,
-				b.fuse,
-				b.crate,
-				b.key,
-				b.lock
-			].join();
-			if (!by.has(k)) by.set(k, []);
-			by.get(k).push(i);
-		});
-		return [...by.values()];
-	}
-	/** Whether a block that can leave may always do so at once. */
-	var eagerBoard = (B) => !B.shutters && !B.changes && !B.counts && !B.fuses;
-	/**
-	* Searches from state S (default: the start). Returns
-	*   { status: 'solved', moves, par, extra, states }   moves: a shortest solution from S, par: its length
-	*   { status: 'stuck', states }                       proven: it cannot be won from S
-	*   { status: 'unknown', states }                     more than maxStates or ms, or no solution within maxExtra
-	* @param {import('./types').Board} B @param {import('./types').State} S @param {{ maxStates?: number, ms?: number, maxExtra?: number }} opts
-	* @returns {import('./types').Solved}
-	*/
-	function solve(B, S = start(B), { maxStates = 4e5, ms = 1e400, maxExtra = 1e400 } = {}) {
-		if (isWon(B, S)) return {
-			status: "solved",
-			moves: [],
-			par: 0,
-			extra: 0,
-			states: 0
-		};
-		if (burnt(B, S) >= 0) return {
-			status: "stuck",
-			states: 0
-		};
-		const n = B.blocks.length, groups = alike(B), eager = eagerBoard(B), t0 = Date.now();
-		const groupOf = new Array(n);
-		for (const g of groups) for (const b of g) groupOf[b] = g.length > 1 ? g : null;
-		const E = B.counts ? B.exits.length : 0, L = n + E + (B.shutters ? 1 : 0);
-		let size = 4096, pool = new Uint16Array(size * L), made = new Uint16Array(size), parent = new Int32Array(size), move = new Int32Array(size), count = 0;
-		let table = new Int32Array(size * 4), mask = table.length - 1;
-		const rec = new Uint16Array(L), T = copy(S), occ = new Uint8Array(B.n);
-		const hash = (a, at) => {
-			let h = 0x811c9dc5;
-			for (let i = 0; i < L; i++) h = Math.imul(h ^ a[at + i], 16777619);
-			return (h ^ h >>> 15) & mask;
-		};
-		const grow = () => {
-			size *= 2;
-			const more = (a, l) => {
-				const b = new a.constructor(l);
-				b.set(a);
-				return b;
-			};
-			pool = more(pool, size * L);
-			made = more(made, size);
-			parent = more(parent, size);
-			move = more(move, size);
-			table = new Int32Array(size * 4);
-			mask = table.length - 1;
-			for (let i = 0; i < count; i++) {
-				let h = hash(pool, i * L);
-				while (table[h]) h = h + 1 & mask;
-				table[h] = i + 1;
-			}
-		};
-		const word = (s, b) => s.pos[b] < 0 ? 0 : s.pos[b] + 1 << 6 | s.skin[b];
-		const write = (s) => {
-			for (let b = 0; b < n; b++) rec[b] = word(s, b);
-			for (const g of groups) if (g.length > 1) for (let i = 1; i < g.length; i++) sink(g, i);
-			for (let e = 0; e < E; e++) rec[n + e] = s.used[e];
-			if (B.shutters) rec[L - 1] = s.moves % 2;
-		};
-		const sink = (g, i) => {
-			const v = rec[g[i]];
-			let j = i;
-			for (; j > 0 && rec[g[j - 1]] > v; j--) rec[g[j]] = rec[g[j - 1]];
-			rec[g[j]] = v;
-		};
-		/** Keeps `rec` when it is new: its number, else -1. */
-		const add = (moves, from, m, list) => {
-			let h = hash(rec, 0);
-			probe: for (; table[h]; h = h + 1 & mask) {
-				const at = (table[h] - 1) * L;
-				for (let i = 0; i < L; i++) if (pool[at + i] !== rec[i]) continue probe;
-				return -1;
-			}
-			table[h] = count + 1;
-			pool.set(rec, count * L);
-			made[count] = moves;
-			parent[count] = from;
-			move[count] = m;
-			list.push(count);
-			if (++count === size) grow();
-			return count - 1;
-		};
-		const load = (i) => {
-			const at = i * L;
-			T.out = 0;
-			for (let b = 0; b < n; b++) {
-				const w = pool[at + b];
-				T.pos[b] = w ? (w >> 6) - 1 : -1;
-				T.skin[b] = w & 63;
-				if (!w && B.blocks[b].color) T.out++;
-			}
-			for (let e = 0; e < E; e++) T.used[e] = pool[at + n + e];
-			T.moves = made[i];
-		};
-		const pack = (b, p, dir) => b | p << 8 | dir + 1 << 16;
-		const finish = (i, extra) => {
-			const path = [];
-			for (let k = i; parent[k] >= 0; k = parent[k]) path.push(k);
-			path.reverse();
-			const moves = [];
-			let cur = copy(S);
-			for (const k of path) {
-				const b = move[k] & 255, p = move[k] >> 8 & 255, dir = (move[k] >> 16) - 1, was = (pool[parent[k] * L + b] >> 6) - 1;
-				const real = (groupOf[b] ?? [b]).find((x) => cur.pos[x] === was);
-				const m = dir < 0 ? [real, p] : [
-					real,
-					p,
-					dir
-				];
-				moves.push(m);
-				cur = apply(B, cur, m);
-			}
-			return {
-				status: "solved",
-				moves,
-				par: moves.length,
-				extra,
-				states: count
-			};
-		};
-		let layer = [];
-		write(S);
-		add(S.moves, -1, 0, layer);
-		const lists = new Array(n);
-		for (let extra = 0; layer.length; extra++) {
-			if (extra > maxExtra) return {
-				status: "unknown",
-				states: count
-			};
-			const next = [];
-			for (let i = 0; i < layer.length; i++) {
-				const at = layer[i];
-				if (count > maxStates || (i & 255) === 0 && Date.now() - t0 > ms) return {
-					status: "unknown",
-					states: count
-				};
-				load(at);
-				occupancy(B, T, occ);
-				let gone = false;
-				for (let b = 0; b < n && !gone; b++) {
-					lists[b] = null;
-					if (!movable(B, T, b)) continue;
-					const list = lists[b] = reach(B, T, b, occ), lanes = B.shapes[B.blocks[b].shape].lanes;
-					if (!(T.skin[b] >> 3)) continue;
-					for (const p of list) {
-						if (!lanes[p]) continue;
-						for (const l of waysOut(B, T, b, p, occ)) {
-							const t = apply(B, T, [
-								b,
-								p,
-								l.dir
-							]);
-							if (B.fuses && burnt(B, t) >= 0) continue;
-							write(t);
-							const k = add(t.moves, at, pack(b, p, l.dir), layer);
-							if (k >= 0 && isWon(B, t)) return finish(k, extra);
-							if (eager && t.pos[b] < 0) {
-								gone = true;
-								break;
-							}
-						}
-						if (gone) break;
-					}
-				}
-				if (gone) continue;
-				if (B.fuses && (T.moves++, burnt(B, T) >= 0)) continue;
-				for (let b = 0; b < n; b++) {
-					if (!lists[b] || lists[b].length < 2) continue;
-					const g = groupOf[b], skin = T.skin[b];
-					for (let j = 1; j < lists[b].length; j++) {
-						const p = lists[b][j], paint = paintAt(B, b, p);
-						rec.set(pool.subarray(at * L, at * L + L));
-						rec[b] = p + 1 << 6 | (paint ? paint * 8 + (skin & 7) : skin);
-						if (g) for (let x = 1; x < g.length; x++) sink(g, x);
-						if (B.shutters) rec[L - 1] ^= 1;
-						add(made[at] + 1, at, pack(b, p, -1), next);
-					}
-				}
-			}
-			layer = next;
-		}
-		return {
-			status: "stuck",
-			states: count
 		};
 	}
 	// web/src/escape/core/generator.js
@@ -1731,16 +1786,19 @@ var gen = (function(exports) {
 	* cleared was found in the time. `exact`: it is of the tier and every extra matters.
 	*   w, h: the field's size without its walls (else one of the tier's); mask: a field drawn already ({ w, h, at })
 	*   timeMs: how long to look; maxStates: how large one search may get
-	* @param {{ tier: number, features?: string[], seed?: number, timeMs?: number, w?: number, h?: number, maxStates?: number, outlines?: string[], mask?: any, fill?: number, aim?: number, plan?: import('./types').Plan }} opts
+	* @param {{ tier: number, features?: string[], seed?: number, timeMs?: number, w?: number, h?: number, maxStates?: number, outlines?: string[], mask?: any, fill?: number, aim?: number, plan?: import('./types').Plan, spare?: boolean }} opts
 	* @returns {import('./types').Generated | null}
 	*/
-	function generate({ tier, features = [], seed = 1, timeMs = 1e4, w = 0, h = 0, maxStates = 4e4, outlines = Object.keys(OUTLINES), mask = null, fill = 0, aim = AIM[tier - 1], plan = PLAN[tier] }) {
+	function generate({ tier, features = [], seed = 1, timeMs = 1e4, w = 0, h = 0, maxStates = 4e4, outlines = Object.keys(OUTLINES), mask = null, fill = 0, aim = AIM[tier - 1], plan = PLAN[tier], spare = false }) {
 		const rng = makeRng(seed), t0 = Date.now(), over = () => Date.now() - t0 > timeMs;
 		let best = null;
 		const look = (D) => {
 			const level = toLevel(D), B = compile(level);
 			if (B.errors || !hopeful(B)) return null;
-			const r = solve(B, void 0, { maxStates });
+			const r = solve(B, void 0, {
+				maxStates,
+				maxExtra: Math.ceil((aim + 4) / 2.2)
+			});
 			if (r.status !== "solved") return null;
 			const rating = rate(B, r), missing = features.filter((f) => !rating.features.includes(f)).length;
 			const off = Math.abs(rating.score - aim) + 5 * missing;
@@ -1791,7 +1849,7 @@ var gen = (function(exports) {
 				off,
 				exact
 			};
-			if (exact) break;
+			if (exact || spare && cur.rating.tier === tier && features.every((x) => cur.rating.features.includes(x))) break;
 		}
 		return best;
 	}
@@ -1853,6 +1911,7 @@ var gen = (function(exports) {
 				features: f,
 				seed: s,
 				timeMs: Math.min(left, Math.max(1500, timeMs * .45)),
+				spare: !features,
 				...rest
 			});
 			if (!g) continue;
