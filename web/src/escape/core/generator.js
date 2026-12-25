@@ -293,13 +293,15 @@ export function without(level, feature) {
     plainExit(letters((e) => /l$/.test(e)));
     if (!level.kinds.some((k) => k.length > 1 && /l$/.test(k))) out.kinds = swap((k) => k[0] + k.slice(1).replace(/k$/, ''));
   } else if (feature === 'mat') clear(/[a-g]/g);
+  else if (feature === 'paint') clear(/[t-z]/g);
   else return null;
   return out;
 }
 
 /**
  * Whether each extra does something: without it fewer moves would do (a fuse: the best solution without it lets it run
- * out). Layers, changing exits and paint always do: the level could not be cleared, or not the same way, without.
+ * out; paint: the level could not be cleared without it, or not in as few moves). Layers and changing exits always do: the
+ * level could not be cleared, or not the same way, without.
  */
 export function idle(level, r, features, maxStates) {
   return features.filter((f) => {
@@ -307,8 +309,10 @@ export function idle(level, r, features, maxStates) {
     if (!l) return false;
     const B = compile(l);
     if (B.errors) return false;
-    const q = solve(B, undefined, { maxStates });
+    // (paint: only a way without it that is as short counts, and looking no further than that decides it soon)
+    const q = solve(B, undefined, { maxStates, maxExtra: f === 'paint' ? r.par - B.need - B.blocks.filter((b) => b.inner).length : Infinity });
     if (q.status !== 'solved') return false;
+    if (f === 'paint') return true;
     if (f !== 'fuse') return q.par >= r.par;
     if (q.par < r.par) return false;
     const left = new Map(q.moves.map(([b, , d], i) => [b, d === undefined ? 0 : i + 1])), F = compile(level);

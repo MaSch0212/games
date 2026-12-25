@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { compile } from './board.js';
 import { rate } from './classify.js';
 import { drawFeatures, FEATURES } from './features.js';
-import { generate, without } from './generator.js';
+import { generate, idle, without } from './generator.js';
 import { burnt, isWon, apply, movable, occupancy, reach, replay, start, waysOut } from './play.js';
 import { makeRng } from './random.js';
 import { canGoWrong, solve } from './solver.js';
@@ -73,13 +73,21 @@ test('a position that cannot be won is said to be stuck', () => {
 });
 
 test('a level without one of its extras is still a level', () => {
-  for (const f of ['stone', 'arrow', 'ice', 'fuse', 'lock', 'shutter', 'count', 'mat', 'crate', 'frost', 'latch']) {
+  for (const f of ['stone', 'arrow', 'ice', 'fuse', 'lock', 'shutter', 'count', 'mat', 'crate', 'frost', 'latch']) { // (paint: without it many a level cannot be cleared)
     const g = generate({ tier: 2, features: [f], seed: 3, timeMs: 1500 })!;
     const B = compile(without(g.level, f)!);
     expect([f, B.errors]).toEqual([f, undefined]);
     expect(rate(B, solve(B)).features).toEqual([]);
   }
 }, 30000);
+
+test('paint that nobody has to use does nothing', () => {
+  // red leaves to the left; blue has no exit until the paint makes it red
+  const l = { rows: ['######', '1.t..#', '######'], blocks: ['......', '.A..B.', '......'], kinds: ['A1', 'B2'], exits: [] }, par = (x: typeof l) => solve(compile(x)).par!;
+  expect(idle(l, { par: par(l) } as never, ['paint'], 10000)).toEqual([]);
+  const spare = { ...l, kinds: ['A1', 'B1'] };
+  expect(idle(spare, { par: par(spare) } as never, ['paint'], 10000)).toEqual(['paint']);
+});
 
 test('taking the locks off the blocks leaves the keys a locked exit needs, and the other way round', () => {
   const l = { rows: ['######', '1....A', '1....#', '######'], blocks: ['......', '.C..D.', '.E....', '......'], kinds: ['C1k', 'D2', 'E1l'], exits: ['A2l'] };
