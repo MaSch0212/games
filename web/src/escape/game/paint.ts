@@ -27,7 +27,8 @@ export type ViewExit = { cells: number[]; color: number; other: number; shutter:
 /** What is drawn. */
 export type View = { W: number; H: number; floor: ArrayLike<number>; mat: ArrayLike<number>; paint: ArrayLike<number>; exits: ViewExit[]; blocks: (ViewBlock | null)[] };
 
-const outward = (W: number, floor: ArrayLike<number>, cells: number[]) => { const d = [0, 1, 2, 3].find((k) => cells.every((c) => floor[c - DY[k]! * W - DX[k]!])); return d ?? 0; };
+/** Which way an exit leads. In a corner up or down, as core/board.js compile has it (`across`). */
+const outward = (W: number, floor: ArrayLike<number>, cells: number[]) => { const d = [0, 2, 1, 3].find((k) => cells.every((c) => floor[c - DY[k]! * W - DX[k]!])); return d ?? 0; };
 
 /** A board in play, as it stands. */
 export function viewOf(B: Board, S: State): View {
@@ -51,7 +52,7 @@ export function viewOfLayout(l: Layout): View {
     const ch = text[c]!;
     if (seen.has(c) || !/[1-7A-Z]/.test(ch)) continue;
     const spec = /\d/.test(ch) ? { color: Number(ch), other: 0, shutter: '', count: 0 } : readExit(l.exits.find((e) => e[0] === ch) ?? '') ?? { color: 1, other: 0, shutter: '', count: 0 };
-    const cells = [c], step = floor[c - 1] || floor[c + 1] ? W : 1;
+    const cells = [c], step = text[c + 1] === ch && (c + 1) % W ? 1 : W;
     while (text[cells.at(-1)! + step] === ch && (step === W || (cells.at(-1)! + 1) % W)) cells.push(cells.at(-1)! + step);
     cells.forEach((x) => seen.add(x));
     exits.push({ cells, color: spec.color, other: spec.other, shutter: !!spec.shutter, open: spec.shutter !== 'c', count: spec.count, dir: outward(W, floor, cells) });

@@ -103,3 +103,17 @@ test('what a level may not be', () => {
   expect(errors(['#####', '#.aa1', '#####'], ['.....', '...A.', '.....'], ['A2'])).toEqual(['blockMat']);
   expect(errors(['###'], ['...'], [])).toEqual(['size']);
 });
+
+test('a field with more exits than a byte counts still lets blocks out', () => {
+  const rows = Array.from({ length: 16 }, (_, y) => `#${y === 15 ? '#'.repeat(14) : y % 3 === 1 ? '.'.repeat(14) : (y % 2 ? '21' : '12').repeat(7)}#`);
+  const B = board(rows, rows.map((_, y) => (y === 13 ? '.A..............' : '.'.repeat(16))), ['A1']), S = start(B);
+  expect(B.exits.length).toBe(140);
+  expect(waysOut(B, S, 0, S.pos[0], occupancy(B, S)).map((l) => l.dir)).toEqual([0, 2]);
+});
+
+test('a block painted on a carpet does not leave across it', () => {
+  const B = board(['####', 'BavA', 'B..A', '####'], ['....', '....', '.AA.', '....'], ['A1'], ['A1x2', 'B3x1']);
+  const T = apply(B, start(B), [0, at(B, 1, 1)]);
+  expect(colorOf(T, 0)).toBe(3);
+  expect(allowed(B, T, [0, at(B, 1, 1), 3])).toBe(false);
+});
