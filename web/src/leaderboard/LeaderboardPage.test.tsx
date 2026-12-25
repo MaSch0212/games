@@ -12,7 +12,7 @@ const value = (rank: number, username: string, score: number, me = false): Entry
 const own = (e: Entry, rank: number, username: string, behind: number): Entry => ({ ...e, next: { rank, username, behind } });
 const none = (game: string, mode?: string, unit?: 'points' | 'ms'): Board => ({ game, mode, unit, levels: 3, entries: [], me: null });
 
-type Server = { boards?: Board[] | (() => Board[] | Response | Promise<Board[]>); providers?: string[]; profile?: object | null };
+type Server = { boards?: Board[] | (() => Board[] | Response | Promise<Board[]>); providers?: string[]; profile?: object | null; /** there is no list of games */ noGames?: boolean };
 /** `profile`: whose account it is; null or none: nobody is signed in. */
 async function serve(s: Server) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -20,7 +20,7 @@ async function serve(s: Server) {
       const got = await (typeof s.boards === 'function' ? s.boards() : s.boards ?? []);
       return got instanceof Response ? got : Response.json({ boards: got });
     }
-    if (url === '/games.json') return Response.json(['crates', 'bubbles', 'hive', 'jewels'].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), path: `/${id}`, icon: 'gem' })));
+    if (url === '/games.json' && !s.noGames) return Response.json(['crates', 'bubbles', 'hive', 'jewels'].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), path: `/${id}`, icon: 'gem' })));
     if (url === '/api/auth/providers') return Response.json({ providers: s.providers ?? ['google'] });
     if (url === '/api/account') return s.profile ? Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }], ...s.profile }) : new Response('{}', { status: 401 });
     if (url === '/api/account/username') return Response.json({ username: JSON.parse(String(init?.body)).username });
@@ -163,6 +163,13 @@ test('the picker has everything and the games with a board, each with the own pl
   page();
   await screen.findByText('Nobody is here yet');
   expect(entries()).toEqual([['Overall', '#7', 'Overall, place 7'], ['Crates', '#4', 'Crates, place 4'], ['Bubbles', '', '']]);
+});
+
+test('without a list of games the picker offers those of the boards', async () => {
+  await serve({ boards: [none('overall'), none('crates'), none('bubbles'), none('bubbles', 'zen', 'points')], noGames: true });
+  page();
+  await screen.findByText('Nobody is here yet');
+  expect(entries().map(([name]) => name)).toEqual(['Overall', 'crates', 'bubbles']);
 });
 
 test('choosing a game leads to its address; an address of a board opens it', async () => {

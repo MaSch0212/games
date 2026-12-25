@@ -111,8 +111,13 @@ export function LeaderboardPage(props: AppPageProps) {
     const rank = boards()?.find((b) => b.game === id && !b.mode)?.me?.rank;
     return { id, name, icon, ...(rank ? { value: `#${fmt(rank)}`, says: t('myPlace', { n: fmt(rank) }) } : {}) };
   };
-  // the games with a board; all of them until the boards are there
-  const picks = createMemo(() => (games() ?? []).filter((g) => boards()?.some((b) => b.game === g.id) ?? true).map((g) => entry(g.id, gameTitle(g), g.icon ?? 'gamepad-2')));
+  // the games with a board; all of them until the boards are there, and the boards' own where there is no list of games
+  const picks = createMemo(() => {
+    const listed = games() ?? [], all = boards();
+    const ids = listed.length ? listed.map((g) => g.id).filter((id) => all?.some((b) => b.game === id) ?? true)
+      : [...new Set(all?.map((b) => b.game))].filter((id) => id !== 'overall');
+    return ids.map((id) => entry(id, title(id), gameOf(id)?.icon ?? 'gamepad-2'));
+  });
   /** over a run that is timed: it is not saved, so signing in from here ends it */
   const run = () => !!props.over && boards()?.some((b) => keyOf(b) === props.start && timed(b));
 

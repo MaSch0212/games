@@ -173,7 +173,7 @@ Begun is seen: however small the share, there is a rounded piece.
 
 One of two to four, all visible: the parts of a tab, the scope of a list. More than four, or long names: a `Menu`. `wide` across a phone's
 page, in parts of the same width whatever stands in them; `columns` in rows of so many (outfits). For the tabs of a page use `PageFrame`.
-`gold` (the chosen one filled in gold) for a setting, the boards of the leaderboard and the halves of the help. A filter, or the views of an
+`gold` (the chosen one filled in gold) for a setting and the halves of the help. A filter, or the views of an
 overview's tab, stand on a page that has its gold button already: without.
 
 ### `Toggle`

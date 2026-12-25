@@ -1,11 +1,14 @@
 import { Route, Router } from '@solidjs/router';
-import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { achievements } from '../../achievements/store';
 import * as account from '../account';
 import { OverLevel, type LevelPage } from './OverLevel';
 
 const left = vi.fn(), key = vi.fn();
+// without a game that has achievements, their page has none to open on
+achievements.register({ game: 'hive', defs: [], counters: [], groups: [], ready: async () => {}, values: () => ({}) });
 beforeEach(async () => {
   left.mockClear(); key.mockClear();
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -51,11 +54,15 @@ test('signing in from there leads back to the level', () => {
   expect(screen.getByRole('link', { name: /Continue with Google/ }).getAttribute('href')).toContain(encodeURIComponent('/hive/level/3'));
 });
 
-test("the leaderboard opens on the game's tab, and another tab does not leave the level", async () => {
+/** The picker's button. */
+const picker = () => within(screen.getByRole('group', { name: 'Choose a game' })).getByRole('button');
+
+test("the leaderboard opens on the game, and choosing another one does not leave the level", async () => {
   level('leaderboard');
-  expect((await screen.findByRole('tab', { name: 'Hive' })).getAttribute('aria-selected')).toBe('true');
-  fireEvent.click(screen.getByRole('tab', { name: 'Crates' }));
-  await vi.waitFor(() => expect(screen.getByRole('tab', { name: 'Crates' }).getAttribute('aria-selected')).toBe('true'));
+  await vi.waitFor(() => expect(picker().textContent).toBe('Hive'));
+  fireEvent.click(picker());
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Choose a game' })).getByRole('button', { name: 'Crates' }));
+  await vi.waitFor(() => expect(picker().textContent).toBe('Crates'));
   expect(location.pathname + location.hash).toBe('/hive/level/3');
   expect(left).not.toHaveBeenCalled();
 });
@@ -67,9 +74,10 @@ test('in the leaderboard, only signing in leaves the level, and it leads back to
   expect(screen.getAllByRole('link')).toEqual([signIn]);
 });
 
-test("the achievements open on the game's tab", async () => {
+test("the achievements open on the game", async () => {
   level('achievements');
   expect(screen.getByRole('dialog', { name: 'Achievements' })).toBeTruthy();
+  await vi.waitFor(() => expect(picker().textContent).toBe('Hive'));
 });
 
 test("an admin's way to the statistics of all players is on the settings page only, as it would leave the level", async () => {
