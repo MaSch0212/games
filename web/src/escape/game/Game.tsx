@@ -61,7 +61,9 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
   const navigate = useNavigate();
   const session = createSession(def), { B } = session;
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'tip' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
-  const [lost, setLost] = createSignal(false), [stuck, setStuck] = createSignal(false);
+  const [lost, setLost] = createSignal(false), [stuckHere, setStuckHere] = createSignal(false);
+  /** The level cannot be won from here; a level won or lost has its own card. */
+  const stuck = () => stuckHere() && !session.won() && session.lost() < 0;
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   /** which message is open, at its tool; a move closes it */
   const [note, setNote] = createSignal<'tip' | 'stuck' | null>(null);
@@ -87,9 +89,8 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
   // ---- stuck, and tips ----
   const checks = createTipFinder(def), tips = createTipFinder(def);
   const watch = createStuckWatch(B, (s) => checks.find(s, true), (v) => {
-    if (lost()) return;
-    if (v) { sfx('stuck'); setNote('stuck'); } else if (note() === 'stuck') setNote(null);
-    setStuck(v);
+    setStuckHere(v);
+    if (stuck()) { sfx('stuck'); setNote('stuck'); } else if (note() === 'stuck') setNote(null);
   });
   /** How many moves an undo takes back: to the last position that is not proved lost, else one. */
   const backBy = () => { session.history(); stuck(); return Math.max(1, watch.back()); };
@@ -149,7 +150,6 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
     if (session.won()) { won(); return; }
     watch.look(session.history());
     if (burnt) {
-      setStuck(false);
       lostTimer = setTimeout(() => { setLost(true); jingle('lose'); }, calm() ? 0 : 500);
     }
   }
@@ -185,7 +185,6 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
 
   function won() {
     setNote(null);
-    setStuck(false);
     const made = session.moves(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), hadOptimal = save.optimal(def.id), { par } = def, three = starLimits(par).three;
     const r = save.recordWin(def, made, session.usedUndo(), tipped, !!props.daily && props.daily === localToday(now()));
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
@@ -214,7 +213,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
     input = attachInput(stage, {
       session, renderer: () => renderer!, free, make,
       refuse: (b) => { sfx(REFUSED.id, REFUSED); if (b >= 0) renderer!.refuse(b); },
-      slid: (first) => { const s = first ? TAKE : SLIDE; sfx(s.id, s); if (first) { setNote(null); setTipNote(tip() ? tipNote() : null); } },
+      slid: (first) => { const s = first ? TAKE : SLIDE; sfx(s.id, s); if (first) { setNote(null); setTipNote(tip() || tipBusy() ? tipNote() : null); } },
       key: (e) => {
         if (help() || (overlayOpen() && !(win() && onTop('.ui-win')))) return true;
         if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }

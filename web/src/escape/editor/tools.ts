@@ -49,8 +49,10 @@ function moved(l: Layout, w: number, h: number, dx: number, dy: number): Layout 
 
 /** A level put in the middle of the sheet. */
 export function sheetOf(l: Layout): Layout {
-  const box = used(l.rows) ?? [0, 0, 0, 0];
-  return moved(l, N, N, Math.floor((N - (box[2] - box[0] + 1)) / 2) - box[0], Math.floor((N - (box[3] - box[1] + 1)) / 2) - box[1]);
+  const box = used(l.rows) ?? [0, 0, 0, 0], floor = used(l.rows.map((r) => r.replace(/[1-7A-Z]/g, '#'))) ?? box;
+  // a cell of wall stays free on every side of the floor, so an exit fits everywhere
+  const by = (i: 0 | 1) => Math.min(N - 2 - floor[i + 2]!, Math.max(1 - floor[i]!, Math.floor((N - (box[i + 2]! - box[i]! + 1)) / 2) - box[i]!));
+  return moved(l, N, N, by(0), by(1));
 }
 
 /** The level on the sheet without the wall it does not need. */
@@ -141,7 +143,8 @@ export function draw(l: Layout, s: Stroke, c: number, first: boolean): Drawn {
 
 const cycle = (n: number, most: number, back: boolean) => (n + (back ? most : 1)) % (most + 1);
 
-/** A tap with an extra on the block there; null: there is none that can have it. `back`: the right button counts down. */
+/** A tap with an extra on the block there; null: there is none that can have it. The level as it was: a second
+ * colour has to be another one than the block's own. `back`: the right button counts down. */
 export function onBlock(l: Layout, tool: BlockTool, color: number, c: number, back = false): Layout | null {
   const k = blockAt(l, c);
   if (!k || (!k.color && tool !== 'arrow')) return null;
@@ -149,7 +152,7 @@ export function onBlock(l: Layout, tool: BlockTool, color: number, c: number, ba
     case 'ice': return setKind(l, { ...k, ice: cycle(k.ice, MOST_ICE, back) });
     case 'fuse': return setKind(l, { ...k, fuse: cycle(k.fuse, MOST_FUSE, back) });
     case 'arrow': return setKind(l, { ...k, axis: k.axis === '' ? 'h' : k.axis === 'h' ? 'v' : '' });
-    case 'layer': return setKind(l, { ...k, inner: color === k.inner || color === k.color ? 0 : color });
+    case 'layer': return color === k.color ? l : setKind(l, { ...k, inner: color === k.inner ? 0 : color });
     case 'key': return setKind(l, { ...k, key: !k.key, lock: false });
     case 'lock': return setKind(l, { ...k, lock: !k.lock, key: false });
   }
@@ -162,15 +165,16 @@ function exitCells(l: Layout, c: number): number[] {
   return [c, ...(across.length >= down.length ? across : down)];
 }
 
-/** A tap with an extra on the exit there; null: there is none. */
+/** A tap with an extra on the exit there; null: there is none. The level as it was: a second colour has to be another one. */
 export function onExit(l: Layout, tool: ExitTool, color: number, c: number, back = false): Layout | null {
   const ch = at(l.rows, c);
   if (!isExit(ch)) return null;
   const cells = exitCells(l, c), special = /[A-Z]/.test(ch);
   const was = (special && (readExit(l.exits.find((e) => e[0] === ch) ?? '') as Exit | null)) || { letter: '', color: Number(ch) || 1, other: 0, shutter: '' as const, count: 0 };
   const plain = { letter: was.letter, color: was.color, other: 0, shutter: '' as '' | 'o' | 'c', count: 0 };
+  if (tool === 'change' && color === was.color) return l;
   const next = tool === 'shutter' ? { ...plain, shutter: ({ '': 'o', o: 'c', c: '' } as const)[was.shutter] }
-    : tool === 'change' ? { ...plain, other: color === was.other || color === was.color ? 0 : color }
+    : tool === 'change' ? { ...plain, other: color === was.other ? 0 : color }
     : { ...plain, count: cycle(was.count, MOST_COUNT, back) };
   const all = (sign: string) => cells.reduce((rows, x) => put(rows, x, sign), l.rows);
   if (!next.shutter && !next.other && !next.count) return tidy({ ...l, rows: all(`${was.color}`) });

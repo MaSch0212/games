@@ -1,5 +1,6 @@
 // Whether the level can still be won, asked after every move in a web worker. Only levels with an extra that can take
 // something away for good (core/solver.js canGoWrong) are asked about; only a proof counts, never a guess.
+import { burnt } from '../core/play.js';
 import { canGoWrong } from '../core/solver.js';
 import type { Board, State } from '../core/types';
 import type { Found } from './tips';
@@ -30,7 +31,8 @@ export function createStuckWatch(B: Board, ask: Ask, onChange: (stuck: boolean) 
     look(now: State[]) {
       if (!watched) return;
       states = now;
-      if (now.length > 1 && known.get(now.at(-2)!) === 'stuck') known.set(now.at(-1)!, 'stuck'); // a lost position stays lost
+      // a lost position stays lost; a burnt one needs no search
+      if (burnt(B, now.at(-1)!) >= 0 || (now.length > 1 && known.get(now.at(-2)!) === 'stuck')) known.set(now.at(-1)!, 'stuck');
       set(known.get(now.at(-1)!) === 'stuck');
       void work();
     },

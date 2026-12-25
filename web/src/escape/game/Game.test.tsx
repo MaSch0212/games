@@ -111,3 +111,16 @@ test('once won, More opens a copy of the level in the editor', async () => {
   expect([copy.name, copy.copied, copy.kinds]).toEqual(['Level 1 (copy)', true, def.kinds]);
   await waitFor(() => expect(location.pathname).toBe(`/escape/editor/${copy.id}`));
 });
+
+test('a bomb that goes off where the level was lost already says only Boom, and Undo shows Stuck again', async () => {
+  // the numbered exit takes one block; B out through it leaves A inside for good, and C's bomb burns on
+  await open(level({ id: 'both', rows: ['######', '#....A', '2....#', '######'], blocks: ['......', '.A.B..', '..C...', '......'], kinds: ['A1', 'B1', 'C3f3'], exits: ['A1x1'], features: ['count', 'fuse'] }));
+  keys('q', 'q', 'ArrowRight', 'ArrowRight');
+  await waitFor(() => button(/^Stuck/), { timeout: 3000 });
+  keys('e', 'ArrowRight', 'Enter');
+  keys('e', 'ArrowLeft', 'Enter');
+  await screen.findByText('Boom!', {}, { timeout: 3000 });
+  expect(screen.queryByRole('button', { name: /^Stuck/ })).toBeNull();
+  fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+  await waitFor(() => button(/^Stuck/));
+});

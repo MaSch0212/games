@@ -162,7 +162,8 @@ export function escapeSource(world: World = defaultWorld()): Source {
       const onTime = daily(s.onTime).filter((id) => s.onTime[id]);
       v['escape.punctual'] = onTime.length;
       v['escape.regular'] = new Set([...daily(s.best), ...daily(s.assisted), ...onTime]).size;
-      v['escape.first-out'] = v['escape.campaign'] + v['escape.endless'] + v['escape.regular'];
+      const holidays = new Set([...Object.keys(s.best), ...Object.keys(s.assisted)].filter((id) => id.startsWith('eholiday-'))).size;
+      v['escape.first-out'] = v['escape.campaign'] + v['escape.endless'] + v['escape.regular'] + holidays;
       const own = world.mine().filter((l) => !l.copied);
       v['escape.builder'] = own.filter((l) => l.check?.status === 'ok').length;
       v['escape.on-display'] = own.filter((l) => l.publishedAt).length;

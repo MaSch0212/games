@@ -49,7 +49,7 @@ const store: EditStore<Layout> = {
     mine.update(id, name, l);
     if (c) mine.setCheck(id, l, c);
   },
-  copy: (id, name) => { const l = mine.find(id)!; return mine.create(name, l, l.check, l.copied).id; },
+  copy: (id, name) => { const l = mine.find(id)!; return mine.create(name, l, l.check, true).id; },
   publish: (id, author) => mine.publish(id, author),
 };
 
@@ -188,7 +188,8 @@ function Board(props: BoardProps) {
   function tapped(c: number, p: Press) {
     const id = props.tool as BlockTool | ExitTool, l = props.sheet;
     const next = (ON_BLOCKS as string[]).includes(id) ? onBlock(l, id as BlockTool, props.colour, c, p.erase) : onExit(l, id as ExitTool, props.colour, c, p.erase);
-    if (next) props.onTap(next);
+    if (next === l) props.say(t('otherColour'));
+    else if (next) props.onTap(next);
     else props.say(blockAt(l, c) && (ON_BLOCKS as string[]).includes(id) ? t('err.stoneSpecial') : t('noTarget'));
   }
   onMount(() => {

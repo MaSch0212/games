@@ -5,6 +5,9 @@ import { save as bubblesSave } from '../bubbles/state/save';
 import crates from '../crates/home';
 import { localToday } from '../crates/state/daily';
 import { checkForUpdate } from '../crates/state/levels';
+import escape from '../escape/home';
+import { LEVELS as ESCAPE } from '../escape/levels';
+import { save as escapeSave } from '../escape/state/save';
 import hive from '../hive/home';
 import { LEVELS as HIVE } from '../hive/levels';
 import { save as hiveSave } from '../hive/state/save';
@@ -45,6 +48,7 @@ test('a game that fails takes nothing with it', async () => {
 test.each([
   { name: 'Bubbles', home: bubbles, path: '/bubbles', url: '/api/bubbles/daily', list: BUBBLES, win: () => bubblesSave.recordWin(BUBBLES[0], 1e6, 1, false) },
   { name: 'Hive', home: hive, path: '/hive', url: '/api/hive/daily', list: HIVE, win: () => hiveSave.recordWin(HIVE[0], 0, 10) },
+  { name: 'Escape', home: escape, path: '/escape', url: '/api/escape/daily', list: ESCAPE, win: () => escapeSave.recordWin(ESCAPE[0], 3, false, false, false) },
 ])('$name tells its progress and today\'s challenge', async ({ home, path, url, list, win }) => {
   const date = localToday();
   vi.stubGlobal('fetch', vi.fn(async (u: string) => (u === url ? Response.json({ levels: [{ solution: [], ...list[1], id: 'today', date, theme: 'plain' }] }) : new Response('no', { status: 404 }))));

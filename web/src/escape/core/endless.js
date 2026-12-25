@@ -10,7 +10,6 @@ export const CUSTOM = FEATURES;
 export const BUDGET = [3000, 5000, 9000, 15000, 24000];
 /** The field sizes a player may pick; 'auto' draws one of the difficulty's own. */
 export const FIELD_SIZES = { small: [[5, 5], [5, 6], [6, 5]], medium: [[6, 7], [7, 6], [7, 7]], large: [[8, 8], [8, 9], [9, 8]] };
-export const SIZE_CHOICES = ['auto', 'small', 'medium', 'large'];
 
 /**
  * { rows, blocks, kinds, exits, par, tier, features, exact } or null.
