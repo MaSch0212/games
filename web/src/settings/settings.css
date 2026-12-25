@@ -118,6 +118,7 @@ html:not([data-layout="phone"]) .set-sides > .set-right:empty { display: none; }
 .set-game + .ui-state { box-sizing: border-box; width: 100%; max-width: 904px; margin: 0 auto; }
 .set-game .ui-picker { max-width: min(380px, 100%); }
 [data-layout="phone"] .set-game { justify-items: stretch; }
+[data-holiday="christmas"] .set-game { margin-bottom: 6px; } /* the snow on the card below stays clear of the button */
 [data-layout="phone"] .set-game .ui-btn.ui-picker-button { flex: 1; }
 /* two where an older server tells no days in a row of a game */
 .set-totals { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; text-align: center; }
