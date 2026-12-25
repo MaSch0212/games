@@ -21,12 +21,12 @@ export function Problems(props: { result: EditResult; shared: boolean; open: boo
   let line: HTMLButtonElement | undefined;
   const ok = () => { const r = props.result; return r.state === 'ok' ? r : undefined; };
   const bad = () => { const r = props.result; return r.state === 'bad' ? r : undefined; };
-  const side = () => playLayout() === 'phone-side';
+  const side = () => playLayout() === 'phone-side', narrow = () => side() || playLayout() === 'tablet';
   return (
     <div class="ui-edit-result">
       <Show when={ok()}>{(r) => <>
         <TierBars tier={r().tier} name={r().tierName} size={14} />
-        <Show when={!props.shared}><Icon name="circle-check" class="ui-i ui-edit-ok" label={t('solvable')} /><span title={r().text}>{side() ? r().short ?? r().text : r().text}</span></Show>
+        <Show when={!props.shared}><Icon name="circle-check" class="ui-i ui-edit-ok" label={t('solvable')} /><span title={r().text}>{narrow() ? r().short ?? r().text : r().text}</span></Show>
       </>}</Show>
       <Show when={props.shared}><Icon name="lock" class="ui-i ui-edit-lock" /><span>{t(side() ? 'shared' : 'sharedNote')}</span></Show>
       <Show when={!props.shared && props.result.state === 'busy'}><span role="status">{t('checking')}</span></Show>

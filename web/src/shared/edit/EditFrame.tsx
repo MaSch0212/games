@@ -215,7 +215,10 @@ export function EditFrame(props: EditFrameProps) {
   // ---- a narrow window: the bar gets tighter until the name has its room ----
   const fit = () => {
     delete frame.dataset.tight;
-    if (!phone()) frame.dataset.tight = `${tighten((level) => { frame.dataset.tight = `${level}`; return bar.scrollWidth <= bar.clientWidth + 1; })}`; // the last level is returned untried
+    if (phone()) return;
+    // the last button against the bar's inner edge: scrollWidth would let it run into the padding
+    const inside = () => (bar.lastElementChild?.getBoundingClientRect().right ?? 0) <= bar.getBoundingClientRect().right - (parseFloat(getComputedStyle(bar).paddingRight) || 0) + 1;
+    frame.dataset.tight = `${tighten((level) => { frame.dataset.tight = `${level}`; return inside(); })}`; // the last level is returned untried
   };
   const measure = () => {
     if (!frame.isConnected) return;
