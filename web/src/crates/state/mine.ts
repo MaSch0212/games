@@ -131,7 +131,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     setCheck(id: string, rows: string[], check: Check) {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || !same(l.rows, rows) || JSON.stringify(l.check) === JSON.stringify(check)) return;
-      put({ ...l, check, updatedAt: clock() });
+      put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
     /** Marks a level as made from another one, for good (see MyLevel.copied). */

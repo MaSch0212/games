@@ -147,7 +147,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || !sameRows(l.rows, level.rows) || l.seed !== level.seed >>> 0 || !!l.powers !== !!level.powers ||
         JSON.stringify(l.check) === JSON.stringify(check)) return;
-      put({ ...l, check, updatedAt: clock() });
+      put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
     remove(id: string): boolean {

@@ -73,3 +73,13 @@ test('only a level that can be cleared can be shared, and a shared one never cha
   expect(mod.mine.update(l.id, 'Changed', rows, 9, false)).toBe(false);
   expect(mod.mine.remove(l.id)).toBe(false);
 });
+
+test('a check that ends late does not win over a newer edit from another device', () => {
+  const l = mod.mine.create('Late', rows, 9, false), theirs = { ...l, name: 'Theirs', updatedAt: l.updatedAt + 500 };
+  vi.spyOn(Date, 'now').mockReturnValue(l.updatedAt + 9000);
+  mod.mine.setCheck(l.id, { ...input, powers: false }, ok);
+  vi.restoreAllMocks();
+  expect(mod.mine.find(l.id)!.updatedAt).toBeGreaterThan(l.updatedAt); // the account hears of it
+  mod.mine.absorb([theirs]);
+  expect(mod.mine.find(l.id)!.name).toBe('Theirs');
+});

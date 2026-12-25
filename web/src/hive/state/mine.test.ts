@@ -110,3 +110,20 @@ test('a level turned back into hexagons loses its tiling', () => {
   expect(mod.mine.find(l.id)!.tiling).toBeUndefined();
   expect(mod.mine.find(l.id)!.blocks).toBeUndefined();
 });
+
+test('a check that ends late does not win over a newer edit from another device', () => {
+  const l = mod.mine.create('Late', comb), theirs = { ...l, name: 'Theirs', updatedAt: l.updatedAt + 500 };
+  vi.spyOn(Date, 'now').mockReturnValue(l.updatedAt + 9000);
+  mod.mine.setCheck(l.id, comb, ok);
+  vi.restoreAllMocks();
+  expect(mod.mine.find(l.id)!.updatedAt).toBeGreaterThan(l.updatedAt); // the account hears of it
+  mod.mine.absorb([theirs]);
+  expect(mod.mine.find(l.id)!.name).toBe('Theirs');
+});
+
+test('a check that found nothing is remembered on the device, and is not made again at each start', () => {
+  const l = mod.mine.create('Late', comb);
+  mod.mine.setCheck(l.id, comb, { status: 'unknown' });
+  mod.mine.reload();
+  expect(mod.mine.find(l.id)!.check).toEqual({ status: 'unknown' });
+});
