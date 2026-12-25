@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.12.1 (2026-12-25)
+
+### 💎 Improvements
+
+- Every sound effect is new and our own: wooden blocks in the menus and in Crates, soft drops in Bubbles, glass in Jewels, heavy blocks in Escape, chimes for stars and achievements, in tune with the music. Switching something on now sounds different from switching it off ([`c101be8`](https://github.com/MaSch0212/games/commit/c101be8f478658dc0fcab8c4148fd98884988a75), [`ae8c650`](https://github.com/MaSch0212/games/commit/ae8c650134cc47a068bbd279d8afcbb365efbcf3)) by @MaSch0212
+- The menus and every game have their own music now, calm and about four minutes long, with a quieter version for Zen and a faster one for Rush. A track goes on where it left off instead of starting over with every visit ([`047794e`](https://github.com/MaSch0212/games/commit/047794e5cb9765bef03a0c677ada7bcdd9b82ba5)) by @MaSch0212
+- Jewels: in Classic, Zen, Dig, Rush, Whirl and Lanterns you can move jewels that lie still while others fall. If they make a line, it joins the chain and gives more points ([`4acf231`](https://github.com/MaSch0212/games/commit/4acf231f450136b1073b0a600d2425dd3042daa6)) by @MaSch0212
+
+### 🐛 Bug fixes
+
+- Jewels: a quick move no longer skips the animation of the one before, so the board does not change under your finger ([`4acf231`](https://github.com/MaSch0212/games/commit/4acf231f450136b1073b0a600d2425dd3042daa6)) by @MaSch0212
+- Music starts as soon as the page is loaded where the browser allows it, and no longer stays silent after a first swipe ([`1713421`](https://github.com/MaSch0212/games/commit/1713421f2c517d5b26e53b35763e3831380d773a)) by @MaSch0212
+
 ## v1.12.0 (2026-12-25)
 
 ### ✨ New features
