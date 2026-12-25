@@ -28,6 +28,11 @@ export type MoreItem = { icon: string; name: string; onClick?: () => void; href?
 
 const PLACE: Record<Layout, 'bottom' | 'left' | 'bar'> = { phone: 'bottom', tablet: 'bottom', 'phone-side': 'left', 'tablet-side': 'bar', desktop: 'bar' };
 
+/** Where the tabs stand; over an upright tablet's level the dialog has its own bar for them. */
+const placeOf = (over: boolean) => (over && layout() === 'tablet' ? 'bar' : PLACE[layout()]);
+/** A picker needs no rail of its own on a phone on its side: it is one button or two, and the bar has room for them. */
+const pickPlace = (over: boolean) => { const place = placeOf(over); return place === 'left' ? 'bar' : place; };
+
 /** How large a tab's name is written: 13 px, less for a name too wide for its tab, 11 px and on two lines at the least. */
 export function nameSize(box: number, text: number): { px: number; wrap: boolean } {
   const { px, lines } = fitText(box, text, 13, 11);
@@ -38,7 +43,7 @@ const plain = (name: string) => name.replace(/\u00AD/g, '');
 
 function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: string) => void; over?: boolean }) {
   let nav!: HTMLDivElement;
-  const place = () => (props.over && layout() === 'tablet' ? 'bar' : PLACE[layout()]);
+  const place = () => placeOf(!!props.over);
   const fit = () => {
     const names = [...nav.querySelectorAll<HTMLElement>('.ui-tab-name')];
     nav.style.removeProperty('--name');
@@ -88,7 +93,7 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
 }
 
 /**
- * `icon`: before the title (the home page); `mark`: a small sign at it (Beta); `corner`: buttons before More; `aside`: what comes first on the page (what to
+ * `icon`: before the title (the home page); `mark`: a small sign at it (Beta); `picker`: in place of the tabs, one or two buttons that open what there is to choose from (GamePicker); `corner`: buttons before More; `aside`: what comes first on the page (what to
  * play next), beside the rest on wide screens and above it elsewhere. `over`: it lies over a level instead of being the
  * page, and this closes it: a dialog that fills a phone, always of the same size elsewhere.
  */
@@ -110,14 +115,17 @@ function Over(props: { label: string; onClose: () => void; children: JSX.Element
 
 type PageFrameProps = {
   title: string; icon?: string; mark?: string; back?: BackTo;
-  tabs?: PageTab[]; tab?: string; onTab?: (id: string) => void;
+  tabs?: PageTab[]; tab?: string; onTab?: (id: string) => void; picker?: JSX.Element;
   more?: MoreItem[]; corner?: JSX.Element; aside?: JSX.Element; class?: string; over?: () => void; children: JSX.Element;
 };
 
 function Frame(props: PageFrameProps) {
   const [menu, setMenu] = createSignal<HTMLElement | null>(null);
   const small = () => layout() === 'phone' || layout() === 'phone-side';
-  const tabs = () => (props.tabs && props.tabs.length > 1 ? props.tabs : undefined);
+  const picker = children(() => props.picker), picks = () => filled(picker.toArray());
+  const tabs = () => (!picks() && props.tabs && props.tabs.length > 1 ? props.tabs : undefined);
+  /** The rows at the bottom, the rail and the second row of the bar take room from the page; a picker does only at the bottom. */
+  const tabbed = () => (picks() ? pickPlace(!!props.over) === 'bottom' : !!tabs());
   const aside = children(() => props.aside);
   const open = () => tabs()?.find((x) => x.id === props.tab);
   let title!: HTMLHeadingElement;
@@ -139,7 +147,7 @@ function Frame(props: PageFrameProps) {
   });
   createEffect(() => { layout(); props.title; queueMicrotask(fitTitle); });
   return (
-    <Dynamic component={props.over ? 'div' : 'main'} class={`ui-page ${tabs() ? 'ui-page-tabbed' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()}>
+    <Dynamic component={props.over ? 'div' : 'main'} class={`ui-page ${tabbed() ? 'ui-page-tabbed' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()}>
       <header class="ui-bar">
         <Show when={!props.over}><HolidayTop /></Show>
         <div class="ui-bar-start">
@@ -147,6 +155,12 @@ function Frame(props: PageFrameProps) {
           <h1 class="ui-title" ref={title}><Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
         </div>
         <Show when={tabs()}>{(x) => <Tabs label={props.title} tabs={x()} tab={props.tab!} onTab={(id) => props.onTab?.(id)} over={!!props.over} />}</Show>
+        <Show when={picks()}>
+          <div class="ui-picks" data-place={pickPlace(!!props.over)}>
+            {picker()}
+            <Show when={pickPlace(!!props.over) === 'bottom' && !props.over}><HolidayFoot /></Show>
+          </div>
+        </Show>
         <div class="ui-bar-end">
           {props.corner}
           <Show when={props.over}>{(close) => <Button shape="round" icon="x" label={t('close')} sfx="close" onClick={() => close()()} />}</Show>

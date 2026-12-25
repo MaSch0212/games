@@ -3,6 +3,7 @@
 import { A } from '@solidjs/router';
 import { Show } from 'solid-js';
 import { useCameFrom } from '../shared/back';
+import { gameTitle, type Game } from '../shared/games';
 import { holiday } from '../shared/holiday';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
@@ -14,14 +15,7 @@ import { Card } from '../shared/ui/Card';
 import { Progress } from '../shared/ui/Progress';
 import type { GameView } from './game';
 
-/** An entry of web/public/games.json. */
-export type Game = {
-  id: string; title: string; path: string; icon?: string; beta?: boolean;
-  description?: string; /** a few words of it, for smaller screens */ short?: string;
-  /** the picture (16:9), and the one with the light board; coverShift: px it is moved out to the right where the text lies over its left side */
-  cover?: string; coverLight?: string; coverShift?: number;
-  i18n?: Record<string, { title?: string; description?: string; short?: string }>;
-};
+export { gameTitle, type Game };
 
 const { lang, t } = createI18n({
   en: {
@@ -34,8 +28,6 @@ const { lang, t } = createI18n({
   },
 });
 const number = (n: number) => n.toLocaleString(lang);
-
-export const gameTitle = (g: Game) => g.i18n?.[lang]?.title ?? g.title;
 
 /** `view`: null when the game's part did not load, its card leads to its page all the same; `waiting`: it is on its way. */
 export function GameCard(props: { game: Game; view: GameView | null; waiting: boolean }) {

@@ -211,6 +211,15 @@ parted by `MenuLine`. A few settings at a button (a filter): the same with `role
 up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. Where it fits on neither side of its button, it takes the side with more room and its list scrolls; it never covers the button. It opens below its button, else above, else beside it, and goes along when the device is turned.
 Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
+### `GamePicker`
+
+Choosing a game, wherever a page shows one at a time (Leaderboard, Achievements, Statistics): a button with the open game, and all of them in a panel
+below it, in a `Drawer` on phones and upright tablets. The page hands over the entry for everything (`all`), the games with a short `value` each (its
+words for screen readers in `says`) and what is chosen; a `value` that is no game shows `all`. The picker does the rest: favorites first, hidden games
+last, a search from nine games on, the page back at its top after a choice. `open` and `onOpen` only where something else opens it too.
+Tabs are for at most four fixed things; games grow in number, so they are never tabs. A second button beside it (a game's boards) is a `Button` with
+the class `ui-picker-button`, its name in a `FitLine` with `cut` and the icon `chevron-down` with `ui-i ui-picker-more`.
+
 ### `Drawer`
 
 From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. In a play area or an editor on a phone
@@ -313,7 +322,8 @@ Every page that is not a board: way back, title, tabs, More, and the page in it.
 what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
 only while an old one is on its way out). Beside the rest it stays in sight while the page scrolls; higher than the window, it scrolls by itself.
 On a phone a title whose longest word has no room gets smaller by itself. `dot` says in words what waits behind a tab; leave it out while that tab
-is open. Settings, Achievements and Leaderboard go into More, or
+is open. `picker` takes the place of the tabs: a `GamePicker`, and at most one button beside it. It stands where the tabs do, but on a phone on its side
+in the bar, so there is no rail. Settings, Achievements and Leaderboard go into More, or
 into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
 `over` puts the same frame over a level: it fills a phone, elsewhere it is a dialog of one size, with a cross in place of the way back.
@@ -322,7 +332,7 @@ into `corner` as round buttons where there is nothing else. `icon` stands before
 
 The frame of Settings, Achievements and Leaderboard: `PageFrame` with their names, the way to the other two at the top right (in the order Achievements,
 Leaderboard, Settings), and `over`. What sticks below the bar there takes `top: var(--head)`, and code that has to know the place reads it from that element: a holiday's lights make it lower.
-`useAppTab` holds the open tab, in the address on a page and by itself over a level.
+With a `picker` it needs no `tabs`. `useAppTab` holds the open tab or game, in the address on a page and by itself over a level.
 
 ### `BackButton`
 

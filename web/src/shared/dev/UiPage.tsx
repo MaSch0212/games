@@ -20,6 +20,7 @@ import { Drawer } from '../ui/Drawer';
 import { HubExample, HubParts, ShelfParts } from './HubExample';
 import { PlayExample } from './PlayExample';
 import { EditExample, EditParts } from './EditExample';
+import { GamePicker, type PickGame } from '../ui/GamePicker';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { BetaDialog } from '../BetaNotice';
@@ -98,6 +99,18 @@ const EXAMPLE: DailyGame = {
   week: CrateWeek, players: (date) => `/api/daily/${date}/players`, result: () => '58 moves', solved: () => {},
 };
 const EXAMPLE_HUB = { game: { id: 'example', path: '/dev/ui', badges: BADGES, done: (l) => l.done, result: (l) => (l.done ? { stars: 3 } : null), tier: () => HARD, picture: () => '' } as Partial<HubGame> } as Hub;
+
+const PICK_ALL: PickGame = { id: 'overall', name: 'Overall', icon: 'podium', value: '#5' };
+const PICK_REAL = [['crates', 'Crates', 'package'], ['bubbles', 'Bubbles', 'bubbles'], ['hive', 'Hive', 'hexagon'], ['jewels', 'Jewels', 'gem'], ['escape', 'Escape', 'door-open']];
+const PICK_MADE_UP = ['Lanterns', 'Rockets', 'Bridges', 'Snowfall', 'A rather long name', 'Compass', 'Fences', 'Orbits', 'Mountains', 'Stickers', 'Footprints', 'Doors', 'Magnets', 'Hearts', 'Moonlight', 'Pickaxe', 'Palette', 'Fireworks', 'Crowns'];
+const PICK_ICONS = ['lantern', 'rocket', 'bridge', 'snowflake', 'scroll-text', 'compass', 'fence', 'orbit', 'mountain', 'sticker', 'footprints', 'door-closed', 'magnet', 'heart', 'moon', 'pickaxe', 'palette', 'party-popper', 'crown'];
+/** The first `n` of 24 games, most of them made up; some have no value, some a long one. */
+const pickGames = (n: number): PickGame[] => [...PICK_REAL, ...PICK_MADE_UP.map((name, i) => [`made-up-${i}`, name, PICK_ICONS[i]])].slice(0, n)
+  .map(([id, name, icon], i) => ({ id, name, icon, value: i % 7 === 3 ? undefined : i % 7 === 5 ? '12 h 40 min' : `#${i * 3 + 1}`, says: i % 7 === 5 ? '12 hours 40 minutes' : `place ${i * 3 + 1}` }));
+function PickExample(props: { games: number }) {
+  const [game, setGame] = createSignal('overall');
+  return <GamePicker label="Choose a game" all={PICK_ALL} games={pickGames(props.games)} value={game()} onChange={setGame} />;
+}
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   { name: 'Button', view: () => (
@@ -195,6 +208,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       </div>
     );
   } },
+  { name: 'GamePicker (in a page: /dev/ui?picker=24)', view: () => <div class="ui-page-row"><PickExample games={5} /><PickExample games={24} /></div> },
   { name: 'Dialog, Question', view: () => {
     const [open, setOpen] = createSignal<'' | 'plain' | 'full' | 'won'>('');
     const [answer, setAnswer] = createSignal('');
@@ -405,8 +419,20 @@ function Example() {
   );
 }
 
+/** A page with a picker in place of the tabs, and a second button beside it: /dev/ui?picker=5, ?picker=24, with &over as over a level */
+function PickerPage(props: { games: number; over: boolean }) {
+  const [over, setOver] = createSignal(props.over);
+  return (
+    <AppPage page="leaderboard" over={over() ? () => setOver(false) : undefined}
+      picker={<><PickExample games={props.games} /><Button class="ui-picker-button" popup="dialog" sfx="open"><FitLine text="Levels" cut /><Icon name="chevron-down" class="ui-i ui-picker-more" /></Button></>}>
+      <For each={Array.from({ length: 20 }, (_, i) => i + 1)}>{(n) => <Card>Card {n}</Card>}</For>
+    </AppPage>
+  );
+}
+
 export default function UiPage() {
   const [query] = useSearchParams();
+  if (query.picker !== undefined) return <PickerPage games={Number(query.picker) || 24} over={query.over !== undefined} />;
   return <Show when={query.hub === undefined} fallback={<HubExample />}><Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.edit === undefined} fallback={<EditExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show></Show></Show>;
 }
 

@@ -42,6 +42,35 @@ test.each([['phone', 'bottom'], ['tablet', 'bottom'], ['phone-side', 'left'], ['
   expect((await screen.findByRole('tablist', { name: 'Crates' })).dataset.place).toBe(where);
 });
 
+test.each([['phone', 'bottom'], ['tablet', 'bottom'], ['phone-side', 'bar'], ['tablet-side', 'bar'], ['desktop', 'bar']] as const)('in %s a picker is at the %s, in place of the tabs', async (l, where) => {
+  show(l);
+  let made = 0;
+  const Picker = () => { made++; return <button>Overall</button>; };
+  render(() => <Router><Route path="*" component={() => <PageFrame title="Leaderboard" picker={<Picker />} tabs={TABS} tab="levels" onTab={() => {}}>page</PageFrame>} /></Router>);
+  const button = await screen.findByRole('button', { name: 'Overall' });
+  expect(button.closest<HTMLElement>('.ui-picks')!.dataset.place).toBe(where);
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  // only what lies over the page's foot takes room from it; no rail on a phone on its side
+  expect(!!document.querySelector('.ui-page-tabbed')).toBe(where === 'bottom');
+  expect(made).toBe(1);
+});
+
+test('over a level an upright tablet has the picker in the dialog’s bar', async () => {
+  show('tablet');
+  render(() => <Router><Route path="*" component={() => <PageFrame title="Leaderboard" picker={<button>Overall</button>} over={() => {}}>page</PageFrame>} /></Router>);
+  expect((await screen.findByRole('button', { name: 'Overall' })).closest<HTMLElement>('.ui-picks')!.dataset.place).toBe('bar');
+  expect(document.querySelector('.ui-page-tabbed')).toBeNull();
+});
+
+test('without a picker there is no place for one', async () => {
+  show('phone');
+  await open();
+  await screen.findByRole('tablist');
+  expect(document.querySelector('.ui-picks')).toBeNull();
+  expect(document.querySelector('.ui-page-tabbed')).toBeTruthy();
+});
+
 test('Back is there in every layout and leads to the parent', async () => {
   await open();
   for (const l of Object.keys(SIZE) as (keyof typeof SIZE)[]) {

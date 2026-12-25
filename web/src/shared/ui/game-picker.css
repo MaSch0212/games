@@ -1,0 +1,47 @@
+/* ---- the button; another one that opens a list beside it takes the class too, so the two look alike ---- */
+.ui-picker { display: flex; min-width: 0; }
+.ui-btn.ui-picker-button { min-width: 0; min-height: 48px; padding: 0 14px 0 16px; }
+.ui-picker-button > .ui-btn-text { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; width: 100%; }
+.ui-picker-button .ui-fit { flex: 1 1 auto; text-align: left; }
+.ui-picker-button .ui-i { width: 20px; height: 20px; }
+.ui-picker-button .ui-picker-more { width: 18px; height: 18px; color: var(--ui-accent-text); }
+.ui-picker-icon { flex: none; }
+.ui-picker-button[aria-expanded="true"] { border-color: var(--ui-accent); }
+
+/* ---- the panel and the drawer: the search stays, the list below it scrolls ---- */
+.ui-menu.ui-picker-menu { border-radius: var(--ui-r-panel); }
+.ui-picker-menu .ui-menu-in, .ui-picker-drawer .ui-drawer-in { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.ui-picker-room { display: flex; flex-direction: column; min-height: 0; }
+.ui-picker-in { display: flex; flex-direction: column; gap: var(--ui-s2); flex: 0 1 auto; min-height: 0; }
+.ui-picker-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); }
+.ui-picker-head .ui-field { flex: 1; }
+.ui-picker-head strong { font-size: var(--ui-f-card); font-weight: 700; }
+/* as far out as the focus outlines reach, so none is cut off; it fades out at the end where it goes on, like a menu's list (menu.css) */
+.ui-picker-list { position: relative; flex: 0 1 auto; min-height: 0; box-sizing: border-box; margin: 0 -6px -6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 24px 0; touch-action: pan-y; }
+@supports (animation-timeline: scroll()) { .ui-picker-list {
+  --fade: linear-gradient(transparent, black var(--ui-menu-over), black calc(100% - var(--ui-menu-under)), transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade);
+  animation: ui-menu-over linear both, ui-menu-under linear both; animation-timeline: scroll(self); animation-range: 0 24px, calc(100% - 24px) 100%;
+} }
+/* the fade follows the finger and moves nothing: it stays, only its steps go */
+@media (prefers-reduced-motion: reduce) { .ui-picker-list { animation-timing-function: step-end; } }
+.ui-picker-none { margin: 0; padding: var(--ui-s4) var(--ui-s2); color: var(--ui-text-2); text-align: center; }
+
+.ui-pick-group { display: grid; gap: 6px; margin-top: var(--ui-s2); padding-top: var(--ui-s2); border-top: 1px solid var(--ui-line); }
+.ui-pick-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.ui-pick-group h2 { margin: 0; padding-left: 6px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.3; }
+.ui-pick-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: var(--ui-s1) var(--ui-s2); }
+
+/* ---- an entry ---- */
+.ui-btn.ui-pick { width: 100%; min-height: 50px; padding: 4px 10px 4px 6px; border: 0; border-radius: var(--ui-r-tile); color: var(--ui-text); text-align: left; }
+.ui-pick > .ui-btn-text { display: flex; align-items: center; gap: 10px; flex: 1; }
+.ui-pick-icon { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; border: 1px solid var(--ui-raised-line); border-radius: 11px; background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); box-shadow: var(--ui-shine); }
+.ui-pick-icon .ui-i { width: 20px; height: 20px; }
+/* a value too long to stand beside the name goes below it */
+.ui-pick-words { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-s2); min-width: 0; }
+.ui-pick-words .ui-fit { max-width: 100%; }
+.ui-pick-value { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-pick[aria-current="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 24%, transparent), color-mix(in srgb, var(--ui-accent) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 60%, transparent); }
+@media (hover: hover) {
+  .ui-btn.ui-pick:hover:not(:disabled) { text-decoration: none; }
+  .ui-btn.ui-pick:hover:not(:disabled, [aria-current="true"]) { background: color-mix(in srgb, var(--ui-text) 8%, transparent); }
+}

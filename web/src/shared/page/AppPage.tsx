@@ -30,14 +30,14 @@ export function useAppTab(page: LevelPage, first: string, props: AppPageProps): 
   return [() => location.hash.slice(1) || first, (id) => navigate(`/${page}${id === first ? '' : `#${id}`}`, { replace: true, scroll: false, state: opened() })];
 }
 
-/** `page`: which one it is; the buttons at the top right lead to the other two, except over a level. */
-export function AppPage(props: { page: LevelPage; tabs: PageTab[]; tab: string; onTab: (id: string) => void; over?: () => void; aside?: JSX.Element; children: JSX.Element }) {
+/** `page`: which one it is; `picker`: a GamePicker in place of the tabs; the buttons at the top right lead to the other two, except over a level. */
+export function AppPage(props: { page: LevelPage; tabs?: PageTab[]; tab?: string; onTab?: (id: string) => void; picker?: JSX.Element; over?: () => void; aside?: JSX.Element; children: JSX.Element }) {
   if (!props.over) usePageClass(props.page, t(props.page));
   const cameFrom = useCameFrom();
   const others = () => (Object.keys(ICON) as LevelPage[]).filter((p) => p !== props.page && (p !== 'leaderboard' || signInEnabled()));
   return (
     <PageFrame title={t(props.page)} class={`ui-page-app ui-${props.page}`} back={props.over ? undefined : { href: '/', label: t('games') }} over={props.over}
-      tabs={props.tabs} tab={props.tab} onTab={props.onTab} aside={props.aside}
+      tabs={props.tabs} tab={props.tab} onTab={props.onTab} picker={props.picker} aside={props.aside}
       corner={props.over ? undefined : <For each={others()}>{(p) => <Button shape="round" icon={ICON[p]} label={t(p)} href={`/${p}`} state={cameFrom()} />}</For>}>
       {props.children}
     </PageFrame>
