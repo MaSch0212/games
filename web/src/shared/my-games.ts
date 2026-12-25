@@ -11,7 +11,7 @@ export type Lists = { favorites: string[]; hidden: string[]; at: number; owner: 
 export type Arranged<T> = { favorites: T[]; more: T[]; hidden: T[] };
 
 const KEY = 'games.my-games';
-const URL = '/api/account/games';
+const ENDPOINT = '/api/account/games';
 const DELAY = 1500; // a few stars in a row go out as one sync
 
 /** Favorites in the order they were starred, the rest and the hidden as in `games`; unknown ids are left out. A hidden favorite is among the hidden. */
@@ -41,6 +41,9 @@ export function createMyGames(storage?: Storage) {
   }, storage);
   const [lists, setLists] = createSignal<Lists>(asLists(shelf.read()) ?? { favorites: [], hidden: [], at: 0, owner: '' });
 
+  /** The `at` of the last edit made in this tab; -1: none, as 0 is the `at` of lists never edited. */
+  let edit = -1;
+
   function keep(next: Lists) {
     if (JSON.stringify(next) === JSON.stringify(lists())) return; // most syncs bring nothing new: no redraw, no write
     setLists(next);
@@ -50,11 +53,8 @@ export function createMyGames(storage?: Storage) {
   function toggle(list: 'favorites' | 'hidden', id: string) {
     shelf.catchUp();
     const now = lists(), ids = now[list];
-    keep({
-      ...now,
-      [list]: ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
-      at: Math.max(Date.now(), now.at + 1), // grows even within a millisecond or with the clock set back
-    });
+    edit = Math.max(Date.now(), now.at + 1); // grows even within a millisecond or with the clock set back
+    keep({ ...now, [list]: ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id], at: edit });
     for (const f of listeners) f();
   }
 
@@ -69,9 +69,13 @@ export function createMyGames(storage?: Storage) {
     absorb(sent: Lists, answer: Lists) {
       shelf.catchUp();
       const now = lists();
-      // an edit made while the answer was on its way stays and goes out next, unless the lists sent were another account's
-      const newer = now.at !== sent.at && (sent.owner === '' || sent.owner === answer.owner);
-      keep(newer ? { ...now, owner: answer.owner } : answer);
+      // another tab brought in the lists of yet another account: this answer is too late
+      if (now.owner !== '' && now.owner !== sent.owner && now.owner !== answer.owner) return;
+      // an edit made while the answer was on its way stays and goes out next, unless the lists here are another account's
+      if (now.at === sent.at || (now.owner !== '' && now.owner !== answer.owner)) return keep(answer);
+      // the server takes the edit only if it is later than what it has, and this device's clock may be behind; lists
+      // another tab took from the server are not raised, or they would count as an edit
+      keep({ ...now, owner: answer.owner, at: now.at === edit ? Math.max(now.at, answer.at + 1) : now.at });
     },
     /** Calls f after every edit made here. */
     onChange(f: () => void) { listeners.push(f); },
@@ -95,8 +99,8 @@ export function watchMyGames() {
       try {
         // a device where nothing was ever edited sends no lists and takes the account's
         res = await (myGames.edited()
-          ? fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })
-          : fetch(URL, { cache: 'no-store' }));
+          ? fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })
+          : fetch(ENDPOINT, { cache: 'no-store' }));
       } catch {
         return; // offline: the next edit, the network coming back or the app coming to the front tries again
       }

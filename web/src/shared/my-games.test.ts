@@ -99,6 +99,57 @@ describe('absorb', () => {
     expect(m.lists()).toEqual(lists({ favorites: ['a'], at, owner: 'me' }));
   });
 
+  test('an edit kept from a clock that is behind is made later than what the server has', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const m = createMyGames();
+    const sent = m.lists();
+    m.toggleFavorite('a');
+    m.absorb(sent, lists({ favorites: ['z'], at: 5000, owner: 'me' }));
+    expect(m.lists()).toEqual(lists({ favorites: ['a'], at: 5001, owner: 'me' }));
+  });
+
+  const ofA = lists({ favorites: ['a'], at: 10, owner: 'A' });
+  const ofB = lists({ favorites: ['b'], at: 20, owner: 'B' });
+
+  test("A's answer that comes after another tab brought in B's lists is ignored", () => {
+    localStorage.setItem(KEY, JSON.stringify(ofA));
+    const late = createMyGames(), other = createMyGames();
+    const sent = late.lists();
+    other.absorb(other.lists(), ofB);
+    late.absorb(sent, ofA);
+    expect([late.lists(), createMyGames().lists()]).toEqual([ofB, ofB]);
+  });
+
+  test("B's answer to A's lists keeps what another tab starred since it took B's", () => {
+    vi.spyOn(Date, 'now').mockReturnValue(15);
+    localStorage.setItem(KEY, JSON.stringify(ofA));
+    const late = createMyGames(), other = createMyGames();
+    const sent = late.lists();
+    other.absorb(other.lists(), lists({ favorites: ['b'], at: 12, owner: 'B' }));
+    other.toggleFavorite('c');
+    late.absorb(sent, ofB);
+    // not raised to the answer's time: it was not edited in this tab
+    expect(late.lists()).toEqual(lists({ favorites: ['b', 'c'], at: 15, owner: 'B' }));
+  });
+
+  test('lists never edited that another tab took from the account are not raised', () => {
+    localStorage.setItem(KEY, JSON.stringify(lists({ favorites: ['a'], at: 10 })));
+    const late = createMyGames(), other = createMyGames();
+    const sent = late.lists();
+    other.absorb(other.lists(), lists({ owner: 'B' }));
+    late.absorb(sent, lists({ at: 20, owner: 'B' }));
+    expect(late.lists()).toEqual(lists({ owner: 'B' }));
+  });
+
+  test("an edit made while the lists were still A's does not stand against B's answer", () => {
+    localStorage.setItem(KEY, JSON.stringify(ofA));
+    const m = createMyGames();
+    const sent = m.lists();
+    m.toggleFavorite('c');
+    m.absorb(sent, ofB);
+    expect(m.lists()).toEqual(ofB);
+  });
+
   test("another account's lists are replaced all the same", () => {
     const m = createMyGames();
     m.absorb(m.lists(), lists({ favorites: ['theirs'], at: 1, owner: 'them' }));
@@ -175,6 +226,37 @@ describe('syncing', () => {
     expect(posted(fetch)).toMatchObject([{ favorites: ['a'], owner: 'me' }]);
   });
 
+  test('the edit goes out later than an answer whose time is ahead', async () => {
+    let answer!: (r: Response) => void;
+    const { myGames, fetch } = await start(() => new Promise((done) => { answer = done; }));
+    myGames.toggleFavorite('a');
+    const ahead = Date.now() + 100_000;
+    answer(reply(lists({ at: ahead, owner: 'me' })));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(posted(fetch)).toMatchObject([{ favorites: ['a'], at: ahead + 1 }]);
+  });
+
+  test('a sign-in after the start syncs', async () => {
+    const theirs = lists({ favorites: ['hive'], at: 7, owner: 'me' });
+    const { myGames, fetch } = await start(async (url) => {
+      if (url === '/api/auth/providers') return reply({ providers: ['google'] });
+      if (url === '/api/account') return reply({ identities: [{ provider: 'google', name: '', email: '' }] });
+      return reply(theirs);
+    }, false);
+    expect(fetch).not.toHaveBeenCalled();
+    const { refreshAccount } = await import('./account');
+    await refreshAccount();
+    await vi.waitFor(() => expect(myGames.lists()).toEqual(theirs));
+  });
+
+  test('coming back to the app syncs', async () => {
+    const { fetch } = await start(async () => reply(mine));
+    fetch.mockClear();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/account/games']);
+  });
+
   test('offline keeps the lists, and they go out when the network is back', async () => {
     let online = false;
     const { myGames, fetch } = await start(async (_, init) => {
@@ -199,6 +281,7 @@ describe('syncing', () => {
     localStorage.setItem(KEY, JSON.stringify(lists({ favorites: ['a'], at: 2 })));
     const { myGames, fetch } = await start(async () => respond());
     expect(fetch).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10); // the body is parsed by now
     expect(myGames.lists()).toEqual(lists({ favorites: ['a'], at: 2 }));
   });
 
