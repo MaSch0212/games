@@ -48,8 +48,8 @@ export function gameHome<L extends { id: string }, D extends Daily>(g: {
     load() {
       g.load?.();
       setAsking(true);
-      const answered = () => setAsking(false);
-      Promise.resolve(daily.refresh()).then(answered, answered);
+      const heard = () => setAsking(false);
+      Promise.resolve(daily.refresh()).then(heard, heard);
     },
     ready: () => g.ready?.() ?? true,
     asking,
@@ -83,11 +83,10 @@ export function viewOf(home: GameHome | null | undefined): GameView | null {
 
 /**
  * Whether a game has said all it can for now: its levels are there, and today's challenge or the word that there is none.
- * One that failed has too; undefined: its part is still loading.
+ * One that failed has too; undefined: its part is still loading. `view`: what viewOf made of it.
  */
-export function answered(home: GameHome | null | undefined): boolean {
+export function answered(home: GameHome | null | undefined, view: GameView | null): boolean {
   if (home === undefined) return false;
-  const view = viewOf(home);
   return !view || (view.ready && (view.today !== 'none' || !home?.asking?.()));
 }
 

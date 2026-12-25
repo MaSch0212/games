@@ -111,11 +111,39 @@ describe('the page', () => {
     expect([h.today().solved, h.today().next]).toEqual([2, ['b']]);
   });
 
-  test('that no challenge is there yet stays said, like the buttons it stands in for', async () => {
+  test('that no challenge is there yet is no longer said once a late one is, but nothing new is offered', async () => {
     const h = open();
     await vi.advanceTimersByTimeAsync(2000);
+    expect(h.today()).toMatchObject({ solved: 0, none: true, next: [] });
     await answer.a!(part('open').home);
-    expect(h.today()).toMatchObject({ none: true, next: [] });
+    await answer.b!(part('solved').home);
+    expect(h.today()).toMatchObject({ solved: 1, none: false, next: [] });
+  });
+
+  test('a game that never answers holds nothing up twice, one shown again is waited for', async () => {
+    myGames.toggleHidden('b');
+    const h = open();
+    await vi.advanceTimersByTimeAsync(2000);
+    h.rearrange();
+    expect(h.settled()).toBe(true);
+    myGames.toggleHidden('b');
+    h.rearrange();
+    expect(h.settled()).toBe(false);
+    await answer.b!(part('open').home); // the others still say nothing
+    expect([h.settled(), h.today().next]).toEqual([true, ['b']]);
+  });
+
+  test('one game\'s answer does not work out the others again', async () => {
+    const h = open();
+    const a = part('open'), today = vi.fn(a.home.today);
+    await answer.a!({ ...a.home, today });
+    const reads = today.mock.calls.length;
+    expect(reads).toBeGreaterThan(0);
+    await answer.b!(part('solved').home);
+    await vi.advanceTimersByTimeAsync(2000);
+    await answer.c!(part('open').home);
+    expect([h.today().solved, h.today().next]).toEqual([1, ['a']]);
+    expect(today).toHaveBeenCalledTimes(reads);
   });
 
   test('a hidden game is not loaded and does not count until it is shown again', async () => {

@@ -19,12 +19,11 @@ const CARRY = 3;
 const stateOf = (g: Shown | undefined): Today => g?.view?.today ?? 'none';
 const RANK: Record<Today, number> = { solved: 0, open: 1, none: 2 };
 const byState = (shown: Shown[]) => [...shown].sort((a, b) => RANK[stateOf(a)] - RANK[stateOf(b)]);
-const solvedOf = (shown: Shown[]) => shown.filter((g) => stateOf(g) === 'solved').length;
 
 /** `marks`: solved first; `next`: the ids whose challenge waits, in the given order. */
 export function todayOf(shown: Shown[]): TodayNumbers {
   return {
-    solved: solvedOf(shown), total: shown.length, none: shown.every((g) => stateOf(g) === 'none'),
+    solved: shown.filter((g) => stateOf(g) === 'solved').length, total: shown.length, none: shown.every((g) => stateOf(g) === 'none'),
     marks: byState(shown).map(stateOf), next: shown.filter((g) => stateOf(g) === 'open').map((g) => g.id),
   };
 }
@@ -48,14 +47,17 @@ export function useHome(games: () => Game[]) {
   // undefined: on its way, or never asked for as the game is hidden; null: it did not load
   const [homes, setHomes] = createSignal<Record<string, GameHome | null>>({});
   /** What keeps its place, by the games' ids; null: not settled yet. */
-  const [kept, setKept] = createSignal<{ order: string[]; none: boolean; next: string[]; carry: string[] } | null>(null);
+  const [kept, setKept] = createSignal<{ order: string[]; next: string[]; carry: string[] } | null>(null);
 
-  const all = createMemo(mapArray(games, (game): Shown => {
-    const view = createMemo(() => viewOf(homes()[game.id]));
+  const all = createMemo(mapArray(games, (game): Shown & { answered: boolean } => {
+    // a memo of its own, so that one game's answer does not work out all the others again
+    const home = createMemo(() => homes()[game.id]);
+    const view = createMemo(() => viewOf(home()));
     return {
       game, id: game.id, title: gameTitle(game), path: game.path,
       get view() { return view(); },
-      get waiting() { return homes()[game.id] === undefined ? !lists().hidden.includes(game.id) : view()?.ready === false; },
+      get waiting() { return home() === undefined ? !lists().hidden.includes(game.id) : view()?.ready === false; },
+      get answered() { return answered(home(), view()); },
     };
   }));
   const groups = createMemo(() => arrange(all(), lists()));
@@ -70,16 +72,18 @@ export function useHome(games: () => Game[]) {
     }
   });
 
-  const complete = createMemo(() => games().length > 0 && shown().every((g) => answered(homes()[g.id])));
-  const pick = () => untrack(() => {
-    const { none, next } = todayOf(shown());
-    return { order: byState(shown()).map((g) => g.id), none, next, carry: carryOn(shown(), lastPlayed(), CARRY) };
-  });
+  /** Games that did not answer in time: they are not waited for a second time. */
+  const givenUp = new Set<string>();
+  const complete = () => games().length > 0 && shown().every((g) => givenUp.has(g.id) || g.answered);
+  const pick = () => untrack(() => ({ order: byState(shown()).map((g) => g.id), next: todayOf(shown()).next, carry: carryOn(shown(), lastPlayed(), CARRY) }));
   createEffect(() => { if (!kept() && complete()) setKept(pick()); });
   // counted from when the list of games is there; `complete` is left out, so that no answer starts the time anew
   createEffect(() => {
     if (kept() || !games().length) return;
-    const timer = setTimeout(() => setKept(pick()), SETTLE_MS);
+    const timer = setTimeout(() => {
+      for (const g of shown()) if (!g.answered) givenUp.add(g.id);
+      setKept(pick());
+    }, SETTLE_MS);
     onCleanup(() => clearTimeout(timer));
   });
 
@@ -93,11 +97,10 @@ export function useHome(games: () => Game[]) {
   }
 
   const today = createMemo((): TodayNumbers => {
-    const k = kept();
-    if (!k) return todayOf(shown());
+    const k = kept(), live = todayOf(shown());
+    if (!k) return live;
     const byId = new Map(shown().map((g) => [g.id, g]));
-    // `none` goes with `next`: what stands in the place of the buttons stays too
-    return { solved: solvedOf(shown()), total: shown().length, none: k.none, marks: k.order.map((id) => stateOf(byId.get(id))), next: k.next };
+    return { ...live, marks: k.order.map((id) => stateOf(byId.get(id))), next: k.next };
   });
   const carry = createMemo(() => kept()?.carry ?? carryOn(shown(), lastPlayed(), CARRY));
 
@@ -106,7 +109,7 @@ export function useHome(games: () => Game[]) {
     shown: (): Shown[] => shown(),
     settled: () => kept() !== null,
     today, carry,
-    /** Settles anew, at once unless a game shown again has yet to answer. */
+    /** Settles anew, at once unless a game shown again has yet to answer; one that was given up on is not waited for. */
     rearrange() {
       untrack(() => batch(() => {
         setLists(myGames.lists());

@@ -14,7 +14,7 @@ import { save as hiveSave } from '../hive/state/save';
 import jewels from '../jewels/home';
 import { LEVELS as JEWELS } from '../jewels/levels';
 import { save as jewelsSave } from '../jewels/state/save';
-import { answered, gameHome, openHome, viewOf } from './game';
+import { answered, gameHome, openHome, viewOf, type GameHome } from './game';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -56,19 +56,20 @@ test('a game has answered once its levels and the word about today are there, or
     save: { isDone: () => false, onTime: () => false, nextUp: () => 0 },
     daily: { refresh: () => new Promise<void>((done) => { arrive = done; }), of: (date) => (today ? { id: today, date } : null), streak: () => 0, tier: () => 'Hard' },
   });
+  const said = (h: GameHome | null | undefined) => answered(h, viewOf(h));
   home.load();
-  expect(answered(home)).toBe(false);
+  expect(said(home)).toBe(false);
   ready = true;
-  expect(answered(home)).toBe(false); // the server may still have one for today
+  expect(said(home)).toBe(false); // the server may still have one for today
   today = 'x';
-  expect(answered(home)).toBe(true); // the copy on the device has it: no need to wait for the server
+  expect(said(home)).toBe(true); // the copy on the device has it: no need to wait for the server
   today = null;
   arrive();
-  await vi.waitFor(() => expect(answered(home)).toBe(true)); // there is none
+  await vi.waitFor(() => expect(said(home)).toBe(true)); // there is none
 
-  expect(answered(undefined)).toBe(false);
-  expect(answered(null)).toBe(true);
-  expect(answered({ ...home, next: () => { throw new Error('broken'); } })).toBe(true);
+  expect(said(undefined)).toBe(false);
+  expect(said(null)).toBe(true);
+  expect(said({ ...home, next: () => { throw new Error('broken'); } })).toBe(true);
 });
 
 test.each([
