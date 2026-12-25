@@ -20,7 +20,7 @@ describe('generated levels', () => {
         expect(end && isWon(L, end)).toBe(true);
         expect(def.solution.length).toBeLessThanOrEqual(def.moves);
         expect(def.craft > 0).toBe(!def.goals.clear);
-        expect(def.craft).toBeLessThanOrEqual(Math.max(2, Math.round(def.moves / 6)));
+        expect(def.craft).toBeLessThanOrEqual(Math.max(2, Math.round(def.moves / 4)));
         expect(def.stars[1]).toBeLessThanOrEqual(def.stars[2]);
       }
     });
@@ -36,9 +36,9 @@ describe('generated levels', () => {
   it('are the same from the same seed', () => {
     expect(first(2, ['frost'])).toEqual(first(2, ['frost']));
   });
-  it('are won by nearly every casual player, also the hardest', () => {
-    const rate = (tier: number, feature: string) => [1, 200, 400].reduce((n, s) => n + winRate(first(tier, [feature], s), 40), 0) / 3;
-    for (const feature of ['collect', 'frost', 'keys', 'lantern', 'fuse']) for (const tier of [1, 5]) expect(rate(tier, feature), `${feature}, tier ${tier}`).toBeGreaterThan(0.75);
+  it.each(['collect', 'frost', 'keys', 'lantern', 'fuse'])('are won by nearly every casual player, also the hardest: %s', (feature) => {
+    const rate = (tier: number) => [1, 200, 400].reduce((n, s) => n + winRate(first(tier, [feature], s), 40), 0) / 3;
+    for (const tier of [1, 5]) expect(rate(tier), `${feature}, tier ${tier}`).toBeGreaterThan(0.75);
   });
 });
 

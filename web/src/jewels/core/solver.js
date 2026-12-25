@@ -84,10 +84,14 @@ export const KEEN = { overlooks: 0, noise: 4 }, CASUAL = { overlooks: 0.5, noise
 export const CRAFTY = { ...KEEN, crafts: 15 };
 /** With so many moves left, a fuse or a lantern is warned of. */
 const WARNED = 3;
-/** One game of such a player: its moves, points and the special jewels it made itself, or null when it did not win within `most`. */
-export function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN) {
+/**
+ * One game of such a player: its moves, points and the special jewels it made itself, or null when it did not win within `most`.
+ * It stops at the goal, or (`on`) goes on until the `most` moves are used up, as a player does; `goal`: the moves the goal took.
+ */
+export function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN, on = false) {
   const moves = [];
-  let st = initialState(L);
+  let st = initialState(L), goal = 0;
+  const end = () => (goal ? { moves, goal, score: st.score, crafted: st.crafted } : null);
   while (moves.length < most) {
     let best = null, chosen = null, top = -Infinity;
     const look = eye(L, st);
@@ -101,13 +105,13 @@ export function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN) {
       const value = look(r.steps[0]) + rng() * noise + crafts * (r.state.crafted - st.crafted);
       if (value > top) { top = value; best = r; chosen = move; }
     }
-    if (!best) return null;
+    if (!best) return end();
     st = best.state;
     moves.push(chosen);
-    if (doomed(st)) return null;
-    if (isWon(L, st)) return { moves, score: st.score, crafted: st.crafted };
+    if (!goal && isWon(L, st)) goal = moves.length;
+    if (doomed(st) || (goal && !on)) return end();
   }
-  return null;
+  return end();
 }
 /** What somebody sees in a move: its first step alone, by what the level asks for on this board. */
 function eye(L, st) {

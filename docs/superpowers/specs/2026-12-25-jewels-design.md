@@ -81,12 +81,26 @@ A level has a number of moves and one goal or two:
 Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone** (fills a cell, breaks beside a line,
 one to three hits), **fuse** (a jewel that counts down each move and loses the level at 0). Each is introduced alone.
 
-Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo.
+Stars by points (three lines, as in Bubbles). Flawless: three stars without undo.
+
+**A level goes on after its goal** (the owner, 2026-12-25), whatever the goal is, until the moves are used up: a move can bring
+far more than the 100 points a move left used to count for, and scores compare. Measured: levels ended with about half of the moves left, and a move
+played brings a casual player 180 to 310 points. So moves left count for nothing now.
+
+- The win is saved when the goal is reached and again with every move after it; who leaves keeps it. From then on nothing loses
+  the level: a fuse that runs out or a lantern that gets away only ends it (`won` in the state, `isOver`, `core/engine.js`).
+- **Finish**, a button on Pim's ledge, ends the level early once this game can earn nothing more: three stars, and the badges
+  won or (after an undo) out of reach.
+- A puzzle still ends with its board.
+- The star lines and the Gem Cutter's number come from simulated games played to the last move (`rate`, `core/generator.js`), so three stars
+  are as hard as before. `build-levels.mjs` works them out anew for the levels it keeps.
+
+Weighed: keeping the 100 points a move, so finishing early costs less. Dropped, as stopping could then beat playing on.
 
 **Gem Cutter** (German "Feinschliff"; in the save and on the server still the field `optimal`): won without undo, with
 `craft` special jewels made by the player's own moves. What a swap or turn makes itself counts, what a cascade makes does
-not (`crafted` in the state, `core/engine.js`). `craft` is one for every six moves (nine on Easy), two at least, but no more than three of
-four players who go for special jewels manage on that level (`craftOf`, `core/generator.js`); puzzles have none, so no second badge.
+not (`crafted` in the state, `core/engine.js`). `craft` is one for every five moves (four on Medium), two at least, but no more than three of
+four players who go for special jewels manage on that level (`rate`, `core/generator.js`); puzzles have none, so no second badge.
 It took the place of Optimal, won within `par` moves, on 2026-12-25 (the owner: it was random). Measured, that was true:
 few moves come from cascades nobody can foresee. A line of points was no better: who played for it reached it no more often.
 
@@ -109,18 +123,18 @@ Puzzle levels are searched exhaustively, so their moves are exact; the campaign'
 - The tip shows the move that looks best for the goal (`tip`, `core/solver.js`), not the first that lines something up. Who
   only follows tips now wins 96 to 100 % of the levels of each tier; it was 30 to 45 % from Easy to Expert.
 
-The Gem Cutter badge (`node tools/jewels/measure.mjs`), for players who do not go for special jewels and for the crafty one who
-does: Easy 35 to 43 % against 94 %, Medium 29 to 36 % against 92 %, Hard 28 to 33 % against 89 %, Expert 21 to 27 % against 87 %.
+The Gem Cutter badge (`node tools/jewels/measure.mjs`), since levels go on after the goal: the casual player, who does not go for special
+jewels, makes enough in 41 % of Easy games, 28 % of Medium, 26 % of Hard and Expert; the crafty one, who does, in 96 to 98 %.
 
 The casual player on the campaign, and the same player on the first levels, before it became a casual game:
 
 | tier | win | 2 stars | 3 stars | win at first | 3 stars at first |
 |---|---|---|---|---|---|
-| Easy | 95 % | 86 % | 67 % | 77 % | 20 % |
-| Medium | 96 % | 86 % | 56 % | 48 % | 11 % |
-| Hard | 92 % | 83 % | 47 % | 35 % | 10 % |
-| Expert | 87 % | 77 % | 40 % | 19 % | 5 % |
-| Master | 86 % | 77 % | 35 % | 13 % | 1 % |
+| Easy | 95 % | 85 % | 67 % | 77 % | 20 % |
+| Medium | 96 % | 88 % | 58 % | 48 % | 11 % |
+| Hard | 92 % | 84 % | 46 % | 35 % | 10 % |
+| Expert | 89 % | 81 % | 41 % | 19 % | 5 % |
+| Master | 93 % | 83 % | 36 % | 13 % | 1 % |
 
 ## Modes
 

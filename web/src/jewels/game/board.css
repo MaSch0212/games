@@ -3,4 +3,7 @@
 .jewels-play > canvas { grid-area: 1 / 1; touch-action: none; }
 /* on Pim's ledge, beside Pim: it covers no jewel */
 .jewels-play > .ui-play-start { left: 43%; top: calc(50% + var(--board-height) / 2 - 0.82 * var(--unit)); translate: -50% -50%; gap: 8px; padding: 7px 12px; font-size: max(14px, min(16px, 0.34 * var(--unit))); pointer-events: none; }
-.jewels-left-handed > .ui-play-start { left: 57%; }
+.jewels-left-handed > :is(.ui-play-start, .jewels-finish) { left: 57%; }
+/* the same place: ends a level with moves left, once there is nothing more to earn */
+.jewels-play > .jewels-finish { position: absolute; left: 43%; top: calc(50% + var(--board-height) / 2 - 0.76 * var(--unit)); translate: -50% -50%; flex-direction: column; gap: 1px; min-height: 44px; padding: 3px 18px 5px; border-radius: 16px; line-height: 1.1; white-space: nowrap; }
+.jewels-finish small { font-size: 13px; font-weight: 600; }

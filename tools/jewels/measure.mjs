@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { loadLevel, MOVE_BONUS } from '../../web/src/jewels/core/engine.js';
+import { loadLevel } from '../../web/src/jewels/core/engine.js';
 import { TIERS } from '../../web/src/jewels/core/generator.js';
 import { makeRng } from '../../web/src/jewels/core/random.js';
 import { CASUAL, CRAFTY, KEEN, stroll } from '../../web/src/jewels/core/solver.js';
@@ -19,12 +19,10 @@ function measure(i, games) {
     const stars = [0, 0, 0, 0];
     let late = 0, craft = 0;
     for (let n = 0; n < games; n++) {
-      const won = stroll(L, rng, def.moves + 60, player); // who needs longer has run out of moves, the rest lost a fuse or a lantern
-      if (!won) { stars[0]++; continue; }
-      if (won.moves.length > def.moves) { stars[0]++; late++; continue; }
+      const won = stroll(L, rng, def.moves, player, true);
+      if (!won) { stars[0]++; if (stroll(L, rng, def.moves + 60, player)) late++; continue; } // (about: another game, with moves enough)
       if (won.crafted >= def.craft) craft++;
-      const score = won.score + (def.moves - won.moves.length) * MOVE_BONUS;
-      stars[score >= def.stars[2] ? 3 : score >= def.stars[1] ? 2 : 1]++;
+      stars[won.score >= def.stars[2] ? 3 : won.score >= def.stars[1] ? 2 : 1]++;
     }
     out[name] = { win: 1 - stars[0] / games, two: (stars[2] + stars[3]) / games, three: stars[3] / games, craft: craft / games, late: late / games, doom: (stars[0] - late) / games };
   }

@@ -797,6 +797,7 @@ var gen = (function(exports) {
 		lanterns: 0,
 		crafted: 0,
 		depth: 0,
+		won: false,
 		fused: false,
 		escaped: false
 	});
@@ -937,7 +938,7 @@ var gen = (function(exports) {
 			cells[i] = withFuse(cells[i], f - 1);
 			if (f === 1) st.fused = true;
 		}
-		if (!st.fused && !isWon(L, st) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
+		if (!st.fused && (before.won || !isWon(L, st)) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
 			const step = newStep(1);
 			drift(L, st, step);
 			if (!st.escaped) light(L, st, step);
@@ -950,10 +951,11 @@ var gen = (function(exports) {
 			steps.push(step);
 			cascade(L, st, steps);
 		}
+		st.won = isWon(L, st);
 		return {
 			state: st,
 			steps,
-			shuffled: L.refill && !L.def.ends && !isOver(L, st) && !hasMove(L, st) && mix(L, st),
+			shuffled: L.refill && !L.def.ends && !doomed(st) && !hasMove(L, st) && mix(L, st),
 			points: st.score - before.score
 		};
 	}
@@ -971,10 +973,11 @@ var gen = (function(exports) {
 		if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		return out;
 	}
-	/** Lost whatever comes: a fuse has run out, or a lantern got away. */
+	/** Over whatever comes: a fuse has run out, or a lantern got away. Lost, too, unless the goal was reached before. */
 	var doomed = (st) => st.fused || st.escaped;
-	var isOver = (L, st) => doomed(st) || isWon(L, st);
+	/** Whether the goal is reached. The level goes on from there (`isOver`), and nothing takes the win away again (`st.won`). */
 	function isWon(L, st) {
+		if (st.won) return true;
 		if (doomed(st) || !Object.keys(L.goals).length) return false;
 		return Object.values(goalsLeft(L, st)).every((v) => typeof v === "number" ? v === 0 : Object.values(v).every((n) => n === 0));
 	}
@@ -1024,10 +1027,19 @@ var gen = (function(exports) {
 	};
 	/** With so many moves left, a fuse or a lantern is warned of. */
 	var WARNED = 3;
-	/** One game of such a player: its moves, points and the special jewels it made itself, or null when it did not win within `most`. */
-	function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN) {
+	/**
+	* One game of such a player: its moves, points and the special jewels it made itself, or null when it did not win within `most`.
+	* It stops at the goal, or (`on`) goes on until the `most` moves are used up, as a player does; `goal`: the moves the goal took.
+	*/
+	function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN, on = false) {
 		const moves = [];
-		let st = initialState(L);
+		let st = initialState(L), goal = 0;
+		const end = () => goal ? {
+			moves,
+			goal,
+			score: st.score,
+			crafted: st.crafted
+		} : null;
 		while (moves.length < most) {
 			let best = null, chosen = null, top = -1e400;
 			const look = eye(L, st);
@@ -1048,17 +1060,13 @@ var gen = (function(exports) {
 					chosen = move;
 				}
 			}
-			if (!best) return null;
+			if (!best) return end();
 			st = best.state;
 			moves.push(chosen);
-			if (doomed(st)) return null;
-			if (isWon(L, st)) return {
-				moves,
-				score: st.score,
-				crafted: st.crafted
-			};
+			if (!goal && isWon(L, st)) goal = moves.length;
+			if (doomed(st) || goal && !on) return end();
 		}
-		return null;
+		return end();
 	}
 	/** What somebody sees in a move: its first step alone, by what the level asks for on this board. */
 	function eye(L, st) {
@@ -1245,6 +1253,14 @@ var gen = (function(exports) {
 	/** How many go for special jewels. */
 	var CRAFTERS = 40;
 	var CRAFT_SHARE = .75;
+	/** One special jewel for so many moves, for each tier. */
+	var CRAFT_MOVES = [
+		5,
+		4,
+		5,
+		5,
+		5
+	];
 	/** Moves on top of what the casual players needed, for each tier. */
 	var SPARE = [
 		2,
@@ -1325,36 +1341,49 @@ var gen = (function(exports) {
 		};
 	}
 	/**
-	* What the games make of a level. Moves and star lines come from the casual players' wins: the moves with which `need` of
-	* them win and SPARE more, two stars for nine of ten of those, three for the tier's share. The solution (the
-	* quickest game) comes from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
+	* What the games make of a level. Its moves come from the casual players' wins: those with which `need` of
+	* them win and SPARE more. The solution (the quickest game) comes from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
 	*/
 	function outcome(keen, casual, need, tier) {
 		const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
 		const best = quickest(keen.length ? keen : casual), usual = quickest(casual.length ? casual : keen);
-		const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE[tier - 1];
-		const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
-		const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
 		return {
-			moves,
-			stars: [
-				1,
-				reachedBy(.9),
-				reachedBy(TIERS[tier - 1].three)
-			],
+			moves: usual[Math.min(need, usual.length) - 1].moves.length + SPARE[tier - 1],
 			solution: best[0].moves
 		};
 	}
+	/** The star lines and the Gem Cutter's special jewels of a level with so many moves, from games played until the last of them. */
+	var rate = (L, moves, tier) => ({
+		stars: starLines(L, moves, tier),
+		craft: craftOf(L, moves, tier)
+	});
+	/** Two stars for nine of ten casual players who win, three for the tier's share of them. */
+	function starLines(L, moves, tier) {
+		const rng = makeRng(L.seed ^ 0x3c6ef372), games = (player) => Array.from({ length: 40 }, () => stroll(L, rng, moves, player, true)).filter(Boolean);
+		let won = games(CASUAL);
+		if (!won.length) won = games(KEEN);
+		if (!won.length) return [
+			1,
+			1,
+			1
+		];
+		const totals = won.map((w) => w.score).sort((a, b) => a - b), reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
+		return [
+			1,
+			reachedBy(.9),
+			reachedBy(TIERS[tier - 1].three)
+		];
+	}
 	/**
-	* How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six
-	* (nine on an Easy one), two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
+	* How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every
+	* CRAFT_MOVES, two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
 	* none, and in a puzzle.
 	*/
 	function craftOf(L, moves, tier) {
 		if (!L.specials) return 0;
 		const rng = makeRng(L.seed ^ 528734635);
-		const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY)?.crafted ?? 0).sort((a, b) => b - a);
-		return Math.min(Math.max(2, Math.round(moves / (tier === 1 ? 9 : 6))), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
+		const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY, true)?.crafted ?? 0).sort((a, b) => b - a);
+		return Math.min(Math.max(2, Math.round(moves / CRAFT_MOVES[tier - 1])), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
 	}
 	/** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
 	var PUZZLE_STARS = [
@@ -1427,10 +1456,12 @@ var gen = (function(exports) {
 		const fuses = open.start.map(fuseOf).filter(Boolean);
 		if (fuses.length && Math.min(...fuses) > found.moves * FUSE_SHARE) return null;
 		if (found.moves < LEAST || found.moves > 45 || wonAtOnce(open)) return null;
-		const craft = craftOf(open, found.moves, tier);
+		const { stars, craft } = rate(open, found.moves, tier);
 		return craft ? {
 			...def,
-			...found,
+			moves: found.moves,
+			stars,
+			solution: found.solution,
 			craft,
 			...named
 		} : null;

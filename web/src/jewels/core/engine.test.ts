@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AURORA, THUNDER, cellText, EMBER, isLantern, kindOf, parseCell, PRISM } from './cells.js';
-import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play, TREASURE_POINTS } from './engine.js';
+import { finalScore, goalsLeft, initialState, isLost, isOver, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play, TREASURE_POINTS } from './engine.js';
 import { makeRng } from './random.js';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -274,9 +274,28 @@ describe('a whole game', () => {
     const L = level(['c.d.a.', 'a.a.c.', 'S3S3S3'], { wide: true, goals: { points: 9999 }, moves: 9 }), r = go(L, swap(2, 5));
     expect(isLost(L, r.state)).toBe(true);
   });
-  it('counts the moves left at a win', () => {
-    const L = level(['cda', 'aac'], { goals: { points: 30 }, moves: 5 }), r = go(L, swap(2, 5));
-    expect(finalScore(L, r.state)).toBe(30 + 4 * 100);
+  it('goes on after the goal until the moves are used up, and moves left are no points', () => {
+    const L: Any = loadLevel({ rows: Array.from({ length: 8 }, () => '*.'.repeat(8)), seed: 5, colors: 5, goals: { points: 30 }, moves: 6 });
+    let st: Any = initialState(L);
+    for (let n = 1; n <= 6; n++) {
+      expect(isOver(L, st)).toBe(false);
+      st = go(L, movesOf(L, st)[0]!, st).state;
+      expect([isWon(L, st), isLost(L, st), finalScore(L, st)]).toEqual([true, false, st.score]);
+    }
+    expect(isOver(L, st)).toBe(true);
+  });
+  it('a fuse that runs out after the goal ends the level and leaves the win; with the goal in the same move it is lost', () => {
+    const rows = (fuse: string) => ['c.d.a.b.', `a.a.c.d${fuse}`, 'b.c.d.c.', 'c.b.a.a.', 'd.a.c.b.'];
+    const L = level(rows('B'), { wide: true, goals: { points: 30 }, moves: 9 }), won = go(L, swap(2, 6)).state;
+    expect([isWon(L, won), isOver(L, won)]).toEqual([true, false]);
+    const next = go(L, movesOf(L, won)[0]!, won).state;
+    expect([next.fused, isWon(L, next), isLost(L, next), isOver(L, next)]).toEqual([true, true, false, true]);
+    const late = level(rows('A'), { wide: true, goals: { points: 30 }, moves: 9 });
+    expect(isLost(late, go(late, swap(2, 6)).state)).toBe(true);
+  });
+  it('a puzzle is over with its board', () => {
+    const L = level(['aaba', 'bbab'], { goals: { clear: true }, moves: 3 });
+    expect(isOver(L, go(L, swap(2, 6)).state)).toBe(true);
   });
   it('a puzzle makes no special jewels', () => {
     const L = level(['aaba', 'bbab'], { goals: { clear: true }, moves: 1 }), r = go(L, swap(2, 6));

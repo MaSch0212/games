@@ -24,7 +24,7 @@ import { playLayout } from '../../shared/layout';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { movable } from '../core/cells.js';
-import { finalScore, initialState, isLost, isWon, loadLevel, movesLeft, MOVE_BONUS, play } from '../core/engine.js';
+import { finalScore, initialState, isOver, isWon, loadLevel, movesLeft, play, starsFor } from '../core/engine.js';
 import { tip } from '../core/solver.js';
 import { levelWon, moveDone, undone } from '../achievements';
 import { fmt, t, tr } from '../i18n';
@@ -64,6 +64,10 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   const [usedUndo, setUsedUndo] = createSignal(false);
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
   const [lost, setLost] = createSignal<'moves' | 'fuse' | 'lantern' | 'stuck' | null>(null);
+  /** The player has ended the level with moves left. */
+  const [finished, setFinished] = createSignal(false);
+  /** The goal has just been reached: said for a while. */
+  const [reached, setReached] = createSignal(false);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('gemCutter')] }, sync) : undefined;
@@ -82,13 +86,14 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   let renderer: ReturnType<typeof createRenderer> | undefined;
   const board = useBoard();
   const left = () => movesLeft(L, state());
-  const done = () => isWon(L, state()) || isLost(L, state());
+  // the level goes on after its goal, until the moves are used up or the player ends it
+  const done = () => finished() || isOver(L, state());
   const blocked = () => !!win() || !!lost() || !!help() || done() || overlayOpen();
   // The moves made, counted: what is shown of one may be cut short by the next, an undo or a restart, and then what comes
   // after it (the win or the loss) is for the newer one to show.
-  let moveNo = 0, timer = 0, countUp = 0;
+  let moveNo = 0, timer = 0, said = 0, countUp = 0;
 
-  // The points on the meter: at a win the bonus for the moves left counts up on top.
+  // The points on the meter.
   const [shown, setShown] = createSignal(0);
   function showScore(to: number, ms = 0) {
     cancelAnimationFrame(countUp);
@@ -118,15 +123,18 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     setState(result.state);
     moves = [...moves, moveText(m)];
     if (!props.builtBy) moveDone(result);
-    // a win counts from here on, not once it has been shown: the player may leave, or close the app, before that
-    const won = isWon(L, result.state) ? record() : null;
+    // a win counts from the goal on, with the points so far: the player may leave, or close the app, before the end
+    if (isWon(L, result.state)) record(!isWon(L, before));
     keep();
     await renderer!.play(result, m);
     if (no !== moveNo) return; // a newer move, an undo or a restart came first, or the player has left
+    const news = isWon(L, result.state) && !isWon(L, seen());
     setSeen(result.state);
     showScore(result.state.score, 250);
-    if (won) showWin(won);
-    else if (isLost(L, result.state)) {
+    if (isWon(L, result.state)) {
+      if (done()) showWin();
+      else if (news) { sfx('bonus'); setReached(true); clearTimeout(said); said = window.setTimeout(() => setReached(false), 4000); }
+    } else if (done()) {
       setLost(result.state.fused ? 'fuse' : result.state.escaped ? 'lantern' : left() <= 0 ? 'moves' : 'stuck');
       renderer!.setMood('shock');
       jingle('lose');
@@ -136,13 +144,14 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   function show(st: State) {
     moveNo++;
     clearTimeout(timer);
+    setReached(false); setFinished(false);
     setState(st); setSeen(st); setLost(null);
     showScore(st.score);
     renderer!.load(st);
   }
   function undo() {
     const h = history();
-    if (!h.length || win() || isWon(L, state())) return;
+    if (!h.length || win() || (done() && isWon(L, state()))) return;
     sfx('undo');
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
@@ -155,42 +164,59 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     stopJingle();
     if (history().length) sfx('restart');
     moves = [];
+    had = saved();
     setHistory([]); setUsedUndo(false); setWin(null);
     show(initialState(L));
     keep();
   }
   const showTip = () => { if (!blocked()) { renderer!.finish(); renderer!.hint(tip(L, state())); } };
 
-  /** Puts the win into the save (which syncs it). */
-  function record() {
+  /** What was won here before this game, which goes into the save move by move: the end tells what is new. */
+  const saved = () => ({ best: save.best(def.id), flawless: save.flawless(def.id), optimal: save.optimal(def.id) });
+  let had = saved();
+  /** Puts the win as it stands into the save (which syncs it). `first`: the goal has just been reached. */
+  function record(first: boolean) {
     const s = state();
-    const r = save.recordWin(def, finalScore(L, s), s.crafted, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    save.recordWin(def, finalScore(L, s), s.crafted, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    if (!first) return;
     if (!props.builtBy) levelWon(movesLeft(L, s));
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
     if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
-    return r;
   }
-  /** Shows the win, once its move has been shown: the moves left count up, then the dialog comes. */
-  function showWin(r: ReturnType<typeof record>) {
-    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score, crafts = crafting();
+  /** Nothing more to earn in this game: three stars, and each badge is won or out of reach (after an undo). Then it can be ended with moves left. */
+  const canFinish = () => !puzzle && !done() && isWon(L, seen()) && starsFor(def, finalScore(L, seen())) === 3 && (usedUndo() || !crafting() || seen().crafted >= def.craft || save.optimal(def.id));
+  function finish() {
+    if (!canFinish()) return;
+    renderer!.finish();
+    moveNo++; // (a move still being shown has nothing more to tell)
+    setSeen(state());
+    setFinished(true);
+    keep();
+    showWin();
+  }
+  /** Shows the win, once the last move has been shown. A badge earned on the way stays, also when a move was taken back later. */
+  function showWin() {
+    const s = state(), score = finalScore(L, s), stars = starsFor(def, score), clean = stars === 3, crafts = crafting(), won = saved();
+    const r = { stars, flawless: (clean && !usedUndo()) || (won.flawless && !had.flawless), hadFlawless: had.flawless, optimal: (def.craft > 0 && s.crafted >= def.craft && !usedUndo()) || (won.optimal && !had.optimal), hadOptimal: had.optimal, beyond: def.craft > 0 && s.crafted > def.craft && !usedUndo(), isBest: had.best == null || score > had.best, hadBest: had.best != null };
     const text = r.beyond ? t('win.textBeyond')
       : r.optimal ? t('win.textBoth')
       : r.flawless && (r.hadOptimal || !crafts) ? t('win.textFlawless')
       : crafts && s.crafted >= def.craft && !r.hadOptimal ? t('win.textCraft')
       : clean && !r.flawless && !r.hadFlawless ? t('win.textBadge')
       : clean && crafts && !r.hadOptimal ? t(def.craft === 1 ? 'win.textCraftHint1' : 'win.textCraftHint', { n: def.craft })
-      : !clean ? t('win.textStars', { n: fmt(def.stars[2]!), b: MOVE_BONUS }) : '';
+      : !clean ? t('win.textStars', { n: fmt(def.stars[2]!) }) : '';
     const numbers: WinNumber[] = [crafts ? { value: `${s.crafted} / ${def.craft}`, name: t('winCraft'), good: s.crafted >= def.craft } : { value: String(s.moves), name: t('moves') }];
     if (!puzzle) numbers.unshift({ value: fmt(score), name: t('winPoints'), good: clean, count: { to: score, text: fmt } }, { value: fmt(def.stars[2]!), name: t('for3'), good: clean });
     const w = {
       title: t(r.optimal ? 'win.gemCutter' : r.flawless ? 'win.flawless' : `win.${r.stars}`), stars: r.stars, best: !puzzle && r.isBest && r.hadBest,
       badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('gemCutter') : undefined }, numbers,
-      text: [text, clean && bonus > 0 ? t(left() === 1 ? 'win.bonus1' : 'win.bonus', { n: left(), p: fmt(bonus) }) : ''].filter(Boolean).join(' '),
+      text: [s.fused ? t('win.fuse') : s.escaped ? t('win.lantern') : '', text].filter(Boolean).join(' '),
     };
+    setReached(false);
     renderer!.setMood('happy');
     jingle('win', 0.1);
-    showScore(score, bonus ? 900 : 0);
+    showScore(score);
     timer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : 1400);
   }
 
@@ -222,6 +248,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
       stopJingle(); // the next level (or the way back) starts without the last one's jingle
       detach();
       clearTimeout(timer);
+      clearTimeout(said);
       cancelAnimationFrame(countUp);
       renderer!.destroy();
     });
@@ -244,14 +271,14 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={<>
-        <Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done()} />
+        <Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done() && !isWon(L, seen())} />
         <Show when={crafting() && !craftBelow()}><Value icon={<CraftSign done={craft().done} />} value={craft().text} usual="9/9" label={craft().says} onClick={() => setMenu(true)} /></Show>
       </>}
       meter={<div class="jewels-status"><Goals goals={goals()} craft={crafting() && craftBelow() ? craft() : undefined} onOpen={() => setMenu(true)} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       tools={<>
         <Show when={!puzzle}><Tool icon="lightbulb" name={t('tip')} label={t('tipLabel')} keys="T" sfx="none" disabled={!!win() || done()} onClick={showTip} /></Show>
-        <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win() || isWon(L, state())} sfx="none" onClick={undo} />
+        <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win() || (done() && isWon(L, state()))} sfx="none" onClick={undo} />
       </>}
       menuOpen={menu()} onMenu={setMenu}
       menu={{
@@ -263,7 +290,12 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
         others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
       }}>
       <Board size={board.size()} label={t('boardLabel')} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }}
-        over={<Show when={lost()}>{(why) => <LostCard title={t(`lost.${why()}`)} text={t(`lost.${why()}.text`)} undo={undo} undoName={t('undoMove')} again={restart} />}</Show>} />
+        over={<>
+          <Show when={lost()}>{(why) => <LostCard title={t(`lost.${why()}`)} text={t(`lost.${why()}.text`)} undo={undo} undoName={t('undoMove')} again={restart} />}</Show>
+          <Show when={canFinish()} fallback={<Show when={reached()}><div class="ui-play-start" role="status"><Icon name="circle-check" class="ui-i" />{t('goalReached')}</div></Show>}>
+            <button type="button" class="ui-btn ui-gold jewels-finish" data-sfx="none" onClick={finish}><span class="ui-btn-text">{t('finish')}</span><small>{t('finishOr')}</small></button>
+          </Show>
+        </>} />
       <Show when={win()} keyed>{(w) => (
         <WinDialog {...w} confetti="jewel" others={others} level={named()} back={way} again={restart} next={props.onNext ? { name: props.nextLabel ?? t('nextLevel'), onNext: props.onNext } : undefined} />
       )}</Show>

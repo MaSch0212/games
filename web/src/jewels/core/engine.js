@@ -7,7 +7,7 @@ import { AURORA, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasT
 import { draw } from './random.js';
 
 /** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a treasure found, a move left at the end. */
-export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], LANTERN_POINTS = 50, TREASURE_POINTS = 250, MOVE_BONUS = 100;
+export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], LANTERN_POINTS = 50, TREASURE_POINTS = 250;
 /** Steps after which a cascade is brought to an end. */
 export const MAX_STEPS = 60;
 
@@ -308,7 +308,7 @@ function mix(L, st) {
 }
 
 /** A state before the first move. */
-export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, crafted: 0, depth: 0, fused: false, escaped: false });
+export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, crafted: 0, depth: 0, won: false, fused: false, escaped: false });
 export function initialState(L) {
   const st = stateOf(L.start, L.frost, L.seed);
   for (let n = 0; L.open.length && n < 200; n++) {
@@ -429,7 +429,8 @@ export function play(L, before, move) {
     cells[i] = withFuse(cells[i], f - 1);
     if (f === 1) st.fused = true;
   }
-  if (!st.fused && !isWon(L, st) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
+  // (the move that reaches the goal lets none of them away)
+  if (!st.fused && (before.won || !isWon(L, st)) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
     const step = newStep(1);
     drift(L, st, step);
     if (!st.escaped) light(L, st, step);
@@ -442,7 +443,8 @@ export function play(L, before, move) {
     steps.push(step);
     cascade(L, st, steps);
   }
-  const shuffled = L.refill && !L.def.ends && !isOver(L, st) && !hasMove(L, st) && mix(L, st);
+  st.won = isWon(L, st);
+  const shuffled = L.refill && !L.def.ends && !doomed(st) && !hasMove(L, st) && mix(L, st);
   return { state: st, steps, shuffled, points: st.score - before.score };
 }
 
@@ -460,19 +462,19 @@ export function goalsLeft(L, st) {
   if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   return out;
 }
-/** Lost whatever comes: a fuse has run out, or a lantern got away. */
+/** Over whatever comes: a fuse has run out, or a lantern got away. Lost, too, unless the goal was reached before. */
 export const doomed = (st) => st.fused || st.escaped;
-const isOver = (L, st) => doomed(st) || isWon(L, st);
+/** Whether the goal is reached. The level goes on from there (`isOver`), and nothing takes the win away again (`st.won`). */
 export function isWon(L, st) {
+  if (st.won) return true;
   if (doomed(st) || !Object.keys(L.goals).length) return false;
   return Object.values(goalsLeft(L, st)).every((v) => (typeof v === 'number' ? v === 0 : Object.values(v).every((n) => n === 0)));
 }
 export const movesLeft = (L, st) => L.moves - st.moves;
 export const isLost = (L, st) => !isWon(L, st) && (doomed(st) || movesLeft(L, st) <= 0 || !hasMove(L, st));
-/** The points at the end, with those for the moves left; a win has at least one (a key can drop out without a line). */
-export function finalScore(L, st) {
-  if (!isWon(L, st)) return st.score;
-  return Math.max(1, st.score + (Number.isFinite(L.moves) ? Math.max(0, movesLeft(L, st)) * MOVE_BONUS : 0));
-}
+/** Whether no more can be played: a level goes on after its goal until the moves are used up; a puzzle ends with its board. */
+export const isOver = (L, st) => isLost(L, st) || (isWon(L, st) && (!!L.goals.clear || doomed(st) || movesLeft(L, st) <= 0 || !hasMove(L, st)));
+/** The points of a game; a win has at least one (a key can drop out without a line). */
+export const finalScore = (L, st) => (isWon(L, st) ? Math.max(1, st.score) : st.score);
 /** Stars for a win: its points against the level's three lines; a win has at least one. */
 export const starsFor = (def, score) => (score >= def.stars[2] ? 3 : score >= def.stars[1] ? 2 : 1);

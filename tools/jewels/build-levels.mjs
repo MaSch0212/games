@@ -1,5 +1,6 @@
 // Makes the Jewels campaign, server/internal/catalog/data/jewels.json, a level for each slot of core/campaign.js.
-//   node tools/jewels/build-levels.mjs            keeps the levels whose slot is the same and whose solution still wins
+//   node tools/jewels/build-levels.mjs            keeps the levels whose slot is the same and whose solution still wins;
+//                                                 their star lines and special jewels are worked out anew (rate)
 //   node tools/jewels/build-levels.mjs --fresh    makes every level anew (new ids: results on the old ones are lost)
 //   --cores N                                     so many workers (default: all cores but two)
 // Each slot has seeds of its own, so the result does not depend on the number of workers.
@@ -9,7 +10,7 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { campaignSlots } from '../../web/src/jewels/core/campaign.js';
 import { isWon, loadLevel } from '../../web/src/jewels/core/engine.js';
-import { luck, PUZZLE_LUCK, wonAtOnce } from '../../web/src/jewels/core/generator.js';
+import { luck, PUZZLE_LUCK, rate, wonAtOnce } from '../../web/src/jewels/core/generator.js';
 import { hash, make } from '../../web/src/jewels/core/make.js';
 import { replay } from '../../web/src/jewels/core/solver.js';
 
@@ -19,7 +20,7 @@ const wins = (l) => { const L = loadLevel(l), end = replay(L, l.solution); retur
 const looks = (l) => l.rows.join('/') + JSON.stringify(l.goals) + (l.rows.some((r) => r.includes('*')) ? l.seed : '');
 const build = (i, seen) => make({ ...slots[i], seed: hash(`jewels-campaign-${i}`), tries: 400, taken: (l) => seen.has(looks(l)) });
 
-if (!isMainThread) parentPort.on('message', (i) => parentPort.postMessage({ i, level: build(i, new Set()) }));
+if (!isMainThread) parentPort.on('message', ({ i, was }) => parentPort.postMessage({ i, level: was ? { ...was, ...rate(loadLevel(was), was.moves, was.tier) } : build(i, new Set()) }));
 else {
   const OUT = fileURLToPath(new URL('../../server/internal/catalog/data/jewels.json', import.meta.url));
   let old = [];
@@ -29,10 +30,10 @@ else {
     const was = old[i];
     return !process.argv.includes('--fresh') && was && was.chapter === slot.chapter && was.tier === slot.tier && was.features.join() === slot.features.join() && wins(was) ? was : null;
   });
-  const open = levels.flatMap((l, i) => (l ? [] : [i])), kept = levels.length - open.length;
+  const kept = levels.filter(Boolean).length, open = levels.flatMap((was, i) => (was?.goals.clear ? [] : [{ i, was }]));
   await Promise.all(Array.from({ length: Math.min(cores, open.length) }, () => new Promise((done, fail) => {
     const worker = new Worker(new URL(import.meta.url));
-    const next = () => { const i = open.shift(); if (i == null) void worker.terminate().then(done); else worker.postMessage(i); };
+    const next = () => { const job = open.shift(); if (!job) void worker.terminate().then(done); else worker.postMessage(job); };
     worker.on('message', ({ i, level }) => { levels[i] = level; next(); });
     worker.on('error', fail);
     next();

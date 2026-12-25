@@ -1,6 +1,6 @@
 // The moves of a level in play as they are kept on the device (shared/play/kept.ts): '12-13' a swap, 't5' a turn. Played
 // again they give the board and the undo history.
-import { initialState, isLost, isWon, play } from '../core/engine.js';
+import { initialState, isOver, play } from '../core/engine.js';
 import type { Move } from '../levels';
 
 type Level = Parameters<typeof initialState>[0];
@@ -23,5 +23,5 @@ export function replayed(L: Level, moves: unknown): { state: State; history: Sta
     history.push(state);
     state = r.state;
   }
-  return isWon(L, state) || isLost(L, state) ? null : { state, history };
+  return isOver(L, state) ? null : { state, history };
 }

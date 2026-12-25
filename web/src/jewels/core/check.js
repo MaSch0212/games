@@ -3,7 +3,7 @@
 // difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
 import { chained, colorOf, EMPTY, fuseOf, GAP, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone } from './cells.js';
 import { initialState, linesAt, loadLevel } from './engine.js';
-import { CASUALS, craftOf, FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
+import { CASUALS, FEATURES, outcome, PLAYERS, PUZZLE_STARS, rate, TIERS } from './generator.js';
 import { makeRng } from './random.js';
 import { CASUAL, solve, solvePuzzle, stroll } from './solver.js';
 
@@ -84,7 +84,7 @@ function checkGame(L, clock) {
   const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * CASUALS);
   const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && casual.length >= needOf(t)) ?? 5, found = outcome(wins, casual, needOf(tier), tier);
   const moves = Math.min(MOST_MOVES, found.moves);
-  return { ...found, moves, craft: craftOf(L, moves, tier), tier };
+  return { ...found, moves, ...rate(L, moves, tier), tier };
 }
 
 /**

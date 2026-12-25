@@ -13,7 +13,11 @@ test.each([['swapped', level((l) => !l.turn)], ['turned', level((l) => l.turn)]]
   const L = loadLevel(def), first = def.solution[0]!, after = play(L, initialState(L), first)!.state;
   expect(replayed(L, [moveText(first)])).toEqual({ state: after, history: [initialState(L)] });
 });
+test('a level won with moves left goes on', () => {
+  const def = LEVELS[0]!;
+  expect(replayed(loadLevel(def), def.solution.map(moveText))?.state.won).toBe(true);
+});
 test('moves that do not fit, or that end the level, are no board', () => {
-  const def = LEVELS[0]!, L = loadLevel(def);
+  const def = LEVELS[0]!, L = loadLevel({ ...def, moves: def.solution.length });
   for (const bad of [['0-63'], ['x'], 'text', null, def.solution.map(moveText)]) expect(replayed(L, bad)).toBeNull();
 });

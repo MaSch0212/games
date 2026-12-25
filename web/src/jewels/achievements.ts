@@ -29,7 +29,7 @@ const { t } = createI18n({
     'master.title': 'Master Cutter', 'master.text': 'Win {n} Master levels.', 'master.text1': 'Win a Master level.',
     'flawless.title': 'Without a Scratch', 'flawless.text': 'Earn the Flawless badge on {n} levels.', 'flawless.text1': 'Earn the Flawless badge on a level.',
     'optimal.title': 'Sharp Eye', 'optimal.text': 'Earn the Gem Cutter badge on {n} levels.', 'optimal.text1': 'Earn the Gem Cutter badge on a level.',
-    'spare.title': 'Plenty Left', 'spare.text': 'Win a level with {n} moves to spare.',
+    'spare.title': 'Plenty Left', 'spare.text': 'Reach the goal of a level with {n} moves to spare.',
     'ft.collect': 'Collector', 'ft.frost': 'Thaw', 'ft.chain': 'Unchained', 'ft.stone': 'Stonebreaker', 'ft.keys': 'Key Keeper', 'ft.fuse': 'Bomb Squad', 'ft.turn': 'Well Turned', 'ft.puzzle': 'Clean Table', 'ft.lantern': 'Night Watch', 'ft.treasure': 'Treasure Hunter',
     'ftx.collect': 'Win {n} levels where jewels are collected.', 'ftx.frost': 'Win {n} levels with frost.', 'ftx.chain': 'Win {n} levels with chains.', 'ftx.stone': 'Win {n} levels with stones.', 'ftx.keys': 'Win {n} levels with keys.', 'ftx.fuse': 'Win {n} levels with fuses.', 'ftx.turn': 'Win {n} levels where jewels are turned.', 'ftx.puzzle': 'Win {n} puzzles.', 'ftx.lantern': 'Win {n} levels with lanterns.', 'ftx.treasure': 'Win {n} levels with treasure.',
     'cascade.title': 'One Thing Leads to Another', 'cascade.text': 'Make a cascade of {n} steps.',
@@ -59,7 +59,7 @@ const { t } = createI18n({
     'master.title': 'Meisterschliff', 'master.text': 'Gewinne {n} Meister-Level.', 'master.text1': 'Gewinne ein Meister-Level.',
     'flawless.title': 'Ohne Kratzer', 'flawless.text': 'Hole das Abzeichen Makellos in {n} Leveln.', 'flawless.text1': 'Hole das Abzeichen Makellos in einem Level.',
     'optimal.title': 'Scharfes Auge', 'optimal.text': 'Hole das Abzeichen Feinschliff in {n} Leveln.', 'optimal.text1': 'Hole das Abzeichen Feinschliff in einem Level.',
-    'spare.title': 'Reichlich übrig', 'spare.text': 'Gewinne ein Level und behalte {n} Züge übrig.',
+    'spare.title': 'Reichlich übrig', 'spare.text': 'Erreiche das Ziel eines Levels, wenn noch {n} Züge übrig sind.',
     'ft.collect': 'Sammler', 'ft.frost': 'Tauwetter', 'ft.chain': 'Entfesselt', 'ft.stone': 'Steinbrecher', 'ft.keys': 'Schlüsselmeister', 'ft.fuse': 'Entschärft', 'ft.turn': 'Gut gedreht', 'ft.puzzle': 'Reiner Tisch', 'ft.lantern': 'Nachtwache', 'ft.treasure': 'Schatzsucher',
     'ftx.collect': 'Gewinne {n} Level, in denen Juwelen gesammelt werden.', 'ftx.frost': 'Gewinne {n} Level mit Frost.', 'ftx.chain': 'Gewinne {n} Level mit Ketten.', 'ftx.stone': 'Gewinne {n} Level mit Steinen.', 'ftx.keys': 'Gewinne {n} Level mit Schlüsseln.', 'ftx.fuse': 'Gewinne {n} Level mit Lunten.', 'ftx.turn': 'Gewinne {n} Level, in denen gedreht wird.', 'ftx.puzzle': 'Gewinne {n} Rätsel.', 'ftx.lantern': 'Gewinne {n} Level mit Laternen.', 'ftx.treasure': 'Gewinne {n} Level mit Schätzen.',
     'cascade.title': 'Eins führt zum anderen', 'cascade.text': 'Löse eine Kettenreaktion mit {n} Schritten aus.',
@@ -200,6 +200,6 @@ export function moveDone({ steps }: Pick<NonNullable<ReturnType<typeof play>>, '
   if (made.length) store.bump(C.maker, made.length);
   if (prisms) store.bump(C.prism, prisms);
 }
-/** A win of one of the game's own levels, with the moves left. */
+/** The goal of one of the game's own levels is reached, with so many moves left. */
 export const levelWon = (left: number, store: Achievements = defaultStore) => store.raise(C.spare, left);
 export const undone = (store: Achievements = defaultStore) => store.bump(C.undo);

@@ -1,13 +1,13 @@
 // Makes levels: draws a shape, obstacles and a goal for a difficulty, lets players who cannot see what comes play it
 // (solver.js stroll). The game is a casual one: the number of moves and the star lines come from how the casual players
-// did, so nearly all of them win. The quickest keen player's game goes along as the level's solution, so every level can be won. `craft` is how many special
-// jewels the player has to make with their own moves for the Gem Cutter badge (craftOf). (Until 2026-12-25 the second
+// did, so nearly all of them win. A level goes on after its goal until the moves are used up, and so do the games the lines come from (rate). The quickest keen player's game goes along as the level's solution, so every level can be won. `craft` is how many special
+// jewels the player has to make with their own moves for the Gem Cutter badge (rate). (Until 2026-12-25 the second
 // badge was Optimal, for few moves: that is luck here, as nobody sees what falls in.)
 import { fuseOf, JEWELS } from './cells.js';
-import { initialState, isWon, loadLevel, MOVE_BONUS, movesOf, play } from './engine.js';
+import { initialState, isWon, loadLevel, movesOf, play } from './engine.js';
 import { makePuzzle } from './puzzles.js';
 import { makeRng, pick, randInt, shuffle } from './random.js';
-import { CASUAL, CRAFTY, stroll } from './solver.js';
+import { CASUAL, CRAFTY, KEEN, stroll } from './solver.js';
 
 /** The five difficulties: colours, how much the goals ask for, the share of the casual players that win within the moves, and that get three stars. */
 export const TIERS = [
@@ -31,6 +31,8 @@ const FEW = 1.6;
 export const PLAYERS = 20, CASUALS = 40;
 /** How many go for special jewels. */
 const CRAFTERS = 40, CRAFT_SHARE = 0.75;
+/** One special jewel for so many moves, for each tier. */
+const CRAFT_MOVES = [5, 4, 5, 5, 5];
 /** Moves on top of what the casual players needed, for each tier. */
 const SPARE = [2, 2, 2, 1, 0];
 /** A level is dropped when more than this share of all games win it within so many moves: over before it began. */
@@ -100,29 +102,37 @@ export function winRate(def, players = PLAYERS, seed = 77) {
 }
 
 /**
- * What the games make of a level. Moves and star lines come from the casual players' wins: the moves with which `need` of
- * them win and SPARE more, two stars for nine of ten of those, three for the tier's share. The solution (the
- * quickest game) comes from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
+ * What the games make of a level. Its moves come from the casual players' wins: those with which `need` of
+ * them win and SPARE more. The solution (the quickest game) comes from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
  */
 export function outcome(keen, casual, need, tier) {
   const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
   const best = quickest(keen.length ? keen : casual), usual = quickest(casual.length ? casual : keen);
   const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE[tier - 1];
-  const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * MOVE_BONUS).sort((a, b) => a - b);
-  const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
-  return { moves, stars: [1, reachedBy(0.9), reachedBy(TIERS[tier - 1].three)], solution: best[0].moves };
+  return { moves, solution: best[0].moves };
 }
 
+/** The star lines and the Gem Cutter's special jewels of a level with so many moves, from games played until the last of them. */
+export const rate = (L, moves, tier) => ({ stars: starLines(L, moves, tier), craft: craftOf(L, moves, tier) });
+/** Two stars for nine of ten casual players who win, three for the tier's share of them. */
+function starLines(L, moves, tier) {
+  const rng = makeRng(L.seed ^ 0x3c6ef372), games = (player) => Array.from({ length: CASUALS }, () => stroll(L, rng, moves, player, true)).filter(Boolean);
+  let won = games(CASUAL);
+  if (!won.length) won = games(KEEN);
+  if (!won.length) return [1, 1, 1];
+  const totals = won.map((w) => w.score).sort((a, b) => a - b), reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
+  return [1, reachedBy(0.9), reachedBy(TIERS[tier - 1].three)];
+}
 /**
- * How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six
- * (nine on an Easy one), two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
+ * How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every
+ * CRAFT_MOVES, two at least, but no more than CRAFT_SHARE of the players who go for them make in a win. 0 (no badge) where that is
  * none, and in a puzzle.
  */
-export function craftOf(L, moves, tier) {
+function craftOf(L, moves, tier) {
   if (!L.specials) return 0;
   const rng = makeRng(L.seed ^ 0x1f83d9ab);
-  const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY)?.crafted ?? 0).sort((a, b) => b - a);
-  return Math.min(Math.max(2, Math.round(moves / (tier === 1 ? 9 : 6))), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
+  const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY, true)?.crafted ?? 0).sort((a, b) => b - a);
+  return Math.min(Math.max(2, Math.round(moves / CRAFT_MOVES[tier - 1])), made[Math.ceil(CRAFT_SHARE * CRAFTERS) - 1]);
 }
 
 /** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
@@ -165,6 +175,6 @@ export function generate({ tier, features = [], seed }) {
   const fuses = open.start.map(fuseOf).filter(Boolean);
   if (fuses.length && Math.min(...fuses) > found.moves * FUSE_SHARE) return null;
   if (found.moves < LEAST || found.moves > 45 || wonAtOnce(open)) return null;
-  const craft = craftOf(open, found.moves, tier);
-  return craft ? { ...def, ...found, craft, ...named } : null;
+  const { stars, craft } = rate(open, found.moves, tier);
+  return craft ? { ...def, moves: found.moves, stars, solution: found.solution, craft, ...named } : null;
 }

@@ -3,9 +3,10 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { watchLayout } from '../../shared/layout';
 import { Dialog } from '../../shared/ui/Dialog';
-import { finalScore, initialState, isLost, loadLevel, MOVE_BONUS, movesOf } from '../core/engine.js';
-import { replay } from '../core/solver.js';
+import { finalScore, initialState, isLost, isOver, isWon, loadLevel, movesOf, play as playMove } from '../core/engine.js';
+import { CRAFTY, KEEN, replay, stroll } from '../core/solver.js';
 import { type JewelLevel, LEVELS, type Move } from '../levels';
+import { makeRng } from '../core/random.js';
 import { save } from '../state/save';
 import { HELP_FEATURES } from './features';
 
@@ -52,18 +53,61 @@ keysFor.start = (def: JewelLevel) => Math.floor((def.rows.length - 1) / 2) * (de
 const make = (def: JewelLevel, id: string, over: Partial<JewelLevel> = {}): JewelLevel => ({ ...def, id, ...over });
 const first = LEVELS[0]!;
 
-test('the solution played with the keys wins; the win counts at once and is shown once the moves have been', async () => {
-  const def = make(first, 'w1'), play = keysFor(def);
+/** A whole game: a keen player's, until the last move. */
+const whole = (def: JewelLevel, player: typeof KEEN = KEEN, seed = 1) => stroll(loadLevel(def), makeRng(seed), def.moves, player, true)!;
+const finish = () => screen.queryByRole('button', { name: /^Finish/ });
+
+test('the goal reached, the win counts at once and the level goes on; it is shown after the last move', async () => {
+  const def = make(first, 'w1', { stars: [1, 1e6, 2e6] }), play = keysFor(def), L = loadLevel(def), { moves, goal } = whole(def);
   open(def);
-  def.solution.forEach(play);
-  expect(movesShown()).toBe(def.moves - def.solution.length);
-  expect(save.isDone(def)).toBe(true);
-  expect([heard.includes('win'), screen.queryByRole('dialog')]).toEqual([false, null]);
+  (moves as Move[]).slice(0, goal).forEach(play);
+  expect(movesShown()).toBe(def.moves - goal);
+  expect(save.best(def.id)).toBe(finalScore(L, replay(L, moves.slice(0, goal))!));
+  await wait(3000);
+  expect(screen.getByText(/You’ve won!/)).toBeTruthy();
+  expect([heard.includes('win'), screen.queryByRole('dialog'), finish()]).toEqual([false, null, null]);
+  (moves as Move[]).slice(goal).forEach(play);
+  expect(movesShown()).toBe(0);
   await wait();
   expect(screen.getByRole('dialog', { name: 'Level won' })).toBeTruthy();
-  const L = loadLevel(def), st = replay(L, def.solution)!;
-  expect(save.best(def.id)).toBe(finalScore(L, st));
-  expect(finalScore(L, st) - st.score).toBe((def.moves - def.solution.length) * MOVE_BONUS);
+  expect(save.best(def.id)).toBe(replay(L, moves)!.score);
+});
+test('won and left in the middle, the level goes on where it was', () => {
+  const def = make(first, 'w3', { stars: [1, 1e6, 2e6] }), { moves, goal } = whole(def);
+  open(def);
+  (moves as Move[]).slice(0, goal).forEach(keysFor(def));
+  cleanup();
+  open(def);
+  expect(movesShown()).toBe(def.moves - goal);
+});
+test('with three stars and the special jewels made the level can be finished early', async () => {
+  const def = make(first, 'f1', { stars: [1, 1, 1], craft: 2 }), play = keysFor(def), L = loadLevel(def);
+  const { moves } = whole(def, CRAFTY) as { moves: Move[] };
+  let st = initialState(L), n = 0;
+  while (!(isWon(L, st) && st.crafted >= 2)) st = playMove(L, st, moves[n++]!)!.state;
+  expect(isOver(L, st)).toBe(false);
+  open(def);
+  moves.slice(0, n - 1).forEach(play);
+  await wait();
+  expect(finish()).toBeNull();
+  play(moves[n - 1]!);
+  await wait();
+  fireEvent.click(finish()!);
+  await wait();
+  expect(screen.getByRole('dialog', { name: 'Level won' })).toBeTruthy();
+  expect([save.best(def.id), save.flawless(def.id), save.optimal(def.id)]).toEqual([st.score, true, true]);
+  key('z');
+  expect(movesShown()).toBe(def.moves - n);
+});
+test('after an undo the badges are out of reach: three stars are enough to finish', async () => {
+  const def = make(first, 'f2', { stars: [1, 1, 1], craft: 50 }), play = keysFor(def), { moves, goal } = whole(def);
+  open(def);
+  play(moves[0] as Move);
+  key('z');
+  (moves as Move[]).slice(0, goal).forEach(play);
+  await wait();
+  expect(finish()).toBeTruthy();
+  expect(save.flawless(def.id)).toBe(false);
 });
 test('left right after the winning move, the win counts and nothing more is heard', async () => {
   const def = make(first, 'w2'), play = keysFor(def);

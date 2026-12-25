@@ -806,7 +806,7 @@ design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
 
 A level has a number of moves and one goal or more: points, jewels of a colour, frost to melt, keys to bring to the
 bottom, lanterns to catch before they rise out of the board, treasures to crack out of their stones. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
-In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars (a solved puzzle always has three; the
+In a **puzzle** nothing new falls in and the whole board has to be cleared. A level goes on after its goal until the moves are used up; the points give the stars, and once nothing more can be earned it can be finished early (a solved puzzle always has three; the
 generator drops a puzzle that swaps made without a thought often solve).
 
 **Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left; a board stuck in the first 30 moves is shuffled), Zen (never ends; its points
