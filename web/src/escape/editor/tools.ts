@@ -8,6 +8,8 @@ export type FieldTool = 'block' | 'stone' | 'floor' | 'exit' | 'mat' | 'paint' |
 export type BlockTool = 'ice' | 'arrow' | 'layer' | 'key' | 'lock' | 'fuse';
 export type ExitTool = 'shutter' | 'change' | 'count';
 export type ToolId = FieldTool | BlockTool | ExitTool;
+/** Those with a picture drawn by the game: all but the eraser. */
+export type DrawnTool = Exclude<ToolId, 'erase'>;
 export const FIELD: FieldTool[] = ['block', 'stone', 'floor', 'exit', 'mat', 'paint', 'erase'];
 export const ON_BLOCKS: BlockTool[] = ['ice', 'arrow', 'layer', 'key', 'lock', 'fuse'];
 export const ON_EXITS: ExitTool[] = ['shutter', 'change', 'count'];
