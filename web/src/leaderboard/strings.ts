@@ -2,7 +2,7 @@ import { createI18n } from '../shared/i18n';
 
 export const { t } = createI18n({
   en: {
-    overall: 'Overall', boards: 'Boards', loading: 'Loading the leaderboard', you: 'you',
+    overall: 'Overall', boards: 'Boards', chooseGame: 'Choose a game', myPlace: 'place {n}', loading: 'Loading the leaderboard', you: 'you',
     'mode.main': 'Levels', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Classic', 'mode.whirl': 'Whirl', 'mode.lanterns': 'Lanterns', 'mode.dig': 'Dig', 'mode.legacy': 'Legacy',
     place: 'Place {n}: {name}', podium: 'The top three', rest: 'Everyone else', more: '{name}, {value}: stars, badges and levels',
     points: '{n} points', point: '1 point', stars: '{n} stars', star: '1 star', badges: '{n} badges', badge: '1 badge', solved: '{n} levels solved', solvedOne: '1 level solved', solvedOf: '{n} of {of} levels solved',
@@ -32,7 +32,7 @@ export const { t } = createI18n({
     'how.hive-legacy': "The levels from before Hive's difficulty was reworked (Challenges, Legacy), scored like Hive's levels by today's rating; Extreme and Unfair count as Master. They add into no other board.",
   },
   de: {
-    overall: 'Gesamt', boards: 'Bestenlisten', loading: 'Die Bestenliste wird geladen', you: 'du',
+    overall: 'Gesamt', boards: 'Bestenlisten', chooseGame: 'Spiel wählen', myPlace: 'Platz {n}', loading: 'Die Bestenliste wird geladen', you: 'du',
     'mode.main': 'Level', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Klassik', 'mode.whirl': 'Wirbel', 'mode.lanterns': 'Laternen', 'mode.dig': 'Graben', 'mode.legacy': 'Legacy',
     place: 'Platz {n}: {name}', podium: 'Die besten drei', rest: 'Alle anderen', more: '{name}, {value}: Sterne, Abzeichen und Level',
     points: '{n} Punkte', point: '1 Punkt', stars: '{n} Sterne', star: '1 Stern', badges: '{n} Abzeichen', badge: '1 Abzeichen', solved: '{n} Level gelöst', solvedOne: '1 Level gelöst', solvedOf: '{n} von {of} Level gelöst',

@@ -1,5 +1,5 @@
 import { Route, Router } from '@solidjs/router';
-import { fireEvent, render, screen, within } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
 import { QuestionHost } from '../shared/ui/Question';
@@ -20,7 +20,7 @@ async function serve(s: Server) {
       const got = await (typeof s.boards === 'function' ? s.boards() : s.boards ?? []);
       return got instanceof Response ? got : Response.json({ boards: got });
     }
-    if (url === '/games.json') return Response.json([{ id: 'crates', title: 'Crates', path: '/crates', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', path: '/bubbles', icon: 'bubbles' }]);
+    if (url === '/games.json') return Response.json(['crates', 'bubbles', 'hive', 'jewels'].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), path: `/${id}`, icon: 'gem' })));
     if (url === '/api/auth/providers') return Response.json({ providers: s.providers ?? ['google'] });
     if (url === '/api/account') return s.profile ? Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }], ...s.profile }) : new Response('{}', { status: 401 });
     if (url === '/api/account/username') return Response.json({ username: JSON.parse(String(init?.body)).username });
@@ -40,6 +40,24 @@ function overLevel(start: string) {
 }
 const podium = () => screen.findByRole('list', { name: 'The top three' });
 const rows = () => within(screen.getByRole('list', { name: 'Everyone else' })).getAllByRole('listitem');
+/** The picker's button, and the second one for the boards of a game. */
+const picker = () => within(screen.getByRole('group', { name: 'Choose a game' })).getByRole('button');
+const boardButton = () => screen.queryByRole('button', { name: /^Boards: / });
+/** Opens the picker: its entries as [name, place, place in words]. */
+function entries() {
+  fireEvent.click(picker());
+  return [...screen.getByRole('dialog', { name: 'Choose a game' }).querySelectorAll('.ui-pick')]
+    .map((e) => [e.querySelector('.ui-fit')!.textContent, e.querySelector('.ui-pick-value')?.textContent ?? '', e.getAttribute('aria-label') ?? '']);
+}
+function choose(name: string) {
+  fireEvent.click(picker());
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Choose a game' })).getByRole('button', { name: new RegExp(`^${name}\\b`) }));
+}
+function chooseBoard(name: string) {
+  fireEvent.click(boardButton()!);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: new RegExp(`^${name}\\b`) }));
+}
+const jewels = ['classic', 'zen', 'rush', 'whirl', 'lanterns', 'dig'].map((mode): Board => ({ ...none('jewels', mode, 'points'), entries: [value(1, 'Ann', 9)], me: mode === 'zen' ? value(3, 'Bob', 5, true) : null }));
 
 beforeEach(() => { over.mockClear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); Element.prototype.scrollTo = vi.fn() as never; });
 
@@ -113,7 +131,7 @@ test('how points are counted is folded away', async () => {
   expect(screen.getByText(/adds up the scores/)).toBeTruthy();
 });
 
-test("Bubbles' boards are a switch on top of its tab: Zen has points, Rush times, neither stars", async () => {
+test("Bubbles' boards are chosen at a second button: Zen has points, Rush times, neither stars", async () => {
   const bob = value(2, 'Bob', 5000, true), cid = value(2, 'Cid', 95_500, true);
   await serve({
     boards: [none('overall'), none('crates'), none('bubbles'),
@@ -125,20 +143,75 @@ test("Bubbles' boards are a switch on top of its tab: Zen has points, Rush times
   expect((await podium()).textContent).toContain('1,234,567');
   expect(within(await podium()).queryByRole('button')).toBeNull(); // nothing more to tell
   expect(screen.getByText('1,229,567 points to overtake Ann')).toBeTruthy();
-  expect(screen.getAllByRole('tab').map((b) => b.getAttribute('aria-label'))).toEqual(['Overall', 'Crates', 'Bubbles']);
-  expect(screen.getByRole('tab', { name: 'Bubbles' }).getAttribute('aria-selected')).toBe('true');
-  expect(within(screen.getByRole('radiogroup', { name: 'Boards' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Levels', 'Zen', 'Rush']);
-  expect(screen.getByRole('radio', { name: 'Zen' }).getAttribute('aria-checked')).toBe('true');
+  await vi.waitFor(() => expect(picker().textContent).toBe('Bubbles'));
+  expect(boardButton()!.textContent).toBe('Zen');
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Rush' }));
+  chooseBoard('Rush');
   await vi.waitFor(async () => expect((await podium()).textContent).toContain('1:02:05'));
   expect(location.hash).toBe('#bubbles-rush');
   expect(screen.getByText('0:06 more to overtake Ann')).toBeTruthy(); // rounded up: never "0:00 more"
   fireEvent.click(screen.getByRole('button', { name: 'How points are counted' }));
   expect(screen.getByText('The longest a player survived in Rush mode.')).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Crates' }));
-  await vi.waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Boards' })).toBeNull());
+  choose('Crates');
+  await vi.waitFor(() => expect(boardButton()).toBeNull()); // one board alone needs no button
+});
+
+test('the picker has everything and the games with a board, each with the own place on its main board', async () => {
+  const me = entry(4, 'Bob', 10, true);
+  await serve({ boards: [{ ...none('overall'), me: entry(7, 'Bob', 10, true) }, { ...none('crates'), me }, none('bubbles'), { ...none('bubbles', 'zen', 'points'), me: value(2, 'Bob', 5, true) }], profile: { username: 'Bob' } });
+  page();
+  await screen.findByText('Nobody is here yet');
+  expect(entries()).toEqual([['Overall', '#7', 'Overall, place 7'], ['Crates', '#4', 'Crates, place 4'], ['Bubbles', '', '']]);
+});
+
+test('choosing a game leads to its address; an address of a board opens it', async () => {
+  await serve({ boards: [none('overall'), none('bubbles'), none('bubbles', 'rush', 'ms')] });
+  page();
+  await screen.findByText('Nobody is here yet');
+  choose('Bubbles');
+  await vi.waitFor(() => expect(picker().textContent).toBe('Bubbles'));
+  expect(location.hash).toBe('#bubbles');
+  expect(boardButton()!.textContent).toBe('Levels');
+
+  cleanup();
+  page('/leaderboard#bubbles-rush');
+  await vi.waitFor(() => expect(boardButton()?.textContent).toBe('Rush'));
+  expect(picker().textContent).toBe('Bubbles');
+});
+
+test("the list of a game's boards has each with the own place, the open one checked", async () => {
+  await serve({ boards: [none('overall'), { ...none('jewels'), me: entry(12, 'Bob', 1, true) }, ...jewels], profile: { username: 'Bob' } });
+  page('/leaderboard#jewels');
+  await vi.waitFor(() => expect(boardButton()).toBeTruthy());
+  fireEvent.click(boardButton()!);
+  const items = within(screen.getByRole('menu', { name: 'Boards' })).getAllByRole('menuitemradio');
+  expect(items.map((i) => i.textContent)).toEqual(['Levels #12', 'Classic', 'Zen #3', 'Rush', 'Whirl', 'Lanterns', 'Dig']);
+  expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false', 'false']);
+  fireEvent.click(items[2]);
+  expect(screen.queryByRole('menu')).toBeNull();
+  await vi.waitFor(() => expect(boardButton()!.textContent).toBe('Zen'));
+  expect(location.hash).toBe('#jewels-zen');
+});
+
+test('another game opens on its main board', async () => {
+  await serve({ boards: [none('overall'), none('bubbles'), none('bubbles', 'zen', 'points'), none('jewels'), ...jewels] });
+  page('/leaderboard#jewels-zen');
+  await vi.waitFor(() => expect(boardButton()?.textContent).toBe('Zen'));
+  choose('Bubbles');
+  await vi.waitFor(() => expect(boardButton()!.textContent).toBe('Levels'));
+  expect(location.hash).toBe('#bubbles');
+});
+
+test('over a level it starts on the board it is given, and choosing leaves the address alone', async () => {
+  await serve({ boards: [none('overall'), none('crates'), none('bubbles'), none('bubbles', 'zen', 'points')] });
+  overLevel('bubbles-zen');
+  await vi.waitFor(() => expect(boardButton()?.textContent).toBe('Zen'));
+  chooseBoard('Levels');
+  await vi.waitFor(() => expect(boardButton()!.textContent).toBe('Levels'));
+  choose('Crates');
+  await vi.waitFor(() => expect(picker().textContent).toBe('Crates'));
+  expect(location.pathname + location.hash).toBe('/bubbles/rush');
 });
 
 test("Hive's Legacy is a board of levels: with stars, badges and levels solved", async () => {
@@ -147,14 +220,14 @@ test("Hive's Legacy is a board of levels: with stars, badges and levels solved",
   page('/leaderboard#hive-legacy');
   expect(within(await podium()).getAllByRole('button')).toHaveLength(2);
   expect(screen.getByText('8,880 points to overtake Ann')).toBeTruthy();
-  expect(screen.getByRole('radio', { name: 'Legacy' }).getAttribute('aria-checked')).toBe('true');
+  expect(boardButton()!.textContent).toBe('Legacy');
 });
 
-test.each([['#chess', 'Ann', 'Overall'], ['#crates-blitz', 'Cid', 'Crates']])('a board in the address that does not exist (%s): the nearest one there is', async (hash, name, tab) => {
+test.each([['#nosuchgame', 'Ann', 'Overall'], ['#crates-blitz', 'Cid', 'Crates']])('a board in the address that does not exist (%s): the nearest one there is', async (hash, name, game) => {
   await serve({ boards: [{ game: 'overall', levels: 1, entries: [entry(1, 'Ann', 9)], me: null }, { game: 'crates', levels: 1, entries: [entry(1, 'Cid', 9)], me: null }] });
   page(`/leaderboard${hash}`);
   expect((await podium()).textContent).toContain(name);
-  expect(screen.getByRole('tab', { name: tab }).getAttribute('aria-selected')).toBe('true');
+  await vi.waitFor(() => expect(picker().textContent).toBe(game));
 });
 
 const others: Board = { game: 'overall', levels: 1, entries: [entry(1, 'Ann', 9)], me: null };
@@ -195,8 +268,9 @@ test('a username, but nothing solved yet: what it takes', async () => {
   await serve({ boards: [others, none('bubbles'), { ...none('bubbles', 'rush', 'ms'), entries: [value(1, 'Ann', 9000)] }], profile: { username: 'Bob' } });
   page();
   expect(await screen.findByText('Solve a level and you are on it.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('tab', { name: 'Bubbles' }));
-  fireEvent.click(await screen.findByRole('radio', { name: 'Rush' }));
+  choose('Bubbles');
+  await vi.waitFor(() => expect(boardButton()).toBeTruthy());
+  chooseBoard('Rush');
   expect(await screen.findByText('Play Bubbles Rush and you are on it.')).toBeTruthy();
 });
 
@@ -217,12 +291,14 @@ test('an empty board, not signed in: only the card that asks to sign in has a bu
   expect(screen.queryByRole('link', { name: 'Play' })).toBeNull();
 });
 
-test('no connection: the page says so, keeps its tabs, and tries again', async () => {
+test('no connection: the page says so, keeps its picker, and tries again', async () => {
   let online = false;
   await serve({ boards: () => { if (!online) throw new TypeError('Failed to fetch'); return [others]; } });
   page();
   expect((await screen.findByRole('alert')).textContent).toContain('No connection');
-  expect(await screen.findByRole('tab', { name: 'Crates' })).toBeTruthy();
+  await vi.waitFor(() => expect(picker().textContent).toBe('Overall'));
+  expect(entries().map(([name]) => name)).toEqual(['Overall', 'Crates', 'Bubbles', 'Hive', 'Jewels']);
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
   online = true;
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect((await podium()).textContent).toContain('Ann');
@@ -250,7 +326,7 @@ test('over a run of Rush: it starts on its board, and signing in asks first, as 
   const rush: Board = { ...none('bubbles', 'rush', 'ms'), entries: [value(1, 'Ann', 9000)] };
   await serve({ boards: [others, none('bubbles'), rush] });
   overLevel('bubbles-rush');
-  expect((await screen.findByRole('radio', { name: 'Rush' })).getAttribute('aria-checked')).toBe('true');
+  await vi.waitFor(() => expect(boardButton()?.textContent).toBe('Rush'));
   expect(fireEvent.click(screen.getByRole('link', { name: 'Continue with Google' }))).toBe(false); // not followed
   expect(screen.getByRole('alertdialog', { name: 'End this run?' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
