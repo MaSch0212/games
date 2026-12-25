@@ -1,6 +1,7 @@
 // When each game was last played on this device, for Home's "Carry on". Only opening a level or a run of a mode counts,
 // not a game's own page or its editor. It is not synced with the account.
-import { createSignal } from 'solid-js';
+import { useLocation } from '@solidjs/router';
+import { createEffect, createSignal, on } from 'solid-js';
 import { gameOf } from './playtime';
 import { openShelf } from './tabs';
 
@@ -36,3 +37,14 @@ export function createLastPlayed(storage?: Storage) {
 }
 
 export const { lastPlayed, markPlayed } = createLastPlayed();
+
+/**
+ * Notes the game of every page that is opened. It belongs in the router's root and asks the router for the address:
+ * `window.location` still has the page being left when the new one is drawn.
+ */
+export function WatchPlayed() {
+  const location = useLocation();
+  // `on`: the address alone is followed, not the times markPlayed reads, or another tab's play would mark this page again
+  createEffect(on(() => location.pathname, (path) => markPlayed(path)));
+  return null;
+}

@@ -6,7 +6,6 @@ import { Portal } from 'solid-js/web';
 import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
-import { markPlayed } from '../last-played';
 import { playLayout } from '../layout';
 import { BackButton } from '../page/BackButton';
 import { leftHanded } from '../prefs';
@@ -159,8 +158,6 @@ export function PlayFrame(props: {
   const desktop = () => playLayout() === 'desktop';
   let frame!: HTMLElement;
   let named: { full: () => void; fit: () => void } | undefined;
-  // every game's play page has this frame, so this is where Home learns what was played last
-  onMount(() => markPlayed(location.pathname));
   /** On its side: too low for More, Restart and the tools below each other, a `float` tool leaves the column, then all get lower. */
   const fitColumn = () => {
     delete frame.dataset.float;

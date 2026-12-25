@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { reloadAccount } from '../account';
-import { lastPlayed } from '../last-played';
 import { watchLayout } from '../layout';
 import { setLeftHanded } from '../prefs';
 import { ordinal, useOthers } from './Others';
@@ -55,14 +54,6 @@ test('everything is there once, in every layout', async () => {
     for (const name of ['More', 'Tip, 1', 'Undo']) expect(screen.getAllByRole('button', { name })).toHaveLength(1);
     expect(screen.queryAllByRole('button', { name: 'Restart' })).toHaveLength(l === 'desktop' ? 1 : 0);
   }
-});
-
-test('opening a level notes that its game was played', async () => {
-  history.replaceState(null, '', '/hive/level/3');
-  onTestFinished(() => { history.replaceState(null, '', '/'); localStorage.removeItem('games.last-played'); });
-  const before = Date.now();
-  await open();
-  expect(lastPlayed().hive).toBeGreaterThanOrEqual(before);
 });
 
 test('the keys are shown where there is a keyboard', async () => {
