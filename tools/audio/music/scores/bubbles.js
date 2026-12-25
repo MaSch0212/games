@@ -1,5 +1,5 @@
-// Bubbles, "Up they go": light and bouncing, four beats of three, B flat with a raised fourth (played a tone up, as the game's track
-// now). vibraphone, chimes and small sounds that rise and burst. One file for three tracks: put const MODE = 0 before it: 0 the game (108 beats a minute, 3:51),
+// Bubbles, "Up they go": light and bouncing, four beats of three, B flat with a raised fourth (played a tone up).
+// Vibraphone, chimes and small sounds that rise and burst. One file for three tracks: put const MODE = 0 before it: 0 the game (108 beats a minute, 3:51),
 // 1 Zen (the same tune at 72, no drums, few notes, 4:00), 2 Rush (at 140, a driving beat, 3:39).
 const T = [108, 72, 140][MODE], Q = 60 / T, CPS = T / 240, BARS = [104, 72, 128][MODE], zen = MODE === 1, rush = MODE === 2
 const pick = (...x) => x[MODE]

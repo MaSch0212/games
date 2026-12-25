@@ -25,6 +25,6 @@ const stems = {
   kit: stack(kick("[sbd ~ ~ ~ ~ sbd ~ ~]").velocity("[.62 ~ ~ ~ ~ .42 ~ ~]"), hats("[~ white]*4", .03).velocity("[.4 .52]*2").pan(.6), s("shaker_small*8").n("[4 6]*4").velocity("[.5 .25 .4 .25]*2").hpf(2800).pan(.38).postgain(2.4), snap("[~ ~ pink ~]").velocity(.55)).mul(velocity(per(beat))),
 }
 const levels = { lead: -21.5, second: -22, outside: -27, slides: -28, pulse: -27, pad: -25, low: -24, kit: -28.5 }
-// how loud each part is, which follows from the levels above (LUFS)
-const mix = { kit: 0.62, lead: 0.72, low: 0.56, outside: 1.16, pad: 0.53, pulse: 0.82, second: 1.16, slides: 0.94 }
+// how loud each part is, which follows from the levels above (LUFS); written by mix.mjs
+const mix = { kit: 0.62, lead: 0.75, low: 0.56, outside: 1.08, pad: 0.60, pulse: 0.82, second: 1.16, slides: 0.97 }
 stack(...Object.entries(stems).map(([name, x], i) => x.mul(postgain(mix[name])).orbit(i + 1))).cps(CPS)

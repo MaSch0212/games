@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Rendering</title>
+<script type="importmap">{"imports":{"@strudel/core":"/strudel/index.mjs","@strudel/webaudio":"/strudel/index.mjs"}}</script>
+<script type="module">
+// Renders one job after the other in Strudel, faster than real time, and hands each back as a WAV (render.mjs).
+import * as S from '@strudel/webaudio';
+const tell = (kind, text) => real(`/tell/${kind}`, { method: 'POST', body: String(text) });
+const real = window.fetch.bind(window);
+window.fetch = (u, o) => real(String(u.url ?? u).replace('https://raw.githubusercontent.com/', '/raw/'), o); // kept by the server
+window.addEventListener('unhandledrejection', (e) => tell('error', e.reason?.stack ?? e.reason));
+document.addEventListener('strudel.log', (e) => { if (/error|fail|not found|could not/i.test(e.detail.message)) tell('error', e.detail.message); });
+// Strudel offers its rendering as a download: take the file instead
+let wav; URL.createObjectURL = (b) => { wav = b; return 'about:blank#'; }; HTMLAnchorElement.prototype.click = function () {};
+try {
+  const repl = await S.initStrudel();
+  for (;;) {
+    const r = await real('/next');
+    if (r.status !== 200) break;
+    const { name, src, cps, bars, before } = await r.json();
+    const pattern = await repl.evaluate(src, false);
+    if (!pattern) { await tell('error', `${name}: the score does not run`); continue; }
+    wav = null;
+    S.setAudioContext(new AudioContext()); // each needs a fresh one
+    // round the loop twice: what is still ringing at the end is heard in the beginning of the second round
+    await S.renderPatternAudio(pattern.ribbon(0, bars), cps, before ? bars - before : 0, before ? 2 * bars : bars, 44100, 6000, false, name);
+    if (wav) await real(`/stem/${name}`, { method: 'POST', body: wav }); else await tell('error', `${name}: nothing was rendered`);
+  }
+} catch (e) { await tell('error', e.stack ?? e); }
+await tell('end', '');
+</script>

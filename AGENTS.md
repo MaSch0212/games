@@ -21,7 +21,7 @@ such setting: when adding or upgrading a module in `server/go.mod`, choose a ver
 (`go list -m -json <module>@<version>` shows its `Time`).
 
 Sound effects and music: read `docs/audio.md` before adding or changing a sound (one style for the whole app, every file
-levelled alike; made in code or CC0 only). To hear them all and see where each is used: `/dev/sounds` in development.
+levelled alike; made in code or CC0 only). A new or changed music track: the skill `music-tracks` (`.claude/skills/music-tracks/SKILL.md`). To hear them all and see where each is used: `/dev/sounds` in development.
 
 The look: read `docs/ui-style.md` before adding or changing anything players see. Use its variables and the shared parts
 (`web/src/shared/ui/`, `web/src/shared/page/`); a new part goes into the guide and onto `/dev/ui` in the same commit. The approved

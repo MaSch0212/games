@@ -1,4 +1,4 @@
-// Crates, "Night shift": a warehouse that works by itself. D minor (played a semitone up, as the game's track now), 96 beats a
+// Crates, "Night shift": a warehouse that works by itself. D minor (played a semitone up), 96 beats a
 // minute, 3:40. Wood and heavy steps: the tune goes three, three, two, like pushing something along; marimba, then the low piano.
 const CPS = 96 / 240, BARS = 88
 const { eachBar, per, pulse, chords, bass, sing } = piece({

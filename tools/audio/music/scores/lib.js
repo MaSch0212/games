@@ -1,4 +1,4 @@
-// DRAFT: what the games' tunes (the other files here) share, for Strudel: paste this file and then one of them at strudel.cc.
+// What the tracks (the other files here) share, for Strudel. To play one at strudel.cc: paste const MODE = 0, this file and the track.
 // Instruments: made by Strudel, or recorded and CC0 (the VCSL library). A tune is a row of sections of eight bars. Each has a
 // chord plan (progs), tunes, and for every instrument how loud it is in each section (0: silent).
 // Everything is written in F major's notes, whatever chord it rests on; shift moves a piece to its key.
