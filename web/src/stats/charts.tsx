@@ -2,6 +2,7 @@
 // stacked columns over time, horizontal bars with their values, a shaded table and a legend. The games keep one
 // colour each everywhere (--series-<game> in charts.css); every chart has its numbers as a table too.
 import { createSignal, For, type JSX, Show } from 'solid-js';
+import { Icon } from '../shared/Icon';
 import './charts.css';
 
 export type Part = { key: string; value: number };
@@ -77,21 +78,38 @@ export function Columns(props: {
   );
 }
 
-export type Bar = { key?: string; label: string; value: number; note?: string };
+export type Bar = {
+  key?: string; label: string; value: number; note?: string; icon?: string;
+  /** the row is a button then; `sfx`: what it sounds like when it opens something */
+  onClick?: () => void; sfx?: string;
+};
 
 /** Horizontal bars, each with its name and value written next to it. */
 export function Bars(props: { rows: Bar[]; format: (n: number) => string; max?: number }) {
   const top = () => props.max ?? Math.max(1, ...props.rows.map((r) => r.value));
+  const Cells = (p: { row: Bar }) => (
+    <>
+      <span class="st-bar-label">
+        <Show when={p.row.icon}>{(i) => <span class="st-bar-icon" data-series={p.row.key}><Icon name={i()} class="ui-i" /></span>}</Show>
+        {p.row.label}
+      </span>
+      <span class="st-bar-track">
+        <span class="st-bar" data-series={p.row.key ?? 'one'} style={{ width: `${Math.max(p.row.value > 0 ? 1 : 0, (p.row.value / top()) * 100)}%` }} />
+      </span>
+      <span class="st-bar-value">{props.format(p.row.value)}<Show when={p.row.note}> <small>{p.row.note}</small></Show></span>
+    </>
+  );
   return (
     <ul class="st-bars">
       <For each={props.rows}>
         {(r) => (
           <li>
-            <span class="st-bar-label">{r.label}</span>
-            <span class="st-bar-track">
-              <span class="st-bar" data-series={r.key ?? 'one'} style={{ width: `${Math.max(r.value > 0 ? 1 : 0, (r.value / top()) * 100)}%` }} />
-            </span>
-            <span class="st-bar-value">{props.format(r.value)}<Show when={r.note}> <small>{r.note}</small></Show></span>
+            <Show when={r.onClick} fallback={<Cells row={r} />}>
+              <button type="button" class="st-bar-tap" aria-label={`${r.label}: ${props.format(r.value)}`} data-sfx={r.sfx} onClick={() => r.onClick!()}>
+                <Cells row={r} />
+                <Icon name="chevron-right" class="ui-i st-bar-more" />
+              </button>
+            </Show>
           </li>
         )}
       </For>

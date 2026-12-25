@@ -3,6 +3,8 @@ package stats
 import (
 	"context"
 	"database/sql"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/games"
@@ -19,6 +21,10 @@ type MineGame struct {
 	Flawless int    `json:"flawless"` // levels with the first badge
 	Built    int    `json:"built"`
 	Shared   int    `json:"shared"`
+	// the same three as for all games together, from this game's days alone
+	Streak     int          `json:"streak"`
+	BestStreak int          `json:"bestStreak"`
+	Recent     []DaySeconds `json:"recent"`
 }
 
 // DaySeconds is the time played on one day.
@@ -43,33 +49,40 @@ type Mine struct {
 // MyStats makes a player's numbers. today is the player's own date (YYYY-MM-DD), for the streak and the last days.
 func MyStats(ctx context.Context, d *sql.DB, user int64, today string) (Mine, error) {
 	x := &q{ctx: ctx, d: d}
-	m := Mine{Games: []MineGame{}, Recent: []DaySeconds{}}
-	perDay := map[string]int64{}
-	var days []string
-	x.each(`SELECT day, SUM(seconds) FROM play_time WHERE user_id = ? GROUP BY day ORDER BY day`, a(user), func(scan func(...any) error) error {
-		var day string
+	m := Mine{Games: []MineGame{}}
+	all := map[string]int64{}                // seconds per day
+	perGame := map[string]map[string]int64{} // and of each game
+	x.each(`SELECT game, day, SUM(seconds) FROM play_time WHERE user_id = ? GROUP BY game, day`, a(user), func(scan func(...any) error) error {
+		var game, day string
 		var s int64
-		if err := scan(&day, &s); err != nil {
+		if err := scan(&game, &day, &s); err != nil {
 			return err
 		}
-		perDay[day] = s
-		days = append(days, day)
+		if perGame[game] == nil {
+			perGame[game] = map[string]int64{}
+		}
+		perGame[game][day] = s
+		all[day] += s
 		m.Seconds += s
 		return nil
 	})
+	days := slices.Sorted(maps.Keys(all))
 	m.Days = len(days)
 	if len(days) > 0 {
 		m.First = days[0]
 	}
 	m.Streak, m.BestStreak = streaks(days, today)
-	for i := 13; i >= 0; i-- {
-		day := daysBefore(today, i)
-		m.Recent = append(m.Recent, DaySeconds{Day: day, Seconds: perDay[day]})
-	}
+	m.Recent = lastDays(all, today)
 	x.one(`SELECT COUNT(*) FROM achievements WHERE user_id = ?`, a(user), &m.Achievements)
 	for _, g := range append(games.All, games.Game{ID: Other}) {
 		v := MineGame{ID: g.ID}
-		x.one(`SELECT COALESCE(SUM(seconds), 0), COUNT(DISTINCT day) FROM play_time WHERE user_id = ? AND game = ?`, a(user, g.ID), &v.Seconds, &v.Days)
+		played := slices.Sorted(maps.Keys(perGame[g.ID]))
+		for _, day := range played {
+			v.Seconds += perGame[g.ID][day]
+		}
+		v.Days = len(played)
+		v.Streak, v.BestStreak = streaks(played, today)
+		v.Recent = lastDays(perGame[g.ID], today)
 		if g.Campaign != "" {
 			x.one(`SELECT COALESCE(SUM(l.collection != ?2), 0), COALESCE(SUM(l.collection = ?2), 0), COALESCE(SUM(l.collection = ?2 AND p.on_time), 0),
 					COALESCE(SUM(p.flawless), 0)
@@ -81,6 +94,16 @@ func MyStats(ctx context.Context, d *sql.DB, user int64, today string) (Mine, er
 		m.Games = append(m.Games, v)
 	}
 	return m, x.err
+}
+
+// lastDays: the 14 days up to today, oldest first.
+func lastDays(seconds map[string]int64, today string) []DaySeconds {
+	recent := make([]DaySeconds, 0, 14)
+	for i := 13; i >= 0; i-- {
+		day := daysBefore(today, i)
+		recent = append(recent, DaySeconds{Day: day, Seconds: seconds[day]})
+	}
+	return recent
 }
 
 // streaks: the days in a row up to today (or yesterday, while today is not played yet) and the longest run. days are

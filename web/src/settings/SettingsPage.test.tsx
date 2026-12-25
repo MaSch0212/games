@@ -15,11 +15,13 @@ const { SettingsPage } = await import('./SettingsPage');
 
 type Server = { providers?: string[]; identities?: object[]; username?: string; admin?: boolean; stats?: () => Response };
 const GOOGLE = { provider: 'google', name: 'Ann Real', email: 'ann@example.com' }, GITHUB = { provider: 'github', name: 'ann', email: '' };
+const LIST = ['crates', 'bubbles', 'hive'].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), path: `/${id}`, icon: 'package' }));
 /** `identities`: signed in with these. Returns what was posted. */
 async function serve(s: Server) {
   const posted: [string, unknown][] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') posted.push([url, JSON.parse(String(init.body))]);
+    if (url === '/games.json') return Response.json(LIST);
     if (url === '/api/auth/providers') return Response.json({ providers: s.providers ?? ['google', 'github'] });
     if (url === '/api/account') return s.identities ? Response.json({ identities: s.identities, username: s.username ?? '', admin: s.admin }) : new Response('{}', { status: 401 });
     if (url === '/api/account/username') return Response.json({ username: JSON.parse(String(init!.body)).username });
@@ -278,15 +280,97 @@ const STATS = {
   games: [game('crates', { seconds: 7500, days: 3, solved: 12, daily: 2, onTime: 1, flawless: 4 }), game('bubbles'), game('hive'), game('other')],
 };
 
-test('signed in, the statistics come from the account, with the levels of all games in one table', async () => {
-  await serve({ identities: [GOOGLE], admin: true, stats: () => Response.json(STATS) });
+/** The levels card: each number by its name. */
+const levels = () => Object.fromEntries([...screen.getByRole('heading', { name: 'Your levels' }).closest('section')!.querySelectorAll('dl > div')]
+  .map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
+const fortnight = Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${i + 10}`, seconds: i === 13 ? 600 : 0 }));
+const BOTH = {
+  ...STATS, seconds: 10000, days: 4,
+  games: [
+    game('crates', { seconds: 7500, days: 3, solved: 12, flawless: 4, daily: 2, onTime: 1, built: 3, shared: 1, streak: 2, bestStreak: 3, recent: fortnight }),
+    game('bubbles', { streak: 0, bestStreak: 0, recent: fortnight }),
+    game('hive', { seconds: 2500, days: 2, solved: 5, flawless: 1, daily: 3, onTime: 2, built: 1, shared: 1, streak: 1, bestStreak: 1, recent: fortnight }),
+    game('other'),
+  ],
+};
+const signedInWith = async (stats: object) => { await serve({ identities: [GOOGLE], stats: () => Response.json(stats) }); };
+const tab = () => screen.getByRole('tab', { name: 'Statistics' }).getAttribute('aria-selected');
+const picker = () => screen.getByRole('group', { name: 'Choose a game' }).querySelector('button')!;
+
+test('signed in, the statistics come from the account and show all games, their levels added up', async () => {
+  await serve({ identities: [GOOGLE], admin: true, stats: () => Response.json(BOTH) });
   open('/settings#statistics');
-  expect((await screen.findAllByText('2 h 05 min')).length).toBe(2); // in all, and Crates' bar
+  await screen.findByRole('heading', { name: 'Time per game' });
+  expect(picker().textContent).toContain('All games');
   expect(screen.getByText('1 day')).toBeTruthy();
-  const row = screen.getByRole('rowheader', { name: 'Levels solved' }).closest('tr')!;
-  expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['12', '0', '0']);
-  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Crates', 'Bubbles', 'Hive']);
+  expect(levels()).toEqual({ 'Levels solved': '17', Flawless: '5', 'Daily challenges': '5', 'On their day': '3', 'Own levels': '4', Shared: '2' });
   expect(screen.getByRole('link', { name: /Statistics of all players/ }).getAttribute('href')).toBe('/admin/stats');
+});
+
+test('a game chosen in the picker has its own numbers and address; the tab stays marked', async () => {
+  await signedInWith(BOTH);
+  open('/settings#statistics');
+  await screen.findByRole('heading', { name: 'Time per game' });
+  fireEvent.click(picker());
+  fireEvent.click(await screen.findByRole('button', { name: /^Crates, / }));
+  expect(await screen.findByText('75% of all')).toBeTruthy();
+  expect(window.location.hash).toBe('#statistics-crates');
+  expect(tab()).toBe('true');
+  expect(screen.getByText('2 h 05 min')).toBeTruthy();
+  expect(screen.getByText('of 4 you played')).toBeTruthy();
+  expect(screen.getByText('2 days')).toBeTruthy();
+  expect(screen.getByText('best: 3')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'The last 14 days' })).toBeTruthy();
+  expect(levels()['Levels solved']).toBe('12');
+  expect(screen.queryByRole('heading', { name: 'Time per game' })).toBeNull();
+});
+
+test('a tap on a bar opens its game', async () => {
+  await signedInWith(BOTH);
+  open('/settings#statistics');
+  fireEvent.click(await screen.findByRole('button', { name: 'Hive: 42 min' }));
+  expect(await screen.findByText('25% of all')).toBeTruthy();
+  expect(window.location.hash).toBe('#statistics-hive');
+});
+
+test('a tap on the bar of the other games opens the picker; the time elsewhere has no tap', async () => {
+  const many = Array.from({ length: 24 }, (_, i) => game(`g${i}`, { seconds: 6000 - i, days: 1 }));
+  await signedInWith({ ...STATS, games: [...many, game('other', { seconds: 60 })] });
+  open('/settings#statistics');
+  const more = await screen.findByRole('button', { name: /^19 more games:/ });
+  expect(screen.getByText('Elsewhere in the app').closest('button')).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(more);
+  expect(await screen.findByRole('dialog', { name: 'Choose a game' })).toBeTruthy();
+});
+
+test.each([[false, true], [true, false]])('a game never played says so (over a level: %s), with Play leading to it: %s', async (over, leads) => {
+  await signedInWith(BOTH);
+  open('/settings', over ? { over: () => {} } : {});
+  fireEvent.click(screen.getByRole('tab', { name: 'Statistics' }));
+  await screen.findByRole('heading', { name: 'Time per game' });
+  fireEvent.click(picker());
+  fireEvent.click(await screen.findByRole('button', { name: 'Bubbles' }));
+  expect(await screen.findByText('Nothing played yet')).toBeTruthy();
+  expect(window.location.hash).toBe(over ? '' : '#statistics-bubbles');
+  expect(screen.queryByRole('link', { name: 'Play' })?.getAttribute('href')).toBe(leads ? '/bubbles' : undefined);
+});
+
+test('an older server: a game without days in a row and last days shows the rest', async () => {
+  await signedInWith(STATS);
+  open('/settings#statistics-crates');
+  expect(await screen.findByText('100% of all')).toBeTruthy();
+  expect(screen.queryByText('In a row')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'The last 14 days' })).toBeNull();
+  expect(levels()['Levels solved']).toBe('12');
+});
+
+test('an address with a game that does not exist shows all games', async () => {
+  await signedInWith(BOTH);
+  open('/settings#statistics-nosuchgame');
+  expect(await screen.findByRole('heading', { name: 'Time per game' })).toBeTruthy();
+  expect(picker().textContent).toContain('All games');
+  expect(tab()).toBe('true');
 });
 
 test('a tap on a column tells its day and time, the next one there hides it; Table lists the days', async () => {
@@ -318,14 +402,14 @@ test('numbers that cannot be fetched say so and are asked for again', async () =
   expect(screen.queryByText('Your numbers can’t be shown.')).toBeNull();
 });
 
-test('signed out, the statistics are this device\'s and say so, without a table of levels', async () => {
+test('signed out, the statistics are this device\'s and say so, without levels', async () => {
   const page = open('/settings#statistics');
-  expect(screen.getByText('Nothing played yet')).toBeTruthy();
+  expect(await screen.findByText('Nothing played yet')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Play' }).getAttribute('href')).toBe('/');
   page.unmount();
   addTime('crates', 600);
   open('/settings#statistics');
-  expect(screen.getByText(/on this device in the last 40 days/)).toBeTruthy();
+  expect(await screen.findByText(/on this device in the last 40 days/)).toBeTruthy();
   expect(screen.queryByText(/Sign in to see/)).toBeNull(); // this server offers none
   expect(screen.queryByRole('heading', { name: 'Your levels' })).toBeNull();
   expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();

@@ -6,8 +6,8 @@ import { Card } from '../shared/ui/Card';
 import { stepTo } from '../shared/ui/Choice';
 
 /** `end`: at the right of its title. */
-export const Part = (props: { icon: string; title: string; end?: JSX.Element; children: JSX.Element }) => (
-  <Card class="set-card" label={props.title}>
+export const Part = (props: { icon: string; title: string; end?: JSX.Element; class?: string; children: JSX.Element }) => (
+  <Card class={`set-card ${props.class ?? ''}`} label={props.title}>
     <div class="set-head"><h2><Icon name={props.icon} class="ui-i" /><span>{props.title}</span></h2><Slot class="set-end">{props.end}</Slot></div>
     {props.children}
   </Card>

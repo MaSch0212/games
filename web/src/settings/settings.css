@@ -9,12 +9,12 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 :is([data-layout="tablet-side"], [data-layout="desktop"]) :is(.set-sides, .set-left, .set-right) { gap: 20px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .set-sides { column-gap: 24px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .set-sides { gap: 18px; }
-/* the statistics on a phone: the time per game after the totals, the levels after the days */
+/* the statistics on a phone: the totals, the time per game, the last days, the levels, the notes */
 [data-layout="phone"] .set-mixed :is(.set-left, .set-right) { display: contents; }
-[data-layout="phone"] .set-mixed .set-right > :first-child { order: 1; }
-[data-layout="phone"] .set-mixed .set-left > :nth-child(2) { order: 2; }
-[data-layout="phone"] .set-mixed .set-right > :nth-child(2) { order: 3; }
-[data-layout="phone"] .set-mixed .set-left > :nth-child(3) { order: 4; }
+[data-layout="phone"] .set-mixed .set-per { order: 1; }
+[data-layout="phone"] .set-mixed .set-recent { order: 2; }
+[data-layout="phone"] .set-mixed .set-levels { order: 3; }
+[data-layout="phone"] .set-mixed .set-note { order: 4; }
 
 .set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .set-lit { background: linear-gradient(135deg, var(--ui-card-lit-top), var(--ui-card-lit-bottom) 75%); }
@@ -109,14 +109,30 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-point p { flex: 1; font-size: 15px; }
 
 /* ---- the statistics ---- */
-.set-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; text-align: center; }
+/* which game: the first thing on the tab, as wide as the cards below it begin */
+.set-game { display: grid; justify-items: start; width: 100%; max-width: 904px; margin: 0 auto; }
+.set-game .ui-picker { max-width: min(380px, 100%); }
+[data-layout="phone"] .set-game { justify-items: stretch; }
+[data-layout="phone"] .set-game .ui-btn.ui-picker-button { flex: 1; }
+/* two where an older server tells no days in a row of a game */
+.set-totals { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; text-align: center; }
 .set-totals > div { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 0 6px; }
 .set-totals > div + div { border-left: 1px solid var(--ui-line); }
 .set-totals .ui-fixed { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; }
 .set-totals strong { color: var(--ui-text-2); font-size: var(--ui-f-small); }
 .set-totals > div > span:last-child { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.2; }
-.ui-settings .st-bars { display: grid; grid-template-columns: fit-content(24%) minmax(40px, 1fr) auto; gap: 14px 10px; }
-.ui-settings .st-bars li { display: contents; }
+/* rows with and without a tap share the columns; the last one is the arrow's */
+.ui-settings .st-bars { display: grid; grid-template-columns: fit-content(40%) minmax(40px, 1fr) auto 18px; gap: 2px 10px; margin: 0 -8px; }
+.ui-settings :is(.st-bars li, .st-bar-tap) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--ui-tap); }
+.ui-settings :is(.st-bars li:not(:has(.st-bar-tap)), .st-bar-tap) { padding: 0 8px; }
+.st-bar-tap { border: 0; border-radius: var(--ui-r-tile); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-bar-tap:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -2px; }
+@media (hover: hover) { .st-bar-tap:hover { background: color-mix(in srgb, var(--ui-text) 8%, transparent); } }
+.st-bar-icon { display: inline-block; margin-right: 8px; vertical-align: -4px; color: var(--c, var(--ui-accent-text)); }
+.st-bar-icon .ui-i { width: 18px; height: 18px; }
+.st-bar-more { width: 18px; height: 18px; color: var(--ui-muted); }
+/* a game without a colour of its own in the charts yet */
+.ui-settings .st-bar { background: var(--c, var(--series-one)); }
 .ui-settings :is(.st-bar-label, .st-bar-value) { min-width: min-content; overflow: visible; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: normal; }
 .ui-settings .st-bar-value { white-space: nowrap; }
 .ui-settings .st-bar-track { align-self: center; height: 18px; }
@@ -128,8 +144,11 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .ui-settings .st-ticks { height: auto; margin-top: 5px; text-align: center; }
 .ui-settings .st-ticks > span { display: flex; justify-content: center; }
 .ui-settings .st-tip { border-color: var(--ui-panel-line); background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); color: var(--ui-text); box-shadow: var(--ui-shadow); font-size: var(--ui-f-small); }
-.set-wide { overflow-x: auto; }
-.ui-page-over .set-wide, .ui-page-over .set-wide * { touch-action: pan-x pan-y; }
+.set-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 14px; margin: 0; }
+/* the number above its name */
+.set-counts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; min-width: 0; }
+.set-counts dt { color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.3; overflow-wrap: break-word; hyphens: auto; }
+.set-counts dd { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .set-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .set-table :is(th, td) { padding: 6px 0 6px 14px; text-align: right; }
 .set-table :is(th, td):first-child { padding-left: 0; text-align: left; }

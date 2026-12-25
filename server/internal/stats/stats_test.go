@@ -199,6 +199,20 @@ func TestMyStats(t *testing.T) {
 	if m.Games[0].ID != "crates" || m.Games[0].Seconds != 3600 || m.Games[0].Days != 6 || m.Games[2].Seconds != 60 {
 		t.Fatalf("games: %+v", m.Games)
 	}
+	// each game has its own days in a row and last 14 days
+	for i, want := range []struct {
+		id           string
+		streak, best int
+		today        int64
+	}{{"crates", 2, 3, 600}, {"bubbles", 0, 0, 0}, {"hive", 1, 1, 60}} {
+		g := m.Games[i]
+		if g.ID != want.id || g.Streak != want.streak || g.BestStreak != want.best || len(g.Recent) != 14 || g.Recent[13].Day != "2026-12-21" || g.Recent[13].Seconds != want.today {
+			t.Fatalf("%s: %+v", want.id, g)
+		}
+	}
+	if slices.ContainsFunc(m.Games[1].Recent, func(d DaySeconds) bool { return d.Seconds != 0 }) {
+		t.Fatalf("a game never played has days: %+v", m.Games[1].Recent)
+	}
 	if cur, _ := streaks([]string{"2026-12-19"}, "2026-12-21"); cur != 0 {
 		t.Fatalf("an old streak counts: %d", cur)
 	}

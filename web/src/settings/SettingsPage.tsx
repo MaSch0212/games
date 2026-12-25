@@ -20,7 +20,9 @@ export function SettingsPage(props: AppPageProps) {
     ...(signInEnabled() ? [{ id: 'account', name: t('account'), icon: 'user-round' }] : []),
     { id: 'statistics', name: t('statistics'), icon: 'clock' },
   ]);
-  const open = () => (tabs().some((x) => x.id === tab()) ? tab() : 'general');
+  // what follows the first "-" belongs to the tab: #statistics-crates is the statistics of one game
+  const cut = () => { const at = tab().indexOf('-'); return at < 0 ? [tab(), ''] : [tab().slice(0, at), tab().slice(at + 1)]; };
+  const open = () => (tabs().some((x) => x.id === cut()[0]) ? cut()[0] : 'general');
   /** Asked before the app loads again, when that ends what is played. */
   const sure = async () => (props.sure ? props.sure() : !props.unsaved?.() || ask({ title: t('endRun'), text: t('endRunText'), yes: t('endRunYes'), no: t('endRunNo') }));
   return (
@@ -30,7 +32,7 @@ export function SettingsPage(props: AppPageProps) {
         <Match when={open() === 'general'}><General sure={sure} /></Match>
         <Match when={open() === 'pim'}><PimTab /></Match>
         <Match when={open() === 'account'}><AccountTab sure={sure} /></Match>
-        <Match when={open() === 'statistics'}><StatsTab over={!!props.over} /></Match>
+        <Match when={open() === 'statistics'}><StatsTab over={!!props.over} game={cut()[1]} onGame={(id) => setTab(id ? `statistics-${id}` : 'statistics')} /></Match>
       </Switch>
     </AppPage>
   );

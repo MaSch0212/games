@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { addTime } from '../shared/playtime';
 import { drops } from './AdminStatsPage';
 import { daysBefore, duration } from './format';
-import { localStats } from './mine';
+import { barsOf, localStats, type MineGame } from './mine';
 
 beforeEach(() => localStorage.clear());
 
@@ -33,4 +33,34 @@ test('signed out, the settings show what this device played', () => {
   expect(m.recent[13]).toEqual({ day: '2026-12-21', seconds: 630 });
   expect(m.games.find((g) => g.id === 'crates')?.days).toBe(5);
   expect(daysBefore('2026-03-01', 1)).toBe('2026-02-28');
+});
+
+test('each game has its own days in a row and last 14 days', () => {
+  const at = (day: string) => new Date(day + 'T12:00:00');
+  for (const day of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-15', '2026-12-20', '2026-12-21']) addTime('crates', 600, at(day));
+  addTime('hive', 60, at('2026-12-21'));
+  const m = localStats('2026-12-21');
+  const of = (id: string) => m.games.find((g) => g.id === id)!;
+  expect([of('crates').streak, of('crates').bestStreak, of('crates').recent![13].seconds]).toEqual([2, 3, 600]);
+  expect([of('hive').streak, of('hive').bestStreak, of('hive').recent![13].seconds]).toEqual([1, 1, 60]);
+  expect([of('bubbles').streak, of('bubbles').bestStreak]).toEqual([0, 0]);
+  expect(of('bubbles').recent).toHaveLength(14);
+  expect(of('bubbles').recent!.every((d) => d.seconds === 0)).toBe(true);
+});
+
+const played = (id: string, seconds: number): MineGame => ({ id, seconds, days: 1, solved: 0, daily: 0, onTime: 0, flawless: 0, built: 0, shared: 0 });
+
+test('up to six games played have a bar each, the longest first; never played ones and the rest of the app are none of them', () => {
+  const games = [1, 6, 2, 5, 3, 4].map((n) => played(`g${n}`, n));
+  const bars = barsOf([...games, played('never', 0), played('other', 1000)]);
+  expect(bars.own.map((g) => g.id)).toEqual(['g6', 'g5', 'g4', 'g3', 'g2', 'g1']);
+  expect(bars.rest).toBeNull();
+  expect(bars.other).toBe(1000);
+});
+
+test('with seven games played, five have a bar and the others one together', () => {
+  const bars = barsOf([1, 6, 2, 7, 5, 3, 4].map((n) => played(`g${n}`, n * 10)));
+  expect(bars.own.map((g) => g.id)).toEqual(['g7', 'g6', 'g5', 'g4', 'g3']);
+  expect(bars.rest).toEqual({ count: 2, seconds: 30 });
+  expect(bars.other).toBe(0);
 });
