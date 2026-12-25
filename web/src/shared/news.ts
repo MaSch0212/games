@@ -54,6 +54,32 @@ function playedHive(): boolean {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-jewels',
+    after: '1.11.1',
+    icon: 'gem',
+    image: '/covers/jewels.webp',
+    link: { href: '/jewels', label: { en: 'Play Jewels', de: 'Jewels spielen' } },
+    title: { en: 'A new game: Jewels', de: 'Ein neues Spiel: Jewels' },
+    text: {
+      en: 'Swap or turn shining jewels, line up three and set off cascades. It is in beta: levels may still change.',
+      de: 'Tausche und drehe funkelnde Juwelen, bringe drei in eine Reihe und löse Kettenreaktionen aus. Es ist in der Beta: Level können sich noch ändern.',
+    },
+    points: {
+      en: [
+        '200 levels, with puzzles in between where nothing falls from above',
+        'Classic, Zen, Rush and Whirl, where you turn four jewels at a time',
+        'Daily challenges and holiday levels, with their own leaderboard',
+        'Endless, and a workshop to build your own levels and share them',
+      ],
+      de: [
+        '200 Level, dazwischen Rätsel, in denen nichts von oben nachfällt',
+        'Klassik, Zen, Rush und Wirbel, wo du vier Juwelen auf einmal drehst',
+        'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
+        'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',
+      ],
+    },
+  },
+  {
     id: '2026-12-new-look',
     after: '1.10.0',
     icon: 'sparkles',

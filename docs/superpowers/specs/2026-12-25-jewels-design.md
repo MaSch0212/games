@@ -90,11 +90,11 @@ The Endless tab also has generated levels, as in the other games.
 
 Campaign, daily and holiday levels, Workshop with editor and sharing, synced progress, results, leaderboard (weighted as
 Bubbles: the other casual game), achievements, help with playing scenes, sounds from the existing set, Pim beside the
-board (happy at a cascade, shocked when moves run out), light and dark, reduced motion, English and German.
+board (happy at a cascade, shocked when moves run out), light and dark, reduced motion, English and German. Announced in
+What's new.
 
 ## Left out
 
-- An entry in What's new: `AGENTS.md` wants the owner asked first.
 - New sound files and music: the existing set covers it (`docs/audio.md`), Jewels plays Bubbles' track.
 
 ## Approaches weighed
