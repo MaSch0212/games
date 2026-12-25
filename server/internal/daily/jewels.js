@@ -517,6 +517,8 @@ var gen = (function(exports) {
 	/**
 	* Clears `area` (set off by special jewels) and the groups, with every special jewel they reach. `at`: the cells the
 	* player moved, where a new special jewel goes first. `spent`: special jewels that have done their work already.
+	* The first cell of `area` is the special jewel it comes from. Each that fires tells what it took itself (`took`), so the
+	* renderer can show one after the other.
 	*/
 	function clear(L, st, step, groups, area, at, spent = []) {
 		const { cells, frost } = st, before = Array.from(cells);
@@ -535,19 +537,32 @@ var gen = (function(exports) {
 					step.points += MADE_POINTS[kind] * step.chain;
 				}
 			}
-			for (const i of g.cells) queue.push([i, true]);
+			for (const i of g.cells) queue.push([
+				i,
+				true,
+				-1
+			]);
 		}
-		for (const i of area) queue.push([i, false]);
+		for (const i of area) queue.push([
+			i,
+			false,
+			area[0]
+		]);
+		const taken = (i, from) => {
+			if (from >= 0 && from !== i) step.fired.find((f) => f.at === from)?.took.push(i);
+		};
 		const stones = /* @__PURE__ */ new Set();
 		for (let n = 0; n < queue.length; n++) {
-			const [i, line] = queue[n], v = before[i];
+			const [i, line, from] = queue[n], v = before[i];
 			if (seen.has(i) || v <= 0) continue;
 			if (isStone(v)) {
+				if (!stones.has(i)) taken(i, from);
 				stones.add(i);
 				continue;
 			}
 			seen.add(i);
 			if (isKey(v)) continue;
+			taken(i, from);
 			if (line) {
 				for (const k of [
 					i - 1,
@@ -568,9 +583,14 @@ var gen = (function(exports) {
 			if (isSpecial(v) && !spent.includes(i)) {
 				step.fired.push({
 					at: i,
-					kind: kindOf(v)
+					kind: kindOf(v),
+					took: []
 				});
-				for (const k of reach(L, before, i, kindOf(v))) queue.push([k, false]);
+				for (const k of reach(L, before, i, kindOf(v))) queue.push([
+					k,
+					false,
+					i
+				]);
 			}
 			cells[i] = 0;
 			step.cleared.push(i);
@@ -861,23 +881,23 @@ var gen = (function(exports) {
 				if (isSpecial(cells[a]) && isSpecial(cells[b])) {
 					const two = together(L, Array.from(cells), a, b);
 					for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
-					area = [
-						a,
-						b,
-						...two.area
-					];
+					if (kindOf(cells[a]) !== 3 || kindOf(cells[b]) === 3) spent = [b, a];
+					area = [...spent, ...two.area];
 				} else {
 					const prism = kindOf(cells[a]) === 3 ? a : b;
 					area = [prism, ...ofColor(cells, colorOf(cells[prism === a ? b : a]))];
 				}
-				for (const i of spent) if (isSpecial(cells[i])) step.fired.push({
+				const fire = spent.filter((i) => isSpecial(cells[i]));
+				fire.forEach((i, n) => step.fired.push({
 					at: i,
-					kind: kindOf(cells[i])
-				});
+					kind: kindOf(cells[i]),
+					took: [],
+					...!n && fire[1] != null && { with: kindOf(cells[fire[1]]) }
+				}));
 			}
 			if (chain === 1 && move?.kind === "turn") {
 				area = at.filter((i) => kindOf(cells[i]) === 3);
-				if (area.length > 1) area = Array.from(cells, (_, i) => i);
+				if (area.length > 1) area = [...area, ...Array.from(cells, (_, i) => i)];
 			}
 			const groups = linesAt(L, cells);
 			if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);

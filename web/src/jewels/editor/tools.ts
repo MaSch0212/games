@@ -3,10 +3,10 @@
 import { JEWELS } from '../core/cells.js';
 import type { Cell } from './grid';
 
-export type ToolId = '*' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'ember' | 'beacon' | 'aurora' | 'prism' | 'chain' | 'fuse' | 'stone' | 'key' | 'lantern' | 'treasure' | 'frost' | 'gap' | 'empty' | 'erase';
+export type ToolId = '*' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'ember' | 'thunder' | 'aurora' | 'prism' | 'chain' | 'fuse' | 'stone' | 'key' | 'lantern' | 'treasure' | 'frost' | 'gap' | 'empty' | 'erase';
 
 export const JEWEL_TOOLS = [...JEWELS] as ToolId[];
-export const SPECIALS: ToolId[] = ['ember', 'beacon', 'aurora', 'prism'];
+export const SPECIALS: ToolId[] = ['ember', 'thunder', 'aurora', 'prism'];
 export const TOOLS: ToolId[] = ['*', ...JEWEL_TOOLS, ...SPECIALS, 'chain', 'fuse', 'stone', 'treasure', 'key', 'lantern', 'frost', 'gap', 'empty', 'erase'];
 /** The most moves a fuse can have (core/cells.js: a letter). */
 export const MOST_FUSE = 26;
@@ -38,7 +38,7 @@ export function brush(id: ToolId, c: Cell, o: { level: number; fuse: number; puz
     case 'gap': return { text: '##', frost: 0 };
     case 'empty': return put('__');
     case 'ember': return put(`${kind}e`);
-    case 'beacon': return put(`${kind}b`);
+    case 'thunder': return put(`${kind}b`);
     case 'aurora': return put(`${kind}u`);
     case 'lantern': return put(`${kind}l`);
     case 'prism': return put('P.');

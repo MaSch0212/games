@@ -3,7 +3,7 @@
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
 // renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
-import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, STONE, withColor, withFuse, withHolds, withKind } from './cells.js';
+import { AURORA, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, STONE, THUNDER, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
 
 /** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a treasure found, a move left at the end. */
@@ -82,7 +82,7 @@ export function linesAt(L, cells) {
 }
 
 /** The special jewel a group of lines makes (PLAIN: none). */
-const madeBy = (g) => (g.longest.length >= 6 ? AURORA : g.longest.length === 5 ? PRISM : g.cross >= 0 ? BEACON : g.longest.length === 4 ? EMBER : PLAIN);
+const madeBy = (g) => (g.longest.length >= 6 ? AURORA : g.longest.length === 5 ? PRISM : g.cross >= 0 ? THUNDER : g.longest.length === 4 ? EMBER : PLAIN);
 
 /** The cells `wide` rows and columns around i take (1: its own row and column). */
 function cross(L, i, wide) {
@@ -111,7 +111,7 @@ function commonest(cells) {
 }
 function reach(L, cells, i, kind) {
   if (kind === EMBER) return around(L, i, 1);
-  if (kind === BEACON) return cross(L, i, 1);
+  if (kind === THUNDER) return cross(L, i, 1);
   if (kind === AURORA) return cross(L, i, 3);
   return ofColor(cells, commonest(cells));
 }
@@ -137,6 +137,8 @@ const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed:
 /**
  * Clears `area` (set off by special jewels) and the groups, with every special jewel they reach. `at`: the cells the
  * player moved, where a new special jewel goes first. `spent`: special jewels that have done their work already.
+ * The first cell of `area` is the special jewel it comes from. Each that fires tells what it took itself (`took`), so the
+ * renderer can show one after the other.
  */
 function clear(L, st, step, groups, area, at, spent = []) {
   const { cells, frost } = st, before = Array.from(cells);
@@ -145,28 +147,30 @@ function clear(L, st, step, groups, area, at, spent = []) {
     const kind = L.specials ? madeBy(g) : PLAIN;
     if (kind) {
       const mid = g.longest[g.longest.length >> 1];
-      const spot = [...at, kind === BEACON ? g.cross : mid, ...g.cells].find((i) => g.cells.includes(i) && !chained(before[i]));
+      const spot = [...at, kind === THUNDER ? g.cross : mid, ...g.cells].find((i) => g.cells.includes(i) && !chained(before[i]));
       if (spot != null) {
         made.set(spot, cell(kind === PRISM ? 0 : colorOf(before[spot]), kind));
         step.points += MADE_POINTS[kind] * step.chain;
       }
     }
-    for (const i of g.cells) queue.push([i, true]);
+    for (const i of g.cells) queue.push([i, true, -1]);
   }
-  for (const i of area) queue.push([i, false]);
+  for (const i of area) queue.push([i, false, area[0]]);
+  const taken = (i, from) => { if (from >= 0 && from !== i) step.fired.find((f) => f.at === from)?.took.push(i); };
   const stones = new Set();
   for (let n = 0; n < queue.length; n++) {
-    const [i, line] = queue[n], v = before[i];
+    const [i, line, from] = queue[n], v = before[i];
     if (seen.has(i) || v <= 0) continue;
-    if (isStone(v)) { stones.add(i); continue; }
+    if (isStone(v)) { if (!stones.has(i)) taken(i, from); stones.add(i); continue; }
     seen.add(i);
     if (isKey(v)) continue;
+    taken(i, from);
     if (line) for (const k of [i - 1, i + 1, i - L.cols, i + L.cols]) if (k >= 0 && k < cells.length && neighbours(L, i, k) && isStone(before[k])) stones.add(k);
     if (frost[i]) { frost[i]--; step.thawed.push(i); }
     if (chained(v)) { cells[i] = withHolds(v, holdsOf(v) - 1); step.hit.push(i); continue; }
     if (isSpecial(v) && !spent.includes(i)) {
-      step.fired.push({ at: i, kind: kindOf(v) });
-      for (const k of reach(L, before, i, kindOf(v))) queue.push([k, false]);
+      step.fired.push({ at: i, kind: kindOf(v), took: [] });
+      for (const k of reach(L, before, i, kindOf(v))) queue.push([k, false, i]);
     }
     cells[i] = EMPTY;
     step.cleared.push(i);
@@ -375,17 +379,20 @@ function cascade(L, st, steps, move) {
       if (isSpecial(cells[a]) && isSpecial(cells[b])) {
         const two = together(L, Array.from(cells), a, b);
         for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
-        area = [a, b, ...two.area];
+        if (kindOf(cells[a]) !== PRISM || kindOf(cells[b]) === PRISM) spent = [b, a]; // from where it goes off
+        area = [...spent, ...two.area];
       } else {
         const prism = kindOf(cells[a]) === PRISM ? a : b;
         area = [prism, ...ofColor(cells, colorOf(cells[prism === a ? b : a]))];
       }
-      for (const i of spent) if (isSpecial(cells[i])) step.fired.push({ at: i, kind: kindOf(cells[i]) });
+      // `with`: the kind of the other one of two that go off together; that one takes nothing of its own
+      const fire = spent.filter((i) => isSpecial(cells[i]));
+      fire.forEach((i, n) => step.fired.push({ at: i, kind: kindOf(cells[i]), took: [], ...(!n && fire[1] != null && { with: kindOf(cells[fire[1]]) }) }));
     }
     // a Prism goes off when it is turned: nothing can be swapped with it there; two clear the board, as when swapped
     if (chain === 1 && move?.kind === 'turn') {
       area = at.filter((i) => kindOf(cells[i]) === PRISM);
-      if (area.length > 1) area = Array.from(cells, (_, i) => i);
+      if (area.length > 1) area = [...area, ...Array.from(cells, (_, i) => i)];
     }
     const groups = linesAt(L, cells);
     if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);

@@ -12,7 +12,7 @@ export const en = {
   checkResult: '{moves} moves · Optimal {par}', checkResult1: '1 move · Optimal 1',
 
   toolsAll: 'All tools', 'tools.jewels': 'Jewels', 'tools.specials': 'Special jewels', 'tools.obstacles': 'Obstacles',
-  'tool.any': 'Any jewel', 'tool.ember': 'Ember', 'tool.beacon': 'Beacon', 'tool.aurora': 'Aurora', 'tool.prism': 'Prism', 'tool.chain': 'Chain', 'tool.fuse': 'Fuse', 'tool.stone': 'Stone', 'tool.treasure': 'Treasure', 'tool.key': 'Key', 'tool.lantern': 'Lantern', 'tool.frost': 'Frost', 'tool.gap': 'Gap', 'tool.empty': 'Empty',
+  'tool.any': 'Any jewel', 'tool.ember': 'Ember', 'tool.thunder': 'Thunder', 'tool.aurora': 'Aurora', 'tool.prism': 'Prism', 'tool.chain': 'Chain', 'tool.fuse': 'Fuse', 'tool.stone': 'Stone', 'tool.treasure': 'Treasure', 'tool.key': 'Key', 'tool.lantern': 'Lantern', 'tool.frost': 'Frost', 'tool.gap': 'Gap', 'tool.empty': 'Empty',
   shuffleJewels: 'Shuffle jewels',
 
   setKind: 'Kind of level', kindLevel: 'Level', kindPuzzle: 'Puzzle', setMove: 'How it is played',
@@ -39,7 +39,7 @@ export const de: typeof en = {
   checkResult: '{moves} Züge · Optimal {par}', checkResult1: '1 Zug · Optimal 1',
 
   toolsAll: 'Alle Werkzeuge', 'tools.jewels': 'Juwelen', 'tools.specials': 'Besondere Juwelen', 'tools.obstacles': 'Hindernisse',
-  'tool.any': 'Beliebig', 'tool.ember': 'Glut', 'tool.beacon': 'Leucht\u00ADfeuer', 'tool.aurora': 'Polarlicht', 'tool.prism': 'Prisma', 'tool.chain': 'Kette', 'tool.fuse': 'Lunte', 'tool.stone': 'Stein', 'tool.treasure': 'Schatz', 'tool.key': 'Schlüssel', 'tool.lantern': 'Laterne', 'tool.frost': 'Frost', 'tool.gap': 'Lücke', 'tool.empty': 'Leer',
+  'tool.any': 'Beliebig', 'tool.ember': 'Glut', 'tool.thunder': 'Blitz', 'tool.aurora': 'Polarlicht', 'tool.prism': 'Prisma', 'tool.chain': 'Kette', 'tool.fuse': 'Lunte', 'tool.stone': 'Stein', 'tool.treasure': 'Schatz', 'tool.key': 'Schlüssel', 'tool.lantern': 'Laterne', 'tool.frost': 'Frost', 'tool.gap': 'Lücke', 'tool.empty': 'Leer',
   shuffleJewels: 'Juwelen mischen',
 
   setKind: 'Art des Levels', kindLevel: 'Level', kindPuzzle: 'Rätsel', setMove: 'So wird gespielt',

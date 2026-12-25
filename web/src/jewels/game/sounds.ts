@@ -6,7 +6,7 @@ export type Rule = { sfx: Sfx; note?: string } | { silent: string };
 
 export const STEP_SOUNDS: Record<string, Rule> = {
   cleared: { sfx: 'target', note: 'rising with each step of a cascade' },
-  fired: { sfx: 'blast', note: 'an Ember and a Beacon low, a Prism and an Aurora higher' },
+  fired: { sfx: 'blast', note: 'an Ember low; a Thunder with a low zap, an Aurora with both; a Prism high, then target rising with each jewel its sunbeam reaches' },
   made: { sfx: 'pickup', note: 'a special jewel is made; higher the rarer it is' },
   hit: { sfx: 'click', note: 'a chain opens, a stone cracks' },
   thawed: { sfx: 'bounce', note: 'high and soft: frost melts' },

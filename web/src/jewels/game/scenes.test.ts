@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { FEATURES } from '../core/generator.js';
 import { initialState, isWon, loadLevel, play } from '../core/engine.js';
-import { AURORA, BEACON, EMBER, fuseOf, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, THUNDER, EMBER, fuseOf, kindOf, PRISM } from '../core/cells.js';
 import { STRINGS } from '../strings';
 import { HELP_FEATURES } from './features';
 import { pagesOf, SCENES } from './tutorial-scenes';
@@ -21,7 +21,7 @@ test('every feature has a title, and pages with a scene and a line', () => {
   }
 });
 test('every move of every scene is allowed', () => { for (const id of Object.keys(SCENES)) run(id); });
-test.each([['ember', EMBER], ['beacon', BEACON], ['prism', PRISM], ['prismTurn', PRISM], ['aurora', AURORA]] as const)('the first move of "%s" makes one', (id, kind) => {
+test.each([['ember', EMBER], ['thunder', THUNDER], ['prism', PRISM], ['prismTurn', PRISM], ['aurora', AURORA]] as const)('the first move of "%s" makes one', (id, kind) => {
   expect(run(id).results[0]!.state.cells.some((c: number) => kindOf(c) === kind)).toBe(true);
 });
 test('the scenes show what they are about', () => {

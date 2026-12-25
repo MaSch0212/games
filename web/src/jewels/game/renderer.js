@@ -1,6 +1,7 @@
 // Jewels: the board on a canvas. A tray of wells holds the jewels; Pim stands on the ledge below it. The engine has
 // worked out a whole move (core/engine.js play); this only shows it, phase by phase, and jumps to the end when the next
-// move comes first. It draws at full rate only while something moves, else it idles (Pim breathes).
+// move comes first. It draws at full rate only while something moves, else it idles (Pim breathes, the jewels stir).
+// When what goes in a clearing is worked out in blasts.js; the light of it is drawn by blast-art.js.
 // Units: a cell is 1 wide; the canvas is TW × TH of them.
 import { sfx } from '../../shared/audio';
 import { boardFrame } from '../../shared/frames';
@@ -9,15 +10,19 @@ import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
 import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
-import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, isLantern, kindOf, PRISM, withHolds } from '../core/cells.js';
+import { AURORA, colorOf, EMBER, EMPTY, GAP, holdsOf, isLantern, isSpecial, isStone, kindOf, movable, PLAIN, PRISM, THUNDER, withHolds, withKind } from '../core/cells.js';
 import { TIME_JEWEL_MS } from '../core/arcade.js';
 import { above, blockAt } from '../core/engine.js';
-import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
+import { boltPoints, explosion, FIRE, flare, noise, shard, skyBolt, strokeBolt, sunbeam, VOLT } from './blast-art.js';
+import { ARC_MS, KICK_MS, plan, pushed, STRIKE_MS } from './blasts.js';
+import { ICE, paintCell, paintCharge, paintIce, sheen, TONES } from './jewel-art.js';
 
-const IDLE_FPS = 24, MAX_FPS = 60;
+const IDLE_FPS = 30, MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EDGE = 0.28, LEDGE = 1.35;
-const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, DIG_MS = 420, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
+const SWAP_MS = 170, CLEAR_MS = 230, BURST_MS = 170, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, DIG_MS = 420, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, FLASH_MS = 420;
+/** Every so often a band of light passes over the board; so long it takes. */
+const SHEEN_EVERY_MS = 6500, SHEEN_MS = 1500;
 const R = 0.41; // a jewel's radius
 const TRAYS = {
   dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'] },
@@ -25,6 +30,7 @@ const TRAYS = {
 };
 const out3 = (t) => 1 - (1 - t) ** 3;
 const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+const STILL = { dx: 0, dy: 0, sx: 1, sy: 1, spin: 0, seed: 0 };
 /** A fall with a small bounce at its end. */
 const drop = (t) => (t < 0.8 ? (t / 0.8) ** 2 : 1 - 0.07 * Math.sin(((t - 0.8) / 0.2) * Math.PI));
 
@@ -37,7 +43,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
   let playing = null; // { phases, at, t0, end, done }
   let times = 1; // what the points of the move being shown are multiplied with
-  let floats = [], sparks = [], shine = { i: -1, t0: 0 }; // shine: the jewel that catches the light just now
+  let floats = [], sparks = []; // (one can be due later: its t0 lies ahead)
+  let fx = [], shocks = []; // the light of what goes off ({ t0, dur, draw(k, ms) }), and what pushes the jewels around it (blasts.js)
+  let calm = 0, drawnAt = 0, flashAt = -1e9; // calm: how much the jewels stir, from 0 (a move is shown) to 1
   let selected = -1, cursor = -1, tip = null, tipT0 = 0;
   const pim = { mood: null, t0: -1, blinkAt: 0, look: null };
   const sprites = new Map();
@@ -57,14 +65,44 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     return pic;
   }
-  function jewel(v, x, y, size = 1, alpha = 1, spin = 0) {
-    if (v <= 0 || size <= 0.02) return;
-    ctx.globalAlpha = alpha;
-    if (kindOf(v) === PRISM || spin) {
-      ctx.save(); ctx.translate(x, y); ctx.scale(R * size, R * size); ctx.rotate(spin);
-      paintCell(ctx, v, reducedMotion ? 0 : performance.now() / 1800); ctx.restore();
-    } else ctx.drawImage(sprite(v), x - 0.56 * size, y - 0.56 * size, 1.12 * size, 1.12 * size);
-    ctx.globalAlpha = 1;
+  /** `o`: how it stirs just now (idle): moved, stretched, turned. */
+  function jewel(v, x, y, size = 1, alpha = 1, o = STILL) {
+    if (v <= 0 || size <= 0.02 || alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x + o.dx, y + o.dy); ctx.rotate(o.spin); ctx.scale(size * o.sx, size * o.sy);
+    const live = isSpecial(v), t = reducedMotion ? undefined : performance.now() / 1000 + o.seed;
+    const lit = (under) => { ctx.save(); ctx.scale(R, R); paintCharge(ctx, v, t ?? 0.4, under); ctx.restore(); };
+    if (kindOf(v) === PRISM) { ctx.scale(R, R); paintCell(ctx, v, t); }
+    else {
+      if (live) lit(true);
+      ctx.drawImage(sprite(live ? withKind(v, PLAIN) : v), -0.56, -0.56, 1.12, 1.12);
+      if (live) lit(false);
+    }
+    ctx.restore();
+  }
+  /** How the jewel in cell i stirs at rest: each kind in a way of its own, and no two at the same moment. */
+  function idle(v, i) {
+    const o = { dx: 0, dy: 0, sx: 1, sy: 1, spin: 0, seed: i * 1.37 };
+    if (reducedMotion || !calm || isStone(v) || (!movable(v) && !isSpecial(v))) return o;
+    const t = drawnAt / 1000 + noise(i) * 9, a = calm, wave = (speed) => Math.sin(t * speed);
+    if (isLantern(v)) { o.spin = 0.075 * a * wave(1.7); o.dy = 0.02 * a * wave(2.3); return o; }
+    switch (colorOf(v)) {
+      case 1: { const p = (t * 0.75) % 1, beat = (from) => (p > from && p < from + 0.16 ? Math.sin(((p - from) / 0.16) * Math.PI) : 0); o.sx = o.sy = 1 + a * (0.075 * beat(0) + 0.05 * beat(0.2)); break; } // a heart beats
+      case 2: { const w = wave(2.6); o.sx = 1 - 0.035 * a * w; o.sy = 1 + 0.045 * a * w; o.dy = -0.012 * a * w; break; } // a drop wobbles
+      case 3: o.spin = 0.1 * a * wave(1.6); break; // the navette rocks
+      case 4: o.sx = 1 - 0.13 * a * Math.max(0, wave(1.5)) ** 2; break; // the baguette turns about itself
+      case 5: o.spin = 0.06 * a * wave(2); o.dy = -0.018 * a * Math.abs(wave(2)); break; // the trillion tips from corner to corner
+      case 6: o.spin = 0.14 * a * wave(1.2); o.sx = o.sy = 1 + 0.045 * a * wave(2.9); break; // the star twinkles
+      case 7: o.dy = 0.026 * a * wave(1.8); break; // the hexagon floats
+      default: o.spin = 0.07 * a * wave(1.8); // a key swings
+    }
+    return o;
+  }
+  /** The jewel of cell i, drawn at (x, y): it stirs, and what goes off nearby pushes it. */
+  function gem(i, x, y, size = 1, alpha = 1, v = cells[i]) {
+    if (v <= 0) return;
+    const o = idle(v, i);
+    if (shocks.length) { const [dx, dy] = pushed(shocks, x, y, drawnAt), k = isStone(v) ? 0.35 : 1; o.dx += dx * k; o.dy += dy * k; }
+    jewel(v, x, y, size, alpha, o);
   }
 
   function tray() {
@@ -98,74 +136,162 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); use(ctx); drawPlayer(x * scale, (y - r + 0.03) * scale, size * scale, 1, o); ctx.restore();
   }
 
-  /** The light of a special jewel that goes off, k from 0 to 1. */
-  function blaze({ at, kind }, k) {
-    const [x, y] = mid(at), a = 1 - k, left = EDGE, top = EDGE;
-    ctx.save(); ctx.beginPath(); ctx.rect(EDGE, EDGE, L.cols, L.rows); ctx.clip();
-    if (kind === EMBER || kind === PRISM) {
-      const r = (kind === EMBER ? 1.6 : 3.4) * out3(k), g = ctx.createRadialGradient(x, y, r * 0.4, x, y, Math.max(0.01, r));
-      g.addColorStop(0, 'rgba(255, 240, 190, 0)'); g.addColorStop(0.75, `rgba(255, 214, 120, ${0.7 * a})`); g.addColorStop(1, 'rgba(255, 170, 60, 0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, Math.PI * 2); ctx.fill();
-    } else {
-      const w = kind === BEACON ? 0.5 : 1.5, reach = out3(k) * 10, c = kind === AURORA ? '190, 255, 226' : '255, 246, 205';
-      for (const [bx, by, bw, bh] of [[Math.max(left, x - reach), y - (w * a) / 2, reach * 2, w * a], [x - (w * a) / 2, Math.max(top, y - reach), w * a, reach * 2]]) {
-        ctx.fillStyle = `rgba(${c}, ${0.75 * a})`; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, Math.min(bw, bh) / 2); ctx.fill();
+  // ---- what goes off ----
+  const show = (dur, draw) => fx.push({ t0: performance.now(), dur, draw });
+  const shock = (x, y, power, reach) => shocks.push({ x, y, t0: performance.now(), power, reach });
+  /** Breaks a jewel into shards. (dx, dy): away from what broke it, longer the harder; without it they fly all round. */
+  function shatter(v, x, y, dx = 0, dy = 0, n = 6) {
+    if (reducedMotion || sparks.length > 420) return;
+    const tones = TONES[colorOf(v)] ?? (kindOf(v) === PRISM ? ['#ffffff', '#ffe07a', '#ffc233'] : ['#e3e8f3', '#a4acc0', '#535c74']), hard = Math.hypot(dx, dy), way = Math.atan2(dy, dx);
+    for (let k = 0; k < n; k++) {
+      const a = hard ? way + (Math.random() - 0.5) * 1.1 : Math.random() * Math.PI * 2, speed = hard ? hard * (0.45 + Math.random() * 0.9) : 1 + Math.random() * 2.2;
+      sparks.push({ x: x + (Math.random() - 0.5) * 0.4, y: y + (Math.random() - 0.5) * 0.4, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - (hard ? 0.6 : 1.2), t0: performance.now(), dur: 420 + Math.random() * 320, color: tones[k % 3], size: 0.05 + Math.random() * 0.07, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 22 });
+    }
+  }
+  /** Glowing sparks out of (x, y). */
+  function embers(x, y, n, speed, colors) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.3 + Math.random());
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: performance.now(), dur: 420 + Math.random() * 480, color: `rgb(${colors[k % colors.length]})`, size: 0.03 + Math.random() * 0.045, round: true, floats: true });
+    }
+  }
+  /** Lightning from (x, y) along its row and column (and the diagonals) to the edge of the board, `wide` of them side by side. */
+  function lightning(at, wide, diagonal, colors) {
+    const [x, y] = mid(at), far = Math.max(L.cols, L.rows), seed = Math.random() * 1000, arms = [], r = (wide - 1) / 2;
+    const inside = (px, py) => px > EDGE && px < EDGE + L.cols && py > EDGE && py < EDGE + L.rows;
+    for (let n = -r; n <= r; n++) for (const s of [-1, 1]) for (const [px, py, dx, dy] of [[x, y + n, s, 0], [x + n, y, 0, s]]) if (inside(px, py)) arms.push([px, py, dx, dy]);
+    if (diagonal) for (const dx of [-1, 1]) for (const dy of [-1, 1]) arms.push([x, y, dx, dy]);
+    const edge = ([px, py, dx, dy]) => Math.min(dx ? (dx > 0 ? EDGE + L.cols - px : px - EDGE) : 99, dy ? (dy > 0 ? EDGE + L.rows - py : py - EDGE) : 99);
+    show(far * ARC_MS + 260, (k, ms) => {
+      arms.forEach((arm, n) => {
+        const [px, py, dx, dy] = arm, end = edge(arm), head = Math.min(end, (ms / ARC_MS) + 0.4), late = ms - end * ARC_MS, a = late < 0 ? 1 : 1 - late / 260;
+        if (a <= 0) return;
+        const shape = seed + n * 19 + Math.floor(ms / 70) * 41;
+        strokeBolt(ctx, boltPoints(px, py, px + dx * head, py + dy * head, shape, 0.17), wide > 1 ? 0.042 : 0.058, colors, a);
+        if (late < 0) flare(ctx, px + dx * head, py + dy * head, 0.42, 0.9, colors[1]);
+      });
+    });
+  }
+  /** A special jewel goes off (a shot of blasts.js). `loud`: whether it is heard. */
+  function goOff({ at, does, kind }, loud) {
+    const [x, y] = mid(at), tones = does.aurora ? FIRE.aurora : FIRE.ember, volts = does.aurora ? VOLT.aurora : VOLT.thunder, seed = Math.random() * 1000;
+    if (loud) boom(kind, does);
+    if (does.fire) {
+      show(560, (k) => explosion(ctx, x, y, does.fire, k, seed, tones));
+      shock(x, y, 0.62 * Math.sqrt(does.fire), 3.2 + 1.8 * does.fire);
+      embers(x, y, Math.round(26 * does.fire), 5.5 * does.fire, tones);
+    }
+    if (does.wide) {
+      show(380, (k) => skyBolt(ctx, x, y, k, seed, volts));
+      shock(x, y, 0.3, 2.6);
+      embers(x, y, 12, 4, volts);
+      if (performance.now() - flashAt > FLASH_MS) { // (never a flicker: at most two in a second)
+        flashAt = performance.now();
+        show(180, (k) => { ctx.fillStyle = `rgba(214, 226, 255, ${0.2 * (1 - k)})`; ctx.beginPath(); ctx.roundRect(0, 0, TW, L.rows + 2 * EDGE, 0.42); ctx.fill(); });
       }
     }
-    ctx.restore();
+  }
+  /** What a special jewel sounds like that goes off. */
+  function boom(kind, does) {
+    if (does.beams) { sound('blast', { rate: 1.35, gain: 0.6 }); return; }
+    if (does.fire) sound('blast', { rate: does.aurora ? 1.1 : 0.85, gain: 0.9 });
+    if (does.wide) { sound('zap', { rate: 0.8, gain: 0.55 }); sound('blast', { rate: 1.6, gain: does.fire ? 0.35 : 0.7, delay: 0.03 }); }
   }
 
   // ---- a move as phases: what each shows (`draw`, k from 0 to 1) and leaves behind (`end`) ----
   /** Every cell but those in `skip`, at rest. */
-  const rest = (skip) => { for (let i = 0; i < cells.length; i++) if (!skip.has(i)) jewel(cells[i], ...mid(i)); };
+  const rest = (skip) => { for (let i = 0; i < cells.length; i++) if (!skip.has(i)) gem(i, ...mid(i)); };
   const slide = (pairs, dur, ease, arc) => ({
     dur, draw(k) {
       const e = ease(k), skip = new Set(pairs.map(([a]) => a));
       rest(skip);
       for (const [a, b] of pairs) {
         const [x0, y0] = mid(a), [x1, y1] = mid(b);
-        if (!arc) { jewel(cells[a], x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); continue; }
+        if (!arc) { gem(a, x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); continue; }
         const turn = (e * Math.PI) / 2, dx = x0 - arc[0], dy = y0 - arc[1];
-        jewel(cells[a], arc[0] + dx * Math.cos(turn) - dy * Math.sin(turn), arc[1] + dx * Math.sin(turn) + dy * Math.cos(turn));
+        gem(a, arc[0] + dx * Math.cos(turn) - dy * Math.sin(turn), arc[1] + dx * Math.sin(turn) + dy * Math.cos(turn));
       }
     },
     end() { const was = cells.slice(); for (const [a, b] of pairs) cells[b] = was[a]; },
   });
   function clearing(step) {
     const gone = new Set(step.cleared), made = new Map(step.made.map((m) => [m.at, m.cell])), hit = new Set(step.hit), found = new Set(step.found);
+    const p = plan(step, L.cols), when = (i) => p.at.get(i) ?? 0, kinds = new Map(step.fired.map((f) => [f.at, f.kind]));
+    const dur = p.end + CLEAR_MS + (p.shots.length ? 60 : 0);
+    /** What stands in a cell until it goes: a Prism makes some of them special ones first. */
+    const was = (i) => (kinds.has(i) && colorOf(cells[i]) ? withKind(cells[i], kinds.get(i)) : cells[i]);
+    const events = [];
+    if (!reducedMotion) {
+      for (const [n, s] of p.shots.entries()) {
+        events.push([s.t, () => goOff(s, n < 4)]);
+        if (s.does.wide) events.push([s.t + STRIKE_MS, () => lightning(s.at, s.does.wide, s.does.diagonal, s.does.aurora ? VOLT.aurora : VOLT.thunder)]);
+        s.order.forEach((i, k) => {
+          const [x0, y0] = mid(k ? s.order[k - 1] : s.at), [x1, y1] = mid(i), gap = s.beams[0] - s.t, seed = Math.random() * 6;
+          // the beam is on its way before its jewel goes
+          events.push([s.beams[k] - Math.min(50, gap), () => show(430, (q) => sunbeam(ctx, x0, y0, x1, y1, q, seed))]);
+          if (gap > 45 || k % 3 === 0) events.push([s.beams[k], () => sound('target', { rate: Math.min(2, 1 + k * 0.07), gain: 0.4 })]);
+        });
+      }
+      for (const i of step.cleared) events.push([when(i), () => {
+        const [x, y] = mid(i), shot = p.by.get(i);
+        if (!shot) { shatter(found.has(i) ? 0 : cells[i], x, y); return; }
+        const [bx, by] = mid(shot.at), dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1, { fire, wide, beams } = shot.does;
+        // thrown away from the blast, harder the closer it was; lightning rather cracks them, along its way
+        const hard = fire && d < 1.5 + fire ? 9.5 * Math.sqrt(fire) / Math.sqrt(d) : wide ? 3.4 : 0;
+        shatter(cells[i], x, y, (dx / d) * hard, (dy / d) * hard, 8);
+        if (wide) { shock(x, y, 0.2, 2.1); show(220, (k) => flare(ctx, x, y, 0.75, 1 - k, (shot.does.aurora ? VOLT.aurora : VOLT.thunder)[1])); }
+        if (beams) shock(x, y, 0.08, 1.8);
+      }]);
+      for (const i of step.thawed) events.push([when(i), () => { if (frost[i]) { frost[i]--; thawed.add(i); } }]);
+      events.sort((a, b) => a[0] - b[0]);
+    }
+    const thawed = new Set();
+    let due = 0;
     return {
-      clears: true, dur: step.fired.length ? FIRE_MS : CLEAR_MS,
+      clears: true, dur,
       start() {
         if (step.cleared.length) sound('target', { rate: Math.min(2, 0.84 + step.chain * 0.12) });
-        for (const f of step.fired.slice(0, 3)) sound('blast', { rate: f.kind === EMBER || f.kind === BEACON ? 0.9 : 1.3, gain: 0.8 });
+        if (reducedMotion) for (const s of p.shots.slice(0, 2)) boom(s.kind, s.does); // (else each as it goes off)
         for (const m of step.made) sound('pickup', { rate: 0.9 + 0.12 * kindOf(m.cell), delay: 0.08 });
         if (step.hit.length) sound('click', { delay: 0.05 });
         if (step.thawed.length) sound('bounce', { rate: 1.7, gain: 0.7, delay: 0.05 });
         if (step.time) sound('star', { delay: 0.1 });
         if (step.caught.length) sound('bonus', { rate: 1.45, gain: 0.8, delay: 0.06 });
         if (step.found.length) { sound('star', { rate: 0.8, delay: 0.06 }); cheer(); }
+        const t0 = performance.now() + (reducedMotion ? 0 : p.end * 0.6); // the points once most of it has gone
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
-          floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 || step.found.length > 0 });
+          floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0, big: step.chain > 2 || step.fired.length > 0 || step.found.length > 0 });
           pim.look = step.cleared[0] ?? null;
         }
-        if (step.time) floats.push({ text: `+${(step.time * TIME_JEWEL_MS) / 1000} s`, x: TW / 2, y: EDGE + 0.9, t0: performance.now(), big: true });
+        if (step.time) floats.push({ text: `+${(step.time * TIME_JEWEL_MS) / 1000} s`, x: TW / 2, y: EDGE + 0.9, t0, big: true });
         if (step.chain >= 3 || step.fired.length) cheer();
-        if (!reducedMotion) for (const i of step.cleared.slice(0, 24)) for (let k = 0; k < 4; k++) {
-          const [x, y] = mid(i), a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
-          sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, t0: performance.now(), dur: 380 + Math.random() * 200, color: TONES[cells[i] & 7]?.[0] ?? (found.has(i) ? '#ffcf4d' : '#cfd6e6') });
-        }
       },
       draw(k) {
+        const ms = k * dur, part = (i, len) => Math.max(0, Math.min(1, (ms - when(i)) / len));
+        while (due < events.length && events[due][0] <= ms) events[due++][1]();
         rest(new Set([...gone, ...made.keys(), ...hit]));
-        for (const i of gone) if (!made.has(i)) jewel(cells[i], ...mid(i), k < 0.3 ? 1 + k * 0.5 : 1.15 * (1 - (k - 0.3) / 0.7), 1 - Math.max(0, k - 0.5) * 2);
-        for (const i of hit) { const [x, y] = mid(i); jewel(cells[i], x + Math.sin(k * Math.PI * 5) * 0.05 * (1 - k), y); }
-        for (const [i, v] of made) jewel(v, ...mid(i), k < 0.6 ? 0.5 + k * 1.2 : 1.22 - (k - 0.6) * 0.55);
-        for (const f of step.fired) blaze(f, k);
-        for (const i of found) { const [x, y] = mid(i); jewel(withHolds(cells[i], 0), x, y - k * 0.7, 1 + k * 0.4, 1 - Math.max(0, k - 0.6) * 2.5); }
+        for (const i of gone) {
+          if (made.has(i)) continue;
+          const [x, y] = mid(i), shot = p.by.get(i), fires = p.hit.get(i);
+          if (ms < when(i)) {
+            if (fires == null || ms < fires) { gem(i, x, y); continue; }
+            // hit: it swells and shakes until it goes off
+            const c = Math.min(1, (ms - fires) / 120), shake = 0.045 * c;
+            flare(ctx, x, y, 0.95 * c, 0.75 * c, kinds.get(i) === THUNDER ? VOLT.thunder[1] : '255, 214, 120');
+            jewel(was(i), x + (Math.random() - 0.5) * shake, y + (Math.random() - 0.5) * shake, 1 + 0.24 * c, 1, idle(cells[i], i));
+          } else if (shot || fires != null) { // blown up: out at once, thrown a little by a fire
+            const b = part(i, BURST_MS), [bx, by] = shot ? mid(shot.at) : [x, y], d = Math.hypot(x - bx, y - by) || 1, far = shot?.does.fire && d < 3 ? (0.75 * out3(b)) / d : 0;
+            jewel(was(i), x + (x - bx) * far, y + (y - by) * far, 1.12 - 0.5 * b, 1 - b, { ...STILL, spin: far * 1.4 });
+          } else { const q = part(i, CLEAR_MS); jewel(cells[i], x, y, q < 0.3 ? 1 + q * 0.5 : 1.15 * (1 - (q - 0.3) / 0.7), 1 - Math.max(0, q - 0.5) * 2); }
+        }
+        for (const i of hit) { const [x, y] = mid(i), q = part(i, CLEAR_MS); gem(i, x + Math.sin(q * Math.PI * 5) * 0.05 * (1 - q), y); }
+        const q = Math.min(1, ms / CLEAR_MS);
+        for (const [i, v] of made) gem(i, ...mid(i), q < 0.6 ? 0.5 + q * 1.2 : 1.22 - (q - 0.6) * 0.55, 1, v);
+        for (const i of found) { const [x, y] = mid(i), u = part(i, CLEAR_MS); if (u > 0) jewel(withHolds(cells[i], 0), x, y - u * 0.7, 1 + u * 0.4, 1 - Math.max(0, u - 0.6) * 2.5); }
       },
       end() {
-        for (const i of step.thawed) if (frost[i]) frost[i]--;
+        for (const i of step.thawed) if (!thawed.has(i) && frost[i]) frost[i]--;
         for (const i of hit) cells[i] = withHolds(cells[i], holdsOf(cells[i]) - 1);
         for (const i of gone) cells[i] = EMPTY;
         for (const [i, v] of made) cells[i] = v;
@@ -214,7 +340,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         rest(new Set(step.fell.map(([a]) => a)));
         ctx.save(); ctx.beginPath(); ctx.rect(0, EDGE - 0.04, TW, L.rows + 0.08); ctx.clip();
         const at = (way) => drop(Math.min(1, k * Math.sqrt(far / Math.max(1, way))));
-        for (const [a, b] of step.fell) { const [x, y0] = mid(a), [, y1] = mid(b); jewel(cells[a], x, y0 + (y1 - y0) * at(rowOf(b) - rowOf(a))); }
+        for (const [a, b] of step.fell) { const [x, y0] = mid(a), [, y1] = mid(b); gem(a, x, y0 + (y1 - y0) * at(rowOf(b) - rowOf(a))); }
         for (const s of step.spawned) { const [x, y] = mid(s.at), way = rowOf(s.at) + s.above; jewel(s.cell, x, y - way * (1 - at(way))); }
         ctx.restore();
       },
@@ -277,14 +403,17 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   function cheer() { if (pim.mood === 'shock') return; pim.mood = 'happy'; pim.t0 = performance.now(); clearTimeout(pim.timer); pim.timer = setTimeout(() => { if (pim.mood === 'happy' && !pim.stays) { pim.mood = null; wake(); } }, 1100); }
 
-  /** Now and then a jewel at rest catches the light. */
-  function twinkle(t) {
-    if (reducedMotion || opts.bare) return;
-    if (t - shine.t0 > SHINE_MS * 2) shine = { i: Math.floor(Math.random() * cells.length), t0: t };
-    const k = (t - shine.t0) / SHINE_MS;
-    if (k > 1 || cells[shine.i] <= 0 || kindOf(cells[shine.i]) > AURORA) return;
-    const [x, y] = mid(shine.i);
-    glint(ctx, x - 0.14, y - 0.16, 0.34 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
+  /** Now and then a band of light passes over the jewels at rest, from the upper left to the lower right. */
+  function shine(t) {
+    if (reducedMotion) return;
+    const far = L.cols + L.rows, at = ((t % SHEEN_EVERY_MS) / SHEEN_MS) * (far + 3) - 2;
+    if (at > far + 1) return;
+    for (let i = 0; i < cells.length; i++) {
+      const v = cells[i], k = (at - colOf(i) - rowOf(i)) / 1.4;
+      if (Math.abs(k) >= 1 || !colorOf(v) || isLantern(v)) continue;
+      const [x, y] = mid(i), o = idle(v, i);
+      ctx.save(); ctx.translate(x + o.dx, y + o.dy); ctx.rotate(o.spin); ctx.scale(R * o.sx, R * o.sy); sheen(ctx, colorOf(v), k); ctx.restore();
+    }
   }
   function marks(t) {
     const ring = (i, w, h, color, width) => { const x = EDGE + colOf(i), y = EDGE + rowOf(i); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.roundRect(x + 0.04, y + 0.04, w - 0.08, h - 0.08, 0.2); ctx.stroke(); };
@@ -301,10 +430,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
   }
   function extras(t) {
+    fx = fx.filter((f) => t - f.t0 < f.dur);
+    for (const f of fx) { const ms = Math.max(0, t - f.t0); f.draw(ms / f.dur, ms); }
     sparks = sparks.filter((s) => t - s.t0 < s.dur);
-    for (const s of sparks) { const e = (t - s.t0) / 1000, k = (t - s.t0) / s.dur; ctx.globalAlpha = 1 - k; ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x + s.vx * e, s.y + s.vy * e + 4 * e * e, 0.07 * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill(); }
+    for (const s of sparks) shard(ctx, s, t - s.t0);
     floats = floats.filter((f) => t - f.t0 < 900);
     for (const f of floats) {
+      if (t < f.t0) continue;
       const k = (t - f.t0) / 900, s = (f.big ? 0.62 : 0.46) / 40;
       ctx.save(); ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3; ctx.translate(f.x, f.y - (reducedMotion ? 0.3 : out3(k) * 0.8)); ctx.scale(s, s);
       ctx.font = '800 40px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -315,16 +447,19 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   function draw(t = performance.now()) {
     if (!ctx || dead) return;
-    const k = canvas.width / TW;
+    const k = canvas.width / TW, dt = Math.min(100, Math.max(0, t - drawnAt));
+    drawnAt = t;
+    calm = playing ? Math.max(0, calm - dt / 140) : Math.min(1, calm + dt / 700);
+    shocks = shocks.filter((s) => t - s.t0 < KICK_MS + s.reach * 18);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(k, 0, 0, k, 0, 0);
     tray();
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
-    if (!playing) { twinkle(t); marks(t); }
+    if (!playing) { shine(t); marks(t); }
     if (!opts.bare) ledge(t);
     extras(t);
   }
-  const busy = (t) => !!playing || sparks.length > 0 || floats.length > 0 || !!tip || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
+  const busy = (t) => !!playing || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || !!tip || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
   function loop() { if (!raf && !dead) { clearTimeout(idleTimer); idleTimer = 0; raf = requestAnimationFrame(frame); } }
   function frame(t) {
     raf = 0;
@@ -336,7 +471,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     draw(now);
     boardFrame(t);
     if (busy(now)) loop();
-    else if (!reducedMotion && !opts.bare) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, 1000 / IDLE_FPS);
+    else if (!reducedMotion) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, 1000 / IDLE_FPS);
   }
   const wake = () => { if (reducedMotion) { draw(); if (floats.length) setTimeout(() => draw(), 920); } else loop(); };
 
@@ -357,7 +492,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   return {
     /** Shows a state at once. */
-    load(st) { finish(); cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
+    load(st) { finish(); cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; fx = []; shocks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
     /** Shows a move (the engine's result of it), its points `factor` times. Resolves once it is through, or at once when something newer cuts it short. */
     play(result, move, factor = 1) { selected = -1; tip = null; times = factor; return start(phasesOf(result, move), result.state); },
     /** A swap that lines up nothing: the two swing out and back. */

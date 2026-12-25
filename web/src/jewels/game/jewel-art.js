@@ -2,7 +2,8 @@
 // its own silhouette and colour, so none needs its colour to be told apart. A gem is a polygon: its rim, the flat table in
 // the middle, and between them the facets, each as bright as it faces the light. The board, the help and the small
 // pictures all draw from here.
-import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, hasTreasure, holdsOf, isKey, isLantern, isStone, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, chained, colorOf, EMBER, fuseOf, hasTime, hasTreasure, holdsOf, isKey, isLantern, isStone, kindOf, PRISM, THUNDER } from '../core/cells.js';
+import { boltPoints, FIRE, flare, noise, strokeBolt, sunrays, VOLT } from './blast-art.js';
 
 const TAU = Math.PI * 2;
 /** Light, base and dark tone of each jewel, a to g. */
@@ -42,7 +43,7 @@ function gloss(g, x, y, rx, ry, a) {
   g.fillStyle = l; g.beginPath(); g.ellipse(x, y, rx, ry, -0.5, 0, TAU); g.fill();
 }
 /** A glint of light: four thin rays. */
-export function glint(g, x, y, r, alpha = 1) {
+function glint(g, x, y, r, alpha = 1) {
   g.fillStyle = `rgba(255, 255, 255, ${alpha})`; g.beginPath();
   round(8, (k) => (k % 2 ? r * 0.16 : r)).forEach(([dx, dy], k) => g[k ? 'lineTo' : 'moveTo'](x + dx, y + dy));
   g.closePath(); g.fill();
@@ -81,7 +82,7 @@ function body(g, color) {
   glint(g, x * 0.72, y * 0.72, 0.3, 0.95);
 }
 function prism(g, spin) { // a round gem with every colour in its facets, turning
-  const rim = round(14, 0.92, spin);
+  const rim = round(14, 0.8, spin);
   gem(g, rim, (i) => TONES[(i >> 1) + 1]);
   gloss(g, 0, 0, 0.42, 0.42, 0.95);
   glint(g, -0.45, -0.5, 0.36);
@@ -104,18 +105,87 @@ function key(g) {
   g.strokeStyle = '#ffcf4d'; g.lineWidth = 0.25; path();
   g.strokeStyle = 'rgba(255, 255, 255, 0.7)'; g.lineWidth = 0.07; g.beginPath(); g.arc(-0.02, -0.48, 0.34, Math.PI * 0.95, Math.PI * 1.6); g.stroke();
 }
-/** What makes a special jewel one, over its own body: a shape as well as a light. */
-function mark(g, kind) {
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  const lines = (color, width) => {
-    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
-    if (kind === EMBER) { g.arc(0, 0, 0.36, 0, TAU); }
-    if (kind === BEACON) { g.moveTo(-0.62, 0); g.lineTo(0.62, 0); g.moveTo(0, -0.62); g.lineTo(0, 0.62); }
-    if (kind === AURORA) for (const d of [-0.3, 0, 0.3]) { g.moveTo(-0.55, d + 0.12); g.quadraticCurveTo(-0.2, d - 0.22, 0.05, d); g.quadraticCurveTo(0.3, d + 0.2, 0.55, d - 0.12); }
+/** The rim as a path, `k` times as large. */
+const rimPath = (g, color, k = 1) => { g.beginPath(); RIMS[color].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * k, y * k)); g.closePath(); };
+/** The point of the rim at `at` (0 to 1, once round). */
+function onRim(color, at) {
+  const rim = RIMS[color], p = (((at % 1) + 1) % 1) * rim.length, i = Math.floor(p), [x0, y0] = rim[i], [x1, y1] = rim[(i + 1) % rim.length], k = p - i;
+  return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+}
+function halo(g, r, color, a) {
+  const l = g.createRadialGradient(0, 0, 0.45, 0, 0, r);
+  l.addColorStop(0, `rgba(${color}, ${a})`); l.addColorStop(1, `rgba(${color}, 0)`);
+  g.fillStyle = l; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+}
+/** Flames that lick up around the jewel. t in seconds. */
+function flames(g, color, t, [core, middle, edge], n = 13) {
+  for (const [size, tone, a] of [[1, edge, 0.95], [0.66, middle, 1], [0.34, core, 0.95]]) {
+    g.fillStyle = `rgba(${tone}, ${a})`; g.beginPath();
+    for (let k = 0; k < n; k++) {
+      const [x, y] = onRim(color, k / n + 0.02), up = 0.62 - y * 0.42; // longer at the top, none below
+      if (up < 0.4) continue;
+      const flick = 0.5 + 0.5 * Math.sin(t * (5 + noise(k) * 4) + k * 2.4), h = (0.16 + 0.62 * up * (0.45 + 0.55 * flick)) * size, w = 0.25 * (0.7 + 0.3 * size);
+      const bx = x * 0.93, by = y * 0.93, tipX = bx + x * 0.2 * size + 0.1 * Math.sin(t * 4 + k * 1.7), tipY = by - h + y * 0.12;
+      g.moveTo(bx - w, by + 0.05); g.quadraticCurveTo(bx - w * 0.9, by - h * 0.45, tipX, tipY); g.quadraticCurveTo(bx + w * 0.9, by - h * 0.35, bx + w, by + 0.05); g.quadraticCurveTo(bx, by + 0.2, bx - w, by + 0.05);
+    }
+    g.fill();
+  }
+}
+/** The jewel glows from within, as if it were molten: its colour stays at the rim. */
+function molten(g, color, t, [core, middle, edge]) {
+  const p = 0.5 + 0.5 * Math.sin(t * 3.1);
+  g.save(); rimPath(g, color, 0.95); g.clip();
+  const l = g.createRadialGradient(0, 0.12, 0, 0, 0.12, 0.66 + 0.1 * p);
+  l.addColorStop(0, `rgba(${core}, 1)`); l.addColorStop(0.3, `rgba(${core}, 0.85)`); l.addColorStop(0.58, `rgba(${middle}, 0.75)`); l.addColorStop(1, `rgba(${edge}, 0)`);
+  g.fillStyle = l; g.fillRect(-1.1, -1.1, 2.2, 2.2);
+  g.restore();
+}
+/** Lightning inside the jewel, from its heart to the rim, and arcs that jump along the outside. It changes shape by itself. */
+function charged(g, color, t, colors, inside = 5) {
+  const beat = t * 7;
+  g.save(); rimPath(g, color, 0.97); g.clip();
+  for (let k = 0; k < inside; k++) {
+    const seed = Math.floor(beat + k * 0.37) * 17 + k * 101, [x, y] = onRim(color, k / inside + 0.07 * Math.sin(t * 0.9 + k));
+    strokeBolt(g, boltPoints(0, 0, x * 0.96, y * 0.96, seed, 0.17, 0.26), 0.052, colors);
+  }
+  flare(g, 0, 0, 0.36 + 0.05 * Math.sin(t * 9), 1, colors[1]);
+  g.restore();
+  for (let k = 0; k < 3; k++) {
+    const seed = Math.floor(beat * 0.8 + k * 0.33) * 23 + k * 57, from = noise(seed), [x0, y0] = onRim(color, from), [x1, y1] = onRim(color, from + 0.16 + 0.08 * noise(seed + 1));
+    const points = boltPoints(x0, y0, x1, y1, seed, 0.12, 0.2).map(([x, y]) => { const d = Math.hypot(x, y) || 1; return [x + (x / d) * 0.13, y + (y / d) * 0.13]; });
+    strokeBolt(g, points, 0.04, colors, 0.95);
+  }
+}
+/** The curtains of a northern light that drift through the jewel. */
+function curtains(g, color, t) {
+  g.save(); rimPath(g, color, 0.95); g.clip();
+  g.lineCap = 'round'; g.lineWidth = 0.26;
+  ['72, 232, 176', '92, 214, 255', '186, 110, 255'].forEach((tone, k) => {
+    g.strokeStyle = `rgba(${tone}, 0.72)`; g.beginPath();
+    for (let x = -1.1; x <= 1.11; x += 0.2) { const y = -0.42 + k * 0.42 + 0.17 * Math.sin(x * 3.2 + t * 1.6 + k * 1.9); g[x === -1.1 ? 'moveTo' : 'lineTo'](x, y); }
     g.stroke();
-  };
-  lines('rgba(30, 14, 0, 0.75)', kind === AURORA ? 0.24 : 0.32);
-  lines('#fffbe0', kind === AURORA ? 0.12 : 0.17);
+  });
+  g.restore();
+}
+/**
+ * What charges a special jewel: `under` its body (flames, rays) and over it (the glow within, lightning). `t` in seconds;
+ * the pictures that stand still take one moment of it.
+ */
+export function paintCharge(g, v, t, under) {
+  const kind = kindOf(v), color = colorOf(v);
+  g.lineJoin = 'round';
+  if (kind === PRISM && under) { halo(g, 1.4, '255, 206, 84', 0.75); sunrays(g, 0, 0, 1.5 + 0.1 * Math.sin(t * 2.4), t * 0.35, 1, 14); }
+  if (!color) return;
+  if (kind === EMBER) { if (under) { halo(g, 1.45, FIRE.ember[2], 0.5 + 0.12 * Math.sin(t * 3.1)); flames(g, color, t, FIRE.ember); } else molten(g, color, t, FIRE.ember); }
+  if (kind === THUNDER) { if (under) halo(g, 1.45, VOLT.thunder[0], 0.7 + 0.2 * Math.sin(t * 9)); else charged(g, color, t, VOLT.thunder); }
+  if (kind === AURORA) { if (under) { halo(g, 1.5, FIRE.aurora[2], 0.75); flames(g, color, t, FIRE.aurora); } else { curtains(g, color, t); charged(g, color, t, VOLT.aurora, 4); } }
+}
+/** A band of light that passes over a jewel, `k` from -1 (before it) to 1 (past it). */
+export function sheen(g, color, k) {
+  g.save(); rimPath(g, color, 0.96); g.clip();
+  const c = k * 1.5, l = g.createLinearGradient(c - 0.35, c - 0.35, c + 0.35, c + 0.35);
+  l.addColorStop(0, 'rgba(255, 255, 255, 0)'); l.addColorStop(0.5, 'rgba(255, 255, 255, 0.75)'); l.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = l; g.fillRect(-1.1, -1.1, 2.2, 2.2); g.restore();
 }
 /** A paper lantern with its jewel inside, which lights it in its colour. */
 function lantern(g, color) {
@@ -166,8 +236,10 @@ function treasure(g) {
   g.save(); g.scale(0.4, 0.4); gem(g, RIMS[7], () => TONES[1]); g.restore();
   glint(g, -0.36, -0.4, 0.26, 0.95);
 }
-/** Paints a cell around (0, 0) with a radius of 1. `spin`: the Prism's turn. */
-export function paintCell(g, v, spin = 0) {
+/** The moment the pictures that stand still show of what charges a special jewel. */
+const STILL = 0.4;
+/** Paints a cell around (0, 0) with a radius of 1. `t`: the time in seconds, for the special jewels. */
+export function paintCell(g, v, t = STILL) {
   const kind = kindOf(v);
   if (isStone(v)) {
     const hits = holdsOf(v);
@@ -177,11 +249,12 @@ export function paintCell(g, v, spin = 0) {
     return;
   }
   if (isKey(v)) { key(g); return; }
-  if (kind === PRISM) { prism(g, spin); return; }
+  if (kind === PRISM) { paintCharge(g, v, t, true); prism(g, t * 0.55); return; }
   if (!colorOf(v)) return;
   if (isLantern(v)) { lantern(g, colorOf(v)); return; }
+  if (kind) paintCharge(g, v, t, true);
   body(g, colorOf(v));
-  if (kind) mark(g, kind);
+  if (kind) paintCharge(g, v, t, false);
   if (chained(v)) chain(g, holdsOf(v));
   if (hasTime(v)) tag(g, () => { g.strokeStyle = '#10324a'; g.lineWidth = 0.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -0.24); g.lineTo(0, 0); g.lineTo(0.17, 0.1); g.stroke(); }, '#e9f8ff', '#2b7fb0');
   const fuse = fuseOf(v);

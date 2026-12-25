@@ -798,7 +798,7 @@ without a guess gets its difficulty, star lines and par time, and can be played 
 
 A match-three game: the player swaps two neighbours, three or more alike in a line are cleared, what lies above falls
 and new jewels come from the top, which can go on in a cascade. Four in a line leave an **Ember** (clears its
-surroundings), an L, T or cross a **Beacon** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with; where
+surroundings), an L, T or cross a **Thunder** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with; where
 blocks are turned, it goes off when turned and takes the commonest colour),
 six or more an **Aurora**; two of them swapped with each other work together. The jewels, their names, the art and the levels are our own; the
 design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
@@ -816,7 +816,8 @@ run) and Dig (stones lie at the bottom; once they are low enough the board goes 
 **How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):
 
 - `cells.js` what stands in a cell, and the two characters it is in a level's rows; `engine.js` the rules: `play(L, state, move)` works out a whole
-  move at once and returns it as steps, which `game/renderer.js` shows;
+  move at once and returns it as steps, which `game/renderer.js` shows (`game/blasts.js` works out when each jewel of a step goes and
+  how the blast pushes the others, `game/blast-art.js` draws fire, lightning and sunbeams);
 - `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not;
 - `generator.js` draws a level and lets such players play it: the moves and the star lines come from how they did, and the quickest
   one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;

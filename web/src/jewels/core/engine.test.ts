@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AURORA, BEACON, cellText, EMBER, isLantern, kindOf, parseCell, PRISM } from './cells.js';
+import { AURORA, THUNDER, cellText, EMBER, isLantern, kindOf, parseCell, PRISM } from './cells.js';
 import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play, TREASURE_POINTS } from './engine.js';
 import { makeRng } from './random.js';
 
@@ -36,7 +36,7 @@ describe('special jewels', () => {
     expect(kinds(go(level(['aaba', 'cdac']), swap(2, 6)))).toEqual([EMBER]);
     expect(kinds(go(level(['aabaa', 'cdacd']), swap(2, 7)))).toEqual([PRISM]);
     expect(kinds(go(level(['aabaaa', 'cdacdc']), swap(2, 8)))).toEqual([AURORA]);
-    expect(kinds(go(level(['aabc', 'cdad', 'dcac', 'bdbd'].map((r, y) => (y === 0 ? 'aaba' : r))), swap(2, 3)))).toEqual([BEACON]);
+    expect(kinds(go(level(['aabc', 'cdad', 'dcac', 'bdbd'].map((r, y) => (y === 0 ? 'aaba' : r))), swap(2, 3)))).toEqual([THUNDER]);
   });
   it('an Ember clears the cells around it, and sets off another', () => {
     const L = level(['c.d.c.d.c.', 'd.c.d.c.d.', 'aea.b.ced.', 'c.d.a.d.c.', 'd.c.d.c.d.'], { wide: true });
@@ -46,7 +46,7 @@ describe('special jewels', () => {
     const chain = level(['c.d.c.d.', 'aea.b.c.', 'cedea.d.'], { wide: true });
     expect(go(chain, swap(6, 10)).steps[0].fired.map((f: Any) => f.at).sort()).toEqual([4, 8, 9]);
   });
-  it('a Beacon clears its row and column', () => {
+  it('a Thunder clears its row and column', () => {
     const L = level(['c.d.c.d.', 'aba.b.c.', 'c.d.a.d.', 'd.c.d.c.'], { wide: true });
     expect(go(L, swap(6, 10)).steps[0].cleared.sort((a: number, b: number) => a - b)).toEqual([0, 4, 5, 6, 7, 8, 12]);
   });
@@ -56,7 +56,7 @@ describe('special jewels', () => {
   });
   it('a Prism goes off with the block it is turned in, and takes the colour there is most of', () => {
     const L = level(['P.a.c.', 'c.d.a.', 'a.c.d.', 'd.a.d.'], { wide: true, turn: true }), r = go(L, { kind: 'turn', at: 0 });
-    expect(r.steps[0].fired).toEqual([{ at: 1, kind: PRISM }]);
+    expect(r.steps[0].fired).toEqual([{ at: 1, kind: PRISM, took: expect.arrayContaining([4, 5, 6, 10]) }]);
     expect(r.steps[0].cleared.sort((a: number, b: number) => a - b)).toEqual([1, 4, 5, 6, 10]);
     expect(go(L, { kind: 'turn', at: 7 }).steps.flatMap((s: Any) => s.fired)).toEqual([]);
   });
@@ -67,6 +67,21 @@ describe('special jewels', () => {
   it('a time jewel gives its time also when a Prism turns it into a special one', () => {
     const L = level(['P.aec.', 'c.d.at', 'atc.d.'], { wide: true });
     expect(go(L, swap(0, 1)).steps[0].time).toBe(2);
+  });
+  it('tells which special jewel took which cell', () => {
+    const chain = level(['c.d.c.d.', 'aea.b.c.', 'cedea.d.'], { wide: true }), { fired, cleared } = go(chain, swap(6, 10)).steps[0];
+    const all = fired.flatMap((f: Any) => f.took);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.every((i: number) => cleared.includes(i))).toBe(true);
+    for (const f of fired) for (const i of f.took) expect(Math.max(Math.abs((i % 4) - (f.at % 4)), Math.abs((i >> 2) - (f.at >> 2)))).toBe(1);
+  });
+  it('two special jewels go off from where the second one stands, a Prism from its own cell', () => {
+    const two = go(level(['c.d.c.d.', 'd.aebec.', 'c.d.c.d.'], { wide: true }), swap(5, 6)).steps[0].fired;
+    expect(two.map((f: Any) => [f.at, f.kind, f.with])).toEqual([[6, EMBER, EMBER], [5, EMBER, undefined]]);
+    expect([two[0].took.length, two[1].took.length]).toEqual([11, 0]);
+    const prism = go(level(['c.aeP.d.', 'd.c.d.a.'], { wide: true }), swap(1, 2)).steps[0].fired;
+    expect(prism[0]).toMatchObject({ at: 1, kind: PRISM, with: EMBER });
+    expect(prism.map((f: Any) => f.at)).toContain(7); // the other a became an Ember, and goes off itself
   });
   it('two Prisms clear the board', () => {
     const L = level(['P.P.c.', 'c.d.a.'], { wide: true });

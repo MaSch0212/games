@@ -45,12 +45,17 @@ Seven cut gems, faceted and shiny (owner), each a silhouette of its own:
 | Made by | Name | What it does when cleared |
 |---|---|---|
 | 4 in a line | Ember | clears the 3 × 3 around it |
-| 5 in an L or T | Beacon | clears its row and its column |
+| 5 in an L or T | Thunder | clears its row and its column |
 | 5 in a line | Prism | swapped with a jewel: clears every jewel of that colour; where jewels turn, it goes off with the block it is turned in and takes the commonest colour (two in one block clear the board) |
 | 6 or more | Aurora | clears three rows and three columns |
 
   Swapping two special jewels fires both together, stronger than one after the other. A special jewel hit by another
   one fires too.
+- **How they look and go off** (owner): a special jewel looks charged with what it does, and moves at rest: an Ember burns, a Thunder
+  crackles, a Prism shines, an Aurora has flames and lightning. Nothing goes all at once. An Ember explodes: shards fly
+  away from it, the jewels around are pushed, the closer the more, and swing back. A Thunder is struck by a bolt, then
+  lightning runs along its row and column, with a small push at each jewel. A Prism's sunbeam goes from one jewel to the next, in an
+  order of chance. An Aurora does what an Ember and a Thunder do. Plain jewels stir too, each kind in its own way. None of it with reduced motion.
 - **No move left**: a level shuffles the board (seeded, free), with new colours when no order helps; Classic shuffles in its first 30 moves and ends after them.
 
 - **Lantern**: a jewel in a paper lantern, which lines up like any other of its colour. After each move and its cascade it
