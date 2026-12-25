@@ -306,6 +306,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     const w = {
       title: t(r.swift ? 'win.swift' : r.flawless ? 'win.flawless' : 'win.' + r.stars), stars: r.stars, tip: tipUsed(), best: r.isBest && r.hadBest, text,
       badges: { first: r.flawless ? t('flawless') : undefined, second: r.swift ? t('swift') : undefined },
+      badgeRules: [{ name: t('flawless'), text: t('flawlessRule') }, { name: t('swift'), text: t('swiftRule') }],
       numbers: [
         { value: String(play.mistakes), name: t(play.mistakes === 1 ? 'winMistakes1' : 'winMistakes'), good: play.mistakes === 0 },
         { value: def.stars[1] ? `≤ ${def.stars[1]}` : '0', name: t('for3'), good: r.stars === 3 },

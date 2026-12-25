@@ -272,6 +272,7 @@ export function Game(props: { level: GameLevel }) {
     winTimer = setTimeout(() => setWin({
       title: t(optimal ? 'win.optimal' : flawless ? 'win.flawless' : 'win.' + stars), stars, tip: tipped, text, best: result.isBest && result.hadBest,
       badges: { first: flawless ? t('flawless') : undefined, second: optimal ? t('optimal') : undefined },
+      badgeRules: [{ name: t('flawless'), text: t('flawlessRule') }, { name: t('optimal'), text: t('optimalRule') }],
       numbers: [{ value: String(made), name: t(made === 1 ? 'winMoves1' : 'winMoves'), good: clean, count: { to: made, text: String } }, { value: String(par), name: t('winBest') }, { value: `≤ ${three}`, name: t('winFor3'), good: clean }],
       next: last() ? undefined : { name: nextLabel, onNext: next },
     }), reducedMotion ? 0 : 700);

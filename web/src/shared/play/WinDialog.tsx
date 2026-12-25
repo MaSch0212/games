@@ -18,12 +18,14 @@ import { OthersList, othersLine, othersTitle, type Others } from './Others';
 import './win-dialog.css';
 
 const { t } = createI18n({
-  en: { won: 'Level won', again: 'Again', tip: 'Solved with a tip', best: 'New best!', back: 'Back: {to}' },
-  de: { won: 'Level gelöst', again: 'Nochmal', tip: 'Mit Tipp gelöst', best: 'Neuer Rekord!', back: 'Zurück: {to}' },
+  en: { won: 'Level won', again: 'Again', tip: 'Solved with a tip', best: 'New best!', back: 'Back: {to}', badges: 'The badges', badgesWhy: 'What the badges mean', earned: 'Earned', close: 'Close' },
+  de: { won: 'Level gelöst', again: 'Nochmal', tip: 'Mit Tipp gelöst', best: 'Neuer Rekord!', back: 'Zurück: {to}', badges: 'Die Abzeichen', badgesWhy: 'Was die Abzeichen bedeuten', earned: 'Geschafft', close: 'Schließen' },
 });
 
 /** `good`: green, reached; `count`: counts up to it. */
 export type WinNumber = { value: string; name: string; good?: boolean; count?: { to: number; text: (n: number) => string } };
+
+export type BadgeRule = { name: string; text: string };
 
 export type WinProps = {
   title: string;
@@ -34,6 +36,8 @@ export type WinProps = {
   tip?: boolean;
   /** the names of the badges this win earned */
   badges?: { first?: string; second?: string };
+  /** both badges of the game and how each is earned: a tap on those stamped on shows them */
+  badgeRules?: [BadgeRule, BadgeRule];
   numbers?: WinNumber[];
   /** better than the player's best before */
   best?: boolean;
@@ -52,6 +56,7 @@ export type WinProps = {
   next?: { name: string; onNext: () => void };
 };
 
+const BADGES = ['badge-check', 'badge-star'];
 const BITS = [[5, 31, 11, 0], [13, 15, 8, 1], [21, 36, 9, 2], [80, 33, 11, 1], [88, 18, 8, 0], [95, 33, 9, 2], [6, 75, 11, 2], [93, 78, 8, 1]]; // left %, top (px), size, colour
 
 function Number(props: { n: WinNumber; best?: boolean }) {
@@ -88,9 +93,10 @@ export function WinDialog(props: WinProps) {
   // the same way back as the play area's: to the page the level was opened from, else to its tab of the overview
   const back = useBack(() => props.back), navigate = useNavigate();
   const goBack = (e: MouseEvent) => { back.onClick(e); if (!e.defaultPrevented) navigate(back.to().href); };
-  const [list, setList] = createSignal(false);
+  const [list, setList] = createSignal(false), [rules, setRules] = createSignal(false);
   const mood = () => (props.stars === undefined ? (props.best ? 'gold' : 'blue') : props.stars === 3 ? 'gold' : props.stars === 2 ? 'green' : 'blue');
   const badges = () => (props.tip ? [] : [{ name: props.badges?.first, icon: 'badge-check' }, { name: props.badges?.second, icon: 'badge-star' }].filter((b) => b.name));
+  const Stamps = () => <For each={badges()}>{(b) => <span class="ui-win-badge" data-badge={b.icon}><Icon name={b.icon} label={b.name} /></span>}</For>;
   onCleanup(winScreenSounds(props.stars ?? 0, badges().map((b, i) => ({ optimal: b.icon === 'badge-star', stacked: i > 0 })), calm()));
   onMount(() => void props.others?.loadWon());
   const side = () => playLayout() === 'phone-side', phone = () => playLayout() === 'phone';
@@ -107,7 +113,10 @@ export function WinDialog(props: WinProps) {
                 <Show when={mood() === 'gold' && !props.tip}><span class="ui-win-rays" /></Show>
                 <Stars n={props.stars!} tip={props.tip} size={side() ? 45 : phone() ? 52 : 62} />
                 <div class="ui-win-badges">
-                  <Show when={props.tip} fallback={<For each={badges()}>{(b) => <span class="ui-win-badge" data-badge={b.icon}><Icon name={b.icon} label={b.name} /></span>}</For>}>
+                  <Show when={props.tip} fallback={
+                    <Show when={props.badgeRules && badges().length} fallback={<Stamps />}>
+                      <button type="button" class="ui-win-badges-why" aria-label={`${badges().map((b) => b.name).join(', ')}: ${t('badgesWhy')}`} data-sfx="open" onClick={() => setRules(true)}><Stamps /><Icon name="info" class="ui-i ui-win-badges-info" /></button>
+                    </Show>}>
                     <span class="ui-win-tip"><Icon name="lightbulb" class="ui-i" />{t('tip')}</span>
                   </Show>
                 </div>
@@ -126,6 +135,19 @@ export function WinDialog(props: WinProps) {
         {props.line}
         {props.rate}
       </Dialog>
+      <Show when={rules()}>
+        <Dialog label={t('badges')} title={t('badges')} class="ui-win-rules" width={400} onClose={() => setRules(false)}
+          actions={<Button kind="gold" icon="check" keys="Enter" sfx="close" ref={(el) => { el.dataset.autofocus = ''; }} onClick={() => setRules(false)}>{t('close')}</Button>}>
+          <ul>
+            <For each={props.badgeRules}>{(r, i) => (
+              <li data-badge={BADGES[i()]}>
+                <Icon name={BADGES[i()]!} class="ui-win-rule-badge" />
+                <span><strong>{r.name}</strong><Show when={badges().some((b) => b.icon === BADGES[i()])}> <em><Icon name="check" class="ui-i" />{t('earned')}</em></Show><small>{r.text}</small></span>
+              </li>
+            )}</For>
+          </ul>
+        </Dialog>
+      </Show>
       <Show when={list()}><Dialog label={othersTitle()} class="ui-win-list" width={460} cross={false} onClose={() => setList(false)}><OthersList others={props.others!} level={props.level ?? ''} onBack={() => setList(false)} /></Dialog></Show>
     </>
   );

@@ -47,7 +47,7 @@ export function PlayExample() {
       <Show when={over()}>{(p) => <OverLevel page={p()} game="crates" onClose={() => setOver(null)} />}</Show>
       <Show when={q.lost !== undefined}><LostCard title="Out of shots" text="30 bubbles are still on the board. You can take back the last shot and aim again." undo={() => {}} again={() => {}} /></Show>
       <Show when={q.won !== undefined}>
-        <WinDialog title={q.tip ? 'Well done!' : ['', 'Solved!', 'Great job!', 'Optimal!'][Number(q.won)]} stars={Number(q.won)} tip={!!q.tip} badges={q.won === '3' ? { first: 'Flawless', second: 'Optimal' } : {}} best confetti="crate" others={others} level="Level 60"
+        <WinDialog title={q.tip ? 'Well done!' : ['', 'Solved!', 'Great job!', 'Optimal!'][Number(q.won)]} stars={Number(q.won)} tip={!!q.tip} badges={q.won === '3' ? { first: 'Flawless', second: 'Optimal' } : {}} badgeRules={[{ name: 'Flawless', text: 'Solve the level with three stars, without an undo or a tip.' }, { name: 'Optimal', text: 'Solve it in the fewest moves possible, without an undo or a tip.' }]} best confetti="crate" others={others} level="Level 60"
           numbers={[{ value: '64', name: 'moves', good: q.won === '3', count: { to: 64, text: String } }, { value: '64', name: 'best possible' }, { value: '≤ 66', name: 'for 3 stars', good: q.won === '3' }]}
           text="The best possible solution, without a single undo. Outstanding!" back={{ href: '/dev/ui', label: 'Levels' }} again={() => {}} next={{ name: 'Next level', onNext: () => {} }} />
       </Show>

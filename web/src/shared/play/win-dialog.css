@@ -26,6 +26,15 @@
 .ui-win-rays { position: absolute; left: 50%; top: calc(50% - var(--hang) / 2); z-index: -1; width: 250px; height: 250px; margin: -125px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--ui-star) 18%, transparent) 0 12deg, transparent 12deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); animation: ui-win-turn 24s linear infinite; }
 @keyframes ui-win-turn { to { transform: rotate(360deg); } }
 .ui-win-badges { position: absolute; left: 0; right: 0; bottom: 0; height: var(--badge); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.ui-win-badges-why { position: relative; display: flex; align-items: center; height: 100%; min-width: 64px; justify-content: center; padding: 0 10px; border: 0; background: none; box-shadow: none; color: inherit; cursor: pointer; }
+.ui-win-badges-info { position: absolute; left: calc(100% - 6px); width: 18px; height: 18px; color: var(--ui-muted); }
+.ui-win-rules ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; text-align: start; }
+.ui-win-rules li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; color: var(--ui-badge); }
+.ui-win-rules li[data-badge="badge-star"] { color: var(--ui-badge-top); }
+.ui-win-rule-badge { width: 40px; height: 40px; fill: color-mix(in srgb, currentColor 26%, var(--ui-card-bottom)); }
+.ui-win-rules li > span { color: var(--ui-text); }
+.ui-win-rules em { display: inline-flex; vertical-align: -2px; align-items: center; gap: 3px; margin-inline-start: 6px; color: var(--ui-ok-text); font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.ui-win-rules small { display: block; margin-top: 2px; color: var(--ui-muted); font-size: 15px; line-height: 1.4; }
 .ui-win-badge { --r: -10deg; --d: 0.8s; position: relative; width: var(--badge); height: var(--badge); color: var(--ui-badge); transform: rotate(var(--r)); animation: ui-win-stamp 0.7s cubic-bezier(0.3, 0, 0.5, 1) var(--d) backwards; }
 .ui-win-badge[data-badge="badge-star"] { --r: 14deg; color: var(--ui-badge-top); }
 .ui-win-badge + .ui-win-badge { --d: 1.3s; margin-left: calc(var(--badge) / -2); }

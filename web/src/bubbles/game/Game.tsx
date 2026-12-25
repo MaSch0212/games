@@ -331,6 +331,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     const w = {
       title: t(r.optimal ? 'win.optimal' : r.flawless ? 'win.flawless' : 'win.' + r.stars), stars: r.stars, best: r.isBest && r.hadBest,
       badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('optimal') : undefined },
+      badgeRules: [{ name: t('flawless'), text: t('flawlessRule') }, { name: t('optimal'), text: t('optimalRule') }],
       numbers: [{ value: fmt(score), name: t('winPoints'), good: clean, count: { to: score, text: fmt } }, { value: fmt(limits.three), name: t('for3'), good: clean }, { value: `${s.shots} / ${par}`, name: t('shotsPar'), good: s.shots <= par }],
       text: [next, clean && bonus > 0 ? t(left === 1 ? 'win.bonus1' : 'win.bonus', { n: left, p: fmt(bonus) }) : ''].filter(Boolean).join(' '),
     };

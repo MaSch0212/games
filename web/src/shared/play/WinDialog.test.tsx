@@ -56,6 +56,17 @@ test('the badges keep their place, whether they come or not', async () => {
   expect(document.querySelectorAll('.ui-win-badge')).toHaveLength(0);
 });
 
+test('a tap on the badges says what they mean, and which one it was', async () => {
+  const badgeRules: WinProps['badgeRules'] = [{ name: 'Flawless', text: 'Without an undo.' }, { name: 'Optimal', text: 'In the fewest moves.' }];
+  await show({ badges: { first: 'Flawless' }, badgeRules });
+  fireEvent.click(button('Flawless: What the badges mean'));
+  const rows = [...document.querySelectorAll('.ui-win-rules li')].map((li) => li.textContent);
+  expect(rows).toEqual(['Flawless EarnedWithout an undo.', 'OptimalIn the fewest moves.']);
+  fireEvent.click([...screen.getAllByRole('button', { name: 'Close' })].at(-1)!);
+  expect(document.querySelector('.ui-win-rules')).toBeNull();
+  expect(document.querySelector('.ui-win')).toBeTruthy();
+});
+
 test('solved with a tip: silver, no rays, no badges, and it says so', async () => {
   await show({ tip: true });
   expect(screen.getByRole('img', { name: '3 of 3 stars, with a tip' })).toBeTruthy();
