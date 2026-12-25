@@ -124,7 +124,7 @@ What the server stores per player: the provider and its id for the account, the 
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
 result per campaign level and daily challenge (with and without a tip, and whether a challenge was solved on its
 day), the levels built in the editor (with the name the player chose to
-show with a shared one), the username they chose for the leaderboard and the achievements they earned (with the
+show with a shared one), their favorite and hidden games, the username they chose for the leaderboard and the achievements they earned (with the
 counters behind them, per device). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
 removes all of it, shared levels included.
 
@@ -134,8 +134,11 @@ Every device sends how long it played each game per day (`POST /api/activity`, t
 in front and the player did something in the last three minutes (`web/src/shared/playtime.ts`), with a random id the
 app chose for the device and the day in the player's time zone, nothing else about the device. It works without
 sign-in: everyone who plays counts. While signed in, the device's time (its earlier time too) counts for the account,
-and the settings show the player their own statistics (`GET /api/account/stats`): time per game, days played, days in
-a row and their levels; signed out, what the device itself played in the last 40 days. Deleting the account keeps
+and the settings show the player their own statistics (`GET /api/account/stats`): all games together with the time per
+game, or one game, picked at the top (`/settings#statistics-<id>`): time, days played, days in a row, the last 14 days
+and the levels (signed in only). For that the answer has `streak`, `bestStreak` and `recent` per game too; an app talking
+to a server without them leaves those cards out. Signed out, it is what the device itself played in the last 40 days
+(`web/src/stats/mine.ts` answers in the same shape). Deleting the account keeps
 the time, without the link to the account. Time that was an account's never goes to
 another one that signs in on the same device; a day both played the same game there is the first one's.
 
@@ -158,7 +161,8 @@ of devices that never signed in.
 #### Leaderboard
 
 With sign-in set up, the trophy on the start page opens the leaderboard (`/leaderboard`, open to everyone): one board
-over all games and one per game. After signing in, a card on the home page asks once for a username (3 to 20 letters, digits,
+over all games and one per game, chosen with the game picker (`web/src/shared/ui/GamePicker.tsx`); a game with several
+boards has a second button beside it for the board. After signing in, a card on the home page asks once for a username (3 to 20 letters, digits,
 spaces, dots, dashes or underscores, unique regardless of case); "No username" is remembered, and the settings can set,
 change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
 names and email addresses of the sign-in accounts are never shown to anyone else. The page (`web/src/leaderboard/`) starts
@@ -173,8 +177,9 @@ their own and do not count there. A new game adds its own scoring in `server/int
 
 #### Achievements
 
-The medal on the start page opens the achievements (`/achievements`): an overview over all games (with what is almost
-reached, and the players with the most) and one tab per game, with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
+The medal on the start page opens the achievements (`/achievements`): an overview over all games (with a shelf of the
+games, what is almost reached, and the players with the most) and a view per game, chosen on the shelf or with the game
+picker, with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
 like the progress and each tier shows the share of players who hold it: of the signed-in players who played that game
 (solved one of its levels or earned one of its achievements). Which achievements somebody holds is never sent. Players with
 a username are listed under **Top collectors** by how many achievements and medals they have, and nothing else
@@ -334,11 +339,25 @@ to update. `go run . -dev` takes the version from `package.json`.
 
 ## The home page
 
-`web/src/home/`: at most one message (`Messages.tsx`), today's challenge of every game (`TodayStrip.tsx`) and a card per
-game (`GameCard.tsx`). A message is a card, never a dialog: how signing in went, choose a username, sign in, a new version
-is ready, install the app (iPhone and iPad), in this order. Closing one shows the next that is due. One that comes up
-while the page is open waits for the next visit, so nothing moves under a finger. Closed questions stay closed; a new
-version put off is offered again when the app is next opened.
+`web/src/home/`: at most one message (`Messages.tsx`), then Carry on (the game played last; on phones up to three) beside
+today's challenges (how many are solved, and what to play next), then the games, favorites first: tiles on tablets and
+desktops, app icons on phones. A tile opens the game, its lower line today's challenge. The games can be narrowed to
+those still open today and, from nine games on, searched by name. A message is a card, never a dialog: how signing in
+went, choose a username, sign in, a new version is ready, install the app (iPhone and iPad), in this order. Closing one
+shows the next that is due. One that comes up while the page is open waits for the next visit, so nothing moves under a
+finger. Closed questions stay closed; a new version put off is offered again when the app is next opened.
+
+What is offered where is worked out apart from the page (`pick.ts`). Each game answers on its own: the page waits at most
+two seconds for them, and from then on the order of the games and what it offers stay until it is opened again. "Played
+last" is kept on the device only (`web/src/shared/last-played.ts`) and counts opening a level or a run, not a game's own
+page or its editor.
+
+**Favorites and hidden games.** Edit on the home page (`/#edit`) gives every game a star and an eye. A hidden game is
+left out of the home page and of today's count; it keeps its progress and stays in the leaderboard, the achievements and
+the statistics, where it comes last in the picker and on the shelf. The two lists are kept on the device
+(`web/src/shared/my-games.ts`) and, signed in, with the account: `GET` and `POST /api/account/games`, one row per account
+(table `my_games`). They are not merged as progress is: the later edit wins as a whole, and the lists of one account never
+go into another's.
 
 ## Adding a game
 
@@ -368,12 +387,15 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    They need Playwright with a Chromium, which is not a dependency of this project: `NODE_PATH=<folder>` finds a Playwright installed
    elsewhere, `CHROMIUM=<path>` picks a browser, `DEV_URL=<url>` another address of the dev server.
 
-   `"beta": true` puts a Beta ribbon on the picture, for a game still in the works.
+   `"beta": true` puts a Beta ribbon on the picture, for a game still in the works (the icons on phones have none).
 3. Add `web/src/<name>/home.ts`, what the home page shows of it: the next level, how many are done, today's challenge and
    its streak. Made with `gameHome` (`web/src/home/game.ts`) from the game's own stores, found by the game's id. Each is
-   loaded on its own: without the file, or when it fails, the game's card still leads to its page. The game's colour on
-   the home page is `--ui-game-<id>` in `web/src/styles/tokens.css`.
-4. Announce it in What's new (above).
+   loaded on its own: without the file, or when it fails, the game's tile or icon still leads to its page. The colour of
+   the game's line icon beside the others' is `--ui-game-<id>` in `web/src/styles/tokens.css`.
+4. Count its time played: the id in `GAMES` (`web/src/shared/playtime.ts`, which also makes it count for Carry on), its
+   name `game.<id>` in `web/src/stats/mine.ts` and its entry in `server/internal/games`. The leaderboard's and the
+   achievements' views show it once it has a board and achievements (`docs/game-frame.md`).
+5. Announce it in What's new (above).
 
 ## Crates
 
