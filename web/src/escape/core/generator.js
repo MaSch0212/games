@@ -209,6 +209,14 @@ const clone = (D) => ({ ...D, mat: D.mat.slice(), paint: D.paint.slice(), paints
 /** How far from the wanted score a draft may be to be done, and to be asked whether its extras matter. */
 const DONE = 0.8, NEAR = 1.8;
 
+/** The draft of a level, to change it further. @param {import('./types').Layout} level */
+export function draftOf(level) {
+  const B = compile(level), used = B.exits.flatMap((e) => [e.color, e.other]).filter(Boolean), own = B.blocks.flatMap((b) => [b.color, b.inner]).filter(Boolean);
+  const blocks = B.blocks.map(({ color, inner, ice, fuse, crate, axis, key, lock, cells, at }) => ({ cells: cells.map((c) => c + at), color, inner, ice, fuse, crate, axis, key, lock }));
+  const exits = B.exits.map((e) => ({ ...PLAIN_EXIT, cells: e.cells, dir: [0, 1, 2, 3].find((d) => e.cells.every((c) => B.floor[c - DX[d] - DY[d] * B.W]) && (d % 2 === 0) === e.across), color: e.color, other: e.other, shutter: e.shutter, count: e.count, ice: e.ice, lock: e.lock }));
+  return { W: B.W, H: B.H, big: 6, floor: B.floor, mat: B.mat, paint: B.paint, paints: [...new Set(own.filter((c) => !used.includes(c)))], exits, blocks, colors: [...new Set(used)], outline: '' };
+}
+
 /** A first draft: field, exits, blocks, extras. */
 function draft(rng, { w, h, colors, fill, big, features, amount, outlines, mask }) {
   const F = mask ?? drawField(rng, w, h, outlines), W = F.w + 2, H = F.h + 2;
@@ -225,7 +233,7 @@ function draft(rng, { w, h, colors, fill, big, features, amount, outlines, mask 
 }
 
 /** One small change, on a copy; null when it does not go. */
-function change(D0, rng) {
+export function change(D0, rng) {
   const D = clone(D0), r = rng();
   if (r < 0.34) { // a block to another place
     const b = pick(rng, D.blocks), t = taken(D);
@@ -321,7 +329,7 @@ export function idle(level, r, features, maxStates) {
 }
 
 /** Whether every coloured block has a way out on the empty field (a quick no before the search). */
-function hopeful(B) {
+export function hopeful(B) {
   const S = start(B), empty = new Uint8Array(B.n);
   for (let c = 0; c < B.n; c++) empty[c] = B.floor[c] ? 0 : 1;
   return B.blocks.every((b, i) => {

@@ -79,6 +79,20 @@ export function think(B, seed = 1, games = GAMES) {
   return { looked: middle(looked), fails: middle(fails) };
 }
 
+/**
+ * The knots of a solution: where two or more moves in a row have to make room before the next block can leave. A level with one
+ * is over once that is undone, so `tough`, what a Master of Endless is chosen by, counts each and how deep they are.
+ * @param {import('./types').Move[]} moves @param {number} score the level's (rate)
+ */
+export function knots(moves, score) {
+  let count = 0, deep = 0, run = 0;
+  for (const m of [...moves, [0, 0, 0]]) {
+    if (m.length === 2) run++;
+    else { if (run > 1) { count++; deep += run - 1; } run = 0; }
+  }
+  return { count, deep, tough: score + 2 * count + deep };
+}
+
 /** How many of the extras (features.js) a compiled level uses. */
 export function featuresOf(B) {
   const f = [];

@@ -36,11 +36,25 @@ const spawnWorker: Spawn = () => new Worker(new URL('../workers/endless-worker.j
 const WORKERS = typeof navigator === 'undefined' ? 1 : Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
 /** One level made with `settings`: the first worker's level that is as asked, else the nearest of the others. */
-export function generateRaw(settings: EndlessSettings, { spawn = spawnWorker, workers = WORKERS, timeMs }: { spawn?: Spawn; workers?: number; timeMs?: number } = {}) {
+export function generateRaw(settings: EndlessSettings, { spawn = spawnWorker, workers = WORKERS, timeMs, calm = false }: { spawn?: Spawn; workers?: number; timeMs?: number; calm?: boolean } = {}) {
   const tier = tierIn(settings.range);
-  const how = { tier, allow: settings.allow ?? null, pick: settings.pick ?? null, size: fieldSizeFor(tier, settings.sizes), ...(timeMs ? { timeMs } : {}) };
+  const how = { tier, allow: settings.allow ?? null, pick: settings.pick ?? null, size: fieldSizeFor(tier, settings.sizes), ...(timeMs ? { timeMs } : {}), calm };
   // no workers (tests, old browsers): on this thread
-  return race(how, tier, { spawn, workers, here: (seed) => makeEndless({ ...how, seed, timeMs: timeMs ?? 4000 }) });
+  const job = race(how, tier, { spawn, workers, here: (seed) => makeEndless({ ...how, seed, timeMs: timeMs ?? 4000 }) });
+  return { ...job, tier };
+}
+
+type Job = ReturnType<typeof generateRaw>;
+type Spare = { key: string; job: Job; ready: boolean };
+/** The first of two jobs with a level that is as asked, else what one of them found; the other is stopped. */
+function either(a: Job, b: Job): Job { // (of one tier, or the easier one would win)
+  const promise = new Promise<Made | null>((resolve) => {
+    let other: Made | null | undefined;
+    for (const [job, rest] of [[a, b], [b, a]] as const) void job.promise.then((g) => {
+      if (g?.exact) { resolve(g); rest.cancel(); } else if (other === undefined) other = g; else resolve(other ?? g);
+    });
+  });
+  return { promise, tier: a.tier, cancel: () => { a.cancel(); b.cancel(); } };
 }
 
 export function createEndless(storage?: Storage, spawn: Spawn = spawnWorker, workers = WORKERS) {
@@ -51,7 +65,7 @@ export function createEndless(storage?: Storage, spawn: Spawn = spawnWorker, wor
   const store = parse(null);
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
   /** The next level, made in the background (see generate). */
-  let spare: { key: string; job: ReturnType<typeof generateRaw> } | null = null;
+  let spare: Spare | null = null;
   // another tab's levels are added to those here; the range and the Options are the ones set last
   const shelf = openShelf(KEY, (stored) => {
     const s = parse(stored), { levels, more } = joinLevels(store.levels, s.levels, MAX_LEVELS);
@@ -91,8 +105,9 @@ export function createEndless(storage?: Storage, spawn: Spawn = spawnWorker, wor
      */
     generate(settings: EndlessSettings, opts: { timeMs?: number } = {}) {
       const key = JSON.stringify(settings);
-      let job: ReturnType<typeof generateRaw>;
-      if (spare && spare.key === key) job = spare.job;
+      let job: Job;
+      // (one that is not ready yet was left to one worker: now that somebody waits, the others join in)
+      if (spare && spare.key === key) job = spare.ready ? spare.job : either(spare.job, generateRaw({ ...settings, range: [spare.job.tier, spare.job.tier] as TierRange }, { ...opts, spawn, workers: Math.max(1, workers - 1) }));
       else { spare?.job.cancel(); job = generateRaw(settings, { ...opts, spawn, workers }); }
       spare = null;
       let cancelled = false;
@@ -101,7 +116,8 @@ export function createEndless(storage?: Storage, spawn: Spawn = spawnWorker, wor
         const level = add(g);
         if (!spare) {
           const next = random();
-          spare = { key: JSON.stringify(next), job: generateRaw(next, { ...opts, spawn, workers: 1 }) };
+          const mine: Spare = spare = { key: JSON.stringify(next), job: generateRaw(next, { ...opts, spawn, workers: 1, calm: true }), ready: false };
+          void mine.job.promise.then(() => { mine.ready = true; });
         }
         return level;
       });

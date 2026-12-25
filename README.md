@@ -861,6 +861,7 @@ game is as it is: `docs/superpowers/specs/2026-12-25-escape-design.md`.
 | `fields.js`, `generator.js` | One level: a field, exits and blocks packed in, changed little by little and solved each time until the score is right; every extra must matter |
 | `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra (three small lessons, then nine levels), then waves that rise |
 | `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |
+| `seeded.js`, `seeds.js` | Endless' Masters: very hard boards with several knots, grown beforehand (`node tools/escape/build-seeds.mjs`, which adds what is missing), that the device turns, recolours and changes into a new level in a second or two |
 | `check.js`, `tips.js` | The editor's check and its Generate, and the next move of a shortest way from here (in web workers) |
 
 `node tools/escape/build-levels.mjs` builds `server/internal/catalog/data/escape.json`: a generated level per slot, kept

@@ -94,7 +94,7 @@ Escape is in Beta too (the same freedom as Bubbles below). `core/` stays plain J
 How it fits together: the Escape section of `README.md`; the rules and the ideas left out:
 `docs/superpowers/specs/2026-12-25-escape-design.md`. After changing `core/`, run `pnpm exec vitest run web/src/escape`,
 `node tools/escape/build-levels.mjs` when levels are missing (`--rerate` after a change to `classify.js`; never `--fresh`
-unasked) and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/escape.js` is current).
+unasked), `node tools/escape/build-seeds.mjs` when a rule or the score changed and `seeded.test.ts` fails and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/escape.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
 
