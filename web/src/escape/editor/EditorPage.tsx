@@ -23,9 +23,9 @@ import { t, tr } from '../i18n';
 import { check, keyOf, knownCheck, stored, type CheckResult } from '../state/checker';
 import { fill } from '../state/fill';
 import { mine } from '../state/mine';
-import { EXTRA_HEIGHT, extraPictures, extras } from '../ui/extras';
+import { extraPictures, extras } from '../ui/extras';
 import { howCards } from './how';
-import { toolPicture } from './pictures';
+import { toolPicture, toolSign } from './pictures';
 import { Playback } from './Playback';
 import { blank, blockAt, COLOUR_IDS, COLOURED, cropped, draw, FIELD, floorCells, isTap, MIN_FILL, N, ON_BLOCKS, ON_EXITS, onBlock, onExit, sheetOf, windowOf, type BlockTool, type ExitTool, type FieldTool, type Stroke, type ToolId } from './tools';
 import './editor.css';
@@ -64,7 +64,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   const pickTool = (id: ToolId) => { if (COLOURED.includes(id)) coloured = id; setTool(id); };
   // whoever picks a colour wants to use it: a stone or the eraser gives way
   const pickColour = (id: string) => { setColour(Number(id)); if (!COLOURED.includes(tool())) setTool(coloured); };
-  const kinds = (ids: ToolId[]) => ids.map((id) => ({ id, name: t(`tool.${id}`), about: id === 'erase' ? undefined : t(`about.${id}`), picture: () => toolPicture(id, colour()) }));
+  const kinds = (ids: ToolId[]) => ids.map((id) => ({ id, name: t(`tool.${id}`), about: id === 'erase' ? undefined : t(`about.${id}`), picture: () => toolSign(id, colour()) }));
   const groups: ToolGroup[] = [
     { id: 'colour', name: t('colour'), tools: COLOUR_IDS.map((id) => ({ id, name: t(`colour.${id}`), picture: () => toolPicture('block', Number(id)) })), own: { get value() { return `${colour()}`; }, onPick: pickColour }, columns: { tablet: 2, 'tablet-side': 4, desktop: 4 } },
     { id: 'field', name: t('group.field'), tools: kinds(FIELD) },
@@ -128,7 +128,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
         {(s) => <Playback level={s.level} moves={s.moves} at={at()} />}
       </Show>
       <Show when={generating()}>
-        <GenerateDialog of={{ tiers: LABELS.map((x: string) => t('label.' + x)), features: extras, pictures: extraPictures, height: EXTRA_HEIGHT, text: t('fillText') }} value={options()} onValue={setOptions} make={make}
+        <GenerateDialog of={{ tiers: LABELS.map((x: string) => t('label.' + x)), features: extras, pictures: extraPictures, text: t('fillText') }} value={options()} onValue={setOptions} make={make}
           onDone={(next) => { ed.history.commit(next); setGenerating(false); }} onClose={() => setGenerating(false)} />
       </Show>
     </EditFrame>
