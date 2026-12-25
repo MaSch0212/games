@@ -114,3 +114,24 @@ test('a check that ends late does not win over a newer edit from another device'
   mod.mine.absorb([theirs]);
   expect(mod.mine.find(l.id)!.name).toBe('Theirs');
 });
+
+test('an edit is newer than what it changes, whatever the clocks say', () => {
+  const l = mod.mine.create('Late', rows), ahead = l.updatedAt + 1e6;
+  mod.mine.absorb([{ ...l, name: 'From a fast clock', updatedAt: ahead }]);
+  mod.mine.setCheck(l.id, rows, ok);
+  const checked = mod.mine.find(l.id)!.updatedAt;
+  expect(checked).toBeGreaterThan(ahead);
+  mod.mine.update(l.id, 'Next', rows);
+  expect(mod.mine.find(l.id)!.updatedAt).toBeGreaterThan(checked);
+});
+
+test('a check that found nothing is not sent, and does not replace one that did', () => {
+  const l = mod.mine.create('Late', rows), sent = vi.fn();
+  mod.mine.onChange(sent);
+  mod.mine.setCheck(l.id, rows, { status: 'unknown' });
+  expect(mod.mine.find(l.id)).toMatchObject({ check: { status: 'unknown' }, updatedAt: l.updatedAt });
+  expect(sent).not.toHaveBeenCalled();
+  mod.mine.absorb([{ ...l, check: ok, updatedAt: l.updatedAt + 1 }]);
+  mod.mine.setCheck(l.id, rows, { status: 'unknown' });
+  expect(mod.mine.find(l.id)!.check).toMatchObject({ status: 'ok' });
+});

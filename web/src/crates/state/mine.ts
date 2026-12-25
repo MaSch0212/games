@@ -69,7 +69,8 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
   let last = 0;
-  const clock = () => (last = Math.max(Date.now(), last + 1));
+  /** The time of a change; `after`: that of what it changes, which another device's faster clock may have set. */
+  const clock = (after = 0) => (last = Math.max(Date.now(), last + 1, after + 1));
   const at = (id: string) => levels.findIndex((l) => l.id === id);
   const put = (l: MyLevel) => {
     const i = at(l.id);
@@ -120,7 +121,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     update(id: string, name: string, rows: string[]): boolean {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt) return false;
-      const next: MyLevel = { ...l, name, rows: [...rows], updatedAt: clock() };
+      const next: MyLevel = { ...l, name, rows: [...rows], updatedAt: clock(l.updatedAt) };
       if (!same(l.rows, rows)) delete next.check;
       else if (l.name === name) return true;
       put(next);
@@ -131,6 +132,10 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     setCheck(id: string, rows: string[], check: Check) {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || !same(l.rows, rows) || JSON.stringify(l.check) === JSON.stringify(check)) return;
+      if (check.status === 'unknown') { // too slow here is nothing to tell the other devices, nor better than what is known
+        if (l.check?.status !== 'ok') { put({ ...l, check }); write(); }
+        return;
+      }
       put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
@@ -138,13 +143,13 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     markCopied(id: string) {
       const l = current(id);
       if (!l || l.copied) return;
-      put({ ...l, copied: true, updatedAt: clock() });
+      put({ ...l, copied: true, updatedAt: clock(l.updatedAt) });
       changed();
     },
     remove(id: string): boolean {
       const l = current(id);
       if (!l || l.publishedAt) return false;
-      put({ ...l, deleted: true, updatedAt: clock() });
+      put({ ...l, deleted: true, updatedAt: clock(l.updatedAt) });
       changed();
       return true;
     },

@@ -85,7 +85,8 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
   let last = 0;
-  const clock = () => (last = Math.max(Date.now(), last + 1));
+  /** The time of a change; `after`: that of what it changes, which another device's faster clock may have set. */
+  const clock = (after = 0) => (last = Math.max(Date.now(), last + 1, after + 1));
   const at = (id: string) => levels.findIndex((l) => l.id === id);
   const put = (l: MyBubbleLevel) => {
     const i = at(l.id);
@@ -134,7 +135,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     update(id: string, name: string, rows: string[], seed: number, powers: boolean): boolean {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt) return false;
-      const next: MyBubbleLevel = { ...l, name, rows: [...rows], seed: seed >>> 0, updatedAt: clock() };
+      const next: MyBubbleLevel = { ...l, name, rows: [...rows], seed: seed >>> 0, updatedAt: clock(l.updatedAt) };
       if (powers) next.powers = true; else delete next.powers;
       if (!sameRows(l.rows, rows) || l.seed !== next.seed || !!l.powers !== powers) delete next.check;
       if (JSON.stringify({ ...l, updatedAt: 0 }) === JSON.stringify({ ...next, updatedAt: 0 })) return true;
@@ -147,13 +148,17 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || !sameRows(l.rows, level.rows) || l.seed !== level.seed >>> 0 || !!l.powers !== !!level.powers ||
         JSON.stringify(l.check) === JSON.stringify(check)) return;
+      if (check.status === 'unknown') { // too slow here is nothing to tell the other devices, nor better than what is known
+        if (l.check?.status !== 'ok') { put({ ...l, check }); write(); }
+        return;
+      }
       put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
     remove(id: string): boolean {
       const l = current(id);
       if (!l || l.publishedAt) return false;
-      put({ ...l, deleted: true, updatedAt: clock() });
+      put({ ...l, deleted: true, updatedAt: clock(l.updatedAt) });
       changed();
       return true;
     },

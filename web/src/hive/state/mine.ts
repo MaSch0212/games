@@ -59,16 +59,16 @@ function isLevel(x: unknown): x is MyHiveLevel {
     (l.tiling === undefined || l.tiling === 'oct' || l.tiling === 'blocks') && (l.blocks === undefined || strings(l.blocks, l.h)) && typeof l.updatedAt === 'number';
 }
 
-/** A level as stored or received, with a check that makes sense. "unknown" is a check that found nothing here (`own`), but the server's word for none. */
-function normal(l: MyHiveLevel, own = false): MyHiveLevel {
+/** A level as stored or received, with a check that makes sense (or none: "unknown" is the server's word for none). */
+function normal(l: MyHiveLevel): MyHiveLevel {
   const c = l.check as unknown as (Partial<Extract<HiveCheck, { status: 'ok' }>> & { status?: string }) | undefined;
   const out: MyHiveLevel = { ...l, lines: Array.isArray(l.lines) ? l.lines.filter((x) => Array.isArray(x) && x.length === 4) : [] };
   if (out.copied !== true) delete out.copied;
-  if (!c || typeof c !== 'object' || !['ok', 'unsolvable', 'invalid', ...(own ? ['unknown'] : [])].includes(c.status!)) delete out.check;
+  if (!c || typeof c !== 'object' || !['ok', 'unsolvable', 'invalid'].includes(c.status!)) delete out.check;
   else if (c.status === 'ok') {
     if (!(Number.isInteger(c.tier) && c.tier! >= 1 && c.tier! <= 5 && Number.isInteger(c.par) && c.par! >= 1 && Array.isArray(c.stars) && c.stars.length === 2)) delete out.check;
     else out.check = { status: 'ok', tier: c.tier!, label: LABELS[c.tier! - 1], stars: [...c.stars], par: c.par!, features: Array.isArray(c.features) ? c.features : [] };
-  } else out.check = { status: c.status as unknown as 'unsolvable' | 'unknown' | 'invalid' };
+  } else out.check = { status: c.status as unknown as 'unsolvable' | 'invalid' };
   return out;
 }
 
@@ -83,7 +83,7 @@ export function playable(l: Pick<MyHiveLevel, 'id' | 'name' | 'check'> & Layout)
 }
 
 export function createMine(storage?: Storage, fetcher: () => typeof fetch = () => fetch) {
-  const parse = (stored: unknown): MyHiveLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map((l) => normal(l, true)) : []);
+  const parse = (stored: unknown): MyHiveLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map(normal) : []);
   let levels: MyHiveLevel[] = [];
   const [version, setVersion] = createSignal(0);
   const listeners = new Set<() => void>();
@@ -91,18 +91,19 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
   let last = 0;
-  const clock = () => (last = Math.max(Date.now(), last + 1));
+  /** The time of a change; `after`: that of what it changes, which another device's faster clock may have set. */
+  const clock = (after = 0) => (last = Math.max(Date.now(), last + 1, after + 1));
   const at = (id: string) => levels.findIndex((l) => l.id === id);
   const put = (l: MyHiveLevel) => {
     const i = at(l.id);
     if (i >= 0) levels[i] = l; else levels.push(l);
   };
   /** Takes in levels from elsewhere: per level the newer edit wins, and a published one always (it cannot change). Whether anything changed. */
-  const merge = (other: unknown[], own = false): boolean => {
+  const merge = (other: unknown[]): boolean => {
     let any = false;
     for (const x of other) {
       if (!isLevel(x)) continue;
-      const o = normal(x, own);
+      const o = normal(x);
       let l = levels[at(o.id)];
       if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
       if (l?.copied) o.copied = true;
@@ -118,7 +119,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   };
   // another tab's levels: the same merge, deletion markers included
   const shelf = openShelf(KEY, (stored) => {
-    const any = Array.isArray(stored) && merge(stored, true);
+    const any = Array.isArray(stored) && merge(stored);
     if (any) setVersion((v) => v + 1);
     return any;
   }, storage);
@@ -142,7 +143,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     update(id: string, name: string, layout: Layout): boolean {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt) return false;
-      const next: MyHiveLevel = { ...l, name, ...copyLayout(layout), updatedAt: clock() };
+      const next: MyHiveLevel = { ...l, name, ...copyLayout(layout), updatedAt: clock(l.updatedAt) };
       if (!layout.patches) delete next.patches;
       if (!layout.tiling) delete next.tiling;
       if (!layout.blocks) delete next.blocks;
@@ -156,13 +157,17 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     setCheck(id: string, layout: Layout, check: HiveCheck) {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || layoutKey(l) !== layoutKey(layout) || JSON.stringify(l.check) === JSON.stringify(check)) return;
+      if (check.status === 'unknown') { // too slow here is nothing to tell the other devices, nor better than what is known
+        if (l.check?.status !== 'ok') { put({ ...l, check }); write(); }
+        return;
+      }
       put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
     remove(id: string): boolean {
       const l = current(id);
       if (!l || l.publishedAt) return false;
-      put({ ...l, deleted: true, updatedAt: clock() });
+      put({ ...l, deleted: true, updatedAt: clock(l.updatedAt) });
       changed();
       return true;
     },
