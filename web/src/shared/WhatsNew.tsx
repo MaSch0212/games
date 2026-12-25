@@ -108,7 +108,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
         )}
       </Show>
       <Show when={p.a.link}>
-        {(link) => <Button class="news-go" icon="play" sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
+        {(link) => <Button class="news-go" icon={link().icon ?? 'play'} sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
       </Show>
     </>
   );

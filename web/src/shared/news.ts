@@ -25,8 +25,8 @@ export type News = {
   image?: string;
   /** in its place: the covers of these games fanned out over Pim, the last one in front (in the theme that is shown) */
   covers?: string[];
-  /** a page of the app to go to from the card, and its button */
-  link?: { href: string; label: Record<Lang, string> };
+  /** a page of the app to go to from the card, and its button (`icon`: another sign than the one for playing) */
+  link?: { href: string; label: Record<Lang, string>; icon?: string };
   title: Record<Lang, string>;
   /** a line under the title */
   text: Record<Lang, string>;
@@ -68,7 +68,7 @@ export const NEWS: News[] = [
     after: '1.11.1',
     icon: 'star',
     covers: ['hive', 'bubbles', 'crates'],
-    link: { href: '/#edit', label: { en: 'Choose your games', de: 'Spiele auswählen' } },
+    link: { href: '/#edit', label: { en: 'Choose your games', de: 'Spiele auswählen' }, icon: 'pencil' },
     title: { en: 'Your games, your order', de: 'Deine Spiele, deine Reihenfolge' },
     text: {
       en: 'Tap Edit on the home page to put your favorites first and hide the games you don’t play. With an account, it follows you to all your devices.',
