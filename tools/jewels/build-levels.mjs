@@ -9,13 +9,13 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { campaignSlots } from '../../web/src/jewels/core/campaign.js';
 import { isWon, loadLevel } from '../../web/src/jewels/core/engine.js';
-import { wonAtOnce } from '../../web/src/jewels/core/generator.js';
+import { luck, PUZZLE_LUCK, wonAtOnce } from '../../web/src/jewels/core/generator.js';
 import { hash, make } from '../../web/src/jewels/core/make.js';
 import { replay } from '../../web/src/jewels/core/solver.js';
 
 const slots = campaignSlots();
-/** Its solution wins, and no single move does. */
-const wins = (l) => { const L = loadLevel(l), end = replay(L, l.solution); return !!end && isWon(L, end) && (l.goals.clear || !wonAtOnce(L)); };
+/** Its solution wins, no single move does, and a puzzle takes thought. */
+const wins = (l) => { const L = loadLevel(l), end = replay(L, l.solution); return !!end && isWon(L, end) && (l.goals.clear ? luck(l) <= PUZZLE_LUCK[l.tier - 1] : !wonAtOnce(L)); };
 const looks = (l) => l.rows.join('/') + JSON.stringify(l.goals) + (l.rows.some((r) => r.includes('*')) ? l.seed : '');
 const build = (i, seen) => make({ ...slots[i], seed: hash(`jewels-campaign-${i}`), tries: 400, taken: (l) => seen.has(looks(l)) });
 
