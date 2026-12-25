@@ -86,10 +86,10 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 12 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+	if len(boards) != 13 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
 		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "jewels" || boards[4].Mode != "" || boards[5].Game != "hive" || boards[5].Mode != "legacy" || boards[5].Unit != "" ||
 		boards[6].Game != "bubbles" || boards[6].Mode != "zen" || boards[6].Unit != "points" || boards[7].Mode != "rush" || boards[7].Unit != "ms" ||
-		boards[8].Game != "jewels" || boards[8].Mode != "classic" || boards[8].Unit != "points" || boards[11].Mode != "whirl" {
+		boards[8].Game != "jewels" || boards[8].Mode != "classic" || boards[8].Unit != "points" || boards[11].Mode != "whirl" || boards[12].Mode != "lanterns" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {

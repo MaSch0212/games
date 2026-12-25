@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AURORA, BEACON, cellText, EMBER, kindOf, PRISM } from './cells.js';
-import { finalScore, goalsLeft, initialState, isLost, isWon, linesAt, loadLevel, MAX_STEPS, movesOf, play } from './engine.js';
+import { AURORA, BEACON, cellText, EMBER, isLantern, kindOf, PRISM } from './cells.js';
+import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play } from './engine.js';
 import { makeRng } from './random.js';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -101,6 +101,51 @@ describe('obstacles', () => {
     const L = level(['c.dAa.', 'a.a.c.', 'cBd.c.'], { wide: true, goals: { points: 9999 }, moves: 5 }), r = go(L, swap(2, 5));
     expect(r.state.fused).toBe(true);
     expect(isLost(L, r.state)).toBe(true);
+  });
+});
+
+describe('lanterns', () => {
+  const up = (rows: string[], more: Any = {}) => level(rows, { wide: true, goals: { lanterns: 9 }, moves: 9, ...more });
+  it('rise a cell after each move, changing places with what lies above', () => {
+    const L = up(['c.d.a.b.', 'd.c.b.c.', 'a.a.c.dl', 'b.d.a.c.']), r = go(L, swap(10, 14));
+    expect(cellText(r.state.cells[7])).toBe('dl');
+    expect(cellText(r.state.cells[11])).toBe('c.');
+    expect(r.steps.flatMap((s: Any) => s.rose)).toEqual([[11, 7], [7, 11]]);
+  });
+  it('rise together where one lies on the other, and over a gap', () => {
+    const L = up(['c.d.a.b.', 'd.c.b.##', 'a.a.c.dl', 'b.d.a.cl']), r = go(L, swap(10, 14));
+    expect([3, 11, 15].map((i) => cellText(r.state.cells[i]))).toEqual(['dl', 'cl', 'b.']);
+  });
+  it('are caught in a line like any other jewel, for points of their own', () => {
+    const L = up(['c.d.b.b.', 'd.c.b.c.', 'alalc.d.', 'b.d.a.c.']), r = go(L, swap(10, 14));
+    expect(r.steps[0].caught.sort()).toEqual([8, 9]);
+    expect(r.state.lanterns).toBe(2);
+    expect(r.state.score).toBe(3 * JEWEL_POINTS + 2 * LANTERN_POINTS);
+    expect(goalsLeft(L, r.state).lanterns).toBe(7);
+  });
+  it('drift away from the top, and the level is lost', () => {
+    const L = up(['c.d.a.dl', 'd.c.b.c.', 'a.a.c.d.', 'b.d.a.c.']), r = go(L, swap(10, 14));
+    expect(r.steps.at(-1).away).toEqual([3]);
+    expect(r.state.escaped).toBe(true);
+    expect(isLost(L, r.state)).toBe(true);
+  });
+  it('do not rise any more once the goal is reached', () => {
+    const L = up(['c.d.a.dl', 'd.c.b.c.', 'alalc.d.', 'b.d.a.c.'], { goals: { lanterns: 2 } }), r = go(L, swap(10, 14));
+    expect(isWon(L, r.state)).toBe(true);
+    expect(cellText(r.state.cells[3])).toBe('dl');
+  });
+  it('light up anew at the bottom, as many as there were at first but never more than are asked for', () => {
+    const rows = [...Array.from({ length: 7 }, () => '*.'.repeat(8)), '*.*l*.*.*.*.*l*.'];
+    for (let seed = 1; seed <= 10; seed++) {
+      const L: Any = loadLevel({ rows, seed, colors: 6, goals: { lanterns: 5 }, moves: 99 }), rng = makeRng(seed);
+      let st: Any = initialState(L);
+      while (!isWon(L, st) && !st.escaped) {
+        const all = movesOf(L, st), r: Any = play(L, st, all[Math.floor(rng() * all.length)]!), afloat = r.state.cells.filter(isLantern).length;
+        for (const s of r.steps) for (const { at } of s.lit) expect(at).toBeGreaterThan(55);
+        expect(afloat).toBeLessThanOrEqual(Math.max(2, goalsLeft(L, r.state).lanterns!));
+        st = r.state;
+      }
+    }
   });
 });
 

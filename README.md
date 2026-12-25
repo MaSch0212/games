@@ -809,8 +809,9 @@ In a **puzzle** nothing new falls in and the whole board has to be cleared. The 
 generator drops a puzzle that swaps made without a thought often solve).
 
 **Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left; a board stuck in the first 30 moves is shuffled), Zen (never ends; its points
-add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier) and Whirl (blocks are turned,
-fuses fall in). Each has a board on the leaderboard. A run of Classic, Zen and Whirl waits on the device until it is over.
+add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier), Whirl (blocks are turned,
+fuses fall in) and Lanterns (they light up at the bottom, ever more of them, and rise a cell with every move; one that gets away at the top ends the
+run). Each has a board on the leaderboard. Every run but Rush's waits on the device until it is over.
 
 **How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):
 

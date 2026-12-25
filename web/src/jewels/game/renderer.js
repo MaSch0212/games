@@ -9,7 +9,7 @@ import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
 import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
-import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, kindOf, PRISM, withHolds } from '../core/cells.js';
+import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, isLantern, kindOf, PRISM, withHolds } from '../core/cells.js';
 import { TIME_JEWEL_MS } from '../core/arcade.js';
 import { blockAt } from '../core/engine.js';
 import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
@@ -17,7 +17,7 @@ import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
 const IDLE_FPS = 24, MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EDGE = 0.28, LEDGE = 1.35;
-const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
+const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
 const R = 0.41; // a jewel's radius
 const TRAYS = {
   dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'] },
@@ -78,6 +78,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const x = EDGE + colOf(i), y = EDGE + rowOf(i);
       ctx.fillStyle = C.well[(colOf(i) + rowOf(i)) % 2]; ctx.beginPath(); ctx.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); ctx.fill();
       if (frost[i]) paintIce(ctx, x, y, frost[i], ICE[theme()]);
+      if (rowOf(i) === 0 && isLantern(cells[i])) { ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.roundRect(x + 0.06, y + 0.06, 0.88, 0.88, 0.18); ctx.stroke(); }
     }
   }
   function ledge(t) {
@@ -141,6 +142,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (step.hit.length) sound('click', { delay: 0.05 });
         if (step.thawed.length) sound('bounce', { rate: 1.7, gain: 0.7, delay: 0.05 });
         if (step.time) sound('star', { delay: 0.1 });
+        if (step.caught.length) sound('bonus', { rate: 1.45, gain: 0.8, delay: 0.06 });
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
           floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
@@ -173,6 +175,22 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     draw(k) { rest(new Set(step.out)); for (const i of step.out) { const [x, y] = mid(i); jewel(cells[i], x, y + k * 0.8, 1, 1 - k); } },
     end() { for (const i of step.out) cells[i] = EMPTY; },
   });
+  /** The lanterns rise past what lies above them, and those at the top drift away. */
+  function rising(step) {
+    const up = slide(step.rose, RISE_MS, inOut);
+    let gone = [];
+    const lit = new Map(step.lit.map((s) => [s.at, s.cell]));
+    return {
+      dur: step.away.length ? AWAY_MS : RISE_MS,
+      start() { gone = step.away.map((i) => [i, cells[i]]); for (const [i] of gone) cells[i] = EMPTY; if (gone.length) sound('undo', { rate: 0.8 }); },
+      draw(k) {
+        up.draw(Math.min(1, k * (gone.length ? AWAY_MS / RISE_MS : 1)));
+        for (const [i, v] of gone) { const [x, y] = mid(i); jewel(v, x + Math.sin(k * 5) * 0.12, y - k * 1.1, 1, 1 - k); }
+        for (const [i, v] of lit) if (k > 0.5) jewel(v, ...mid(i), 1, k * 2 - 1);
+      },
+      end() { up.end(); for (const [i, v] of lit) cells[i] = v; },
+    };
+  }
   function falling(step) {
     const far = Math.max(0, ...step.fell.map(([a, b]) => rowOf(b) - rowOf(a)), ...step.spawned.map((s) => rowOf(s.at) + s.above));
     return {
@@ -202,6 +220,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (step.cleared.length || step.hit.length) phases.push(clearing(step));
       if (step.out.length) phases.push(leaving(step));
       if (step.fell.length || step.spawned.length) phases.push(falling(step));
+      if (step.rose.length || step.away.length || step.lit.length) phases.push(rising(step));
     }
     if (result.shuffled) phases.push({ dur: SHUFFLE_MS, start: () => sound('restart'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() {} });
     return phases;

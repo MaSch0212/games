@@ -104,6 +104,18 @@ test('Zen: points add up, the board is kept, and a new board asks first', async 
   expect(arcade.board('zen')!.cells).toBe(kept);
 });
 
+test('Lanterns: says how long the highest one has, and ends when it gets away', async () => {
+  const { kept, move, points } = nearEnd('lanterns');
+  arcade.keep('lanterns', kept);
+  open('lanterns');
+  expect(screen.getByRole('img', { name: t('roomLabel1') })).toBeTruthy();
+  input.h.move(move);
+  expect(arcade.board('lanterns')).toBeNull();
+  expect(arcade.best('lanterns')).toBe(points);
+  await wait(6000);
+  expect(screen.getByRole('dialog').textContent).toContain(points.toLocaleString('en'));
+});
+
 test('a kept board that cannot be read starts a new one, and says so', () => {
   const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
   arcade.keep('classic', { mode: 'classic', cells: 'nonsense', rng: 1, moves: 2, points: 3 });

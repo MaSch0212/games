@@ -1,7 +1,7 @@
 // Puzzles: a small board without refill that a few exact swaps clear. Made backwards: from two lines that one swap
 // clears, line after line is pushed in under what is there and one of its jewels swapped away, so the way forward is known.
 import { cellText, EMPTY } from './cells.js';
-import { linesAt, loadLevel, play } from './engine.js';
+import { linesAt, loadLevel, play, stateOf } from './engine.js';
 import { solvePuzzle } from './solver.js';
 import { makeRng, pick, randInt } from './random.js';
 
@@ -9,7 +9,6 @@ const COLS = 6, ROWS = 7;
 const base = { colors: 7, goals: { clear: true }, moves: 9 };
 const blank = () => loadLevel({ ...base, rows: Array.from({ length: ROWS }, () => '__'.repeat(COLS)) });
 const same = (a, b) => a.every((v, i) => v === b[i]);
-const start = (L, cells) => ({ cells: Int16Array.from(cells), frost: new Uint8Array(cells.length), rng: 1, moves: 0, score: 0, collected: new Array(8).fill(0), keys: 0, fused: false });
 
 /** The board with one more line in it, so that one swap leads back to `cells`; null when this try does not fit. */
 function grow(L, cells, rng, colors) {
@@ -30,7 +29,7 @@ function grow(L, cells, rng, colors) {
   if (b < 0 || b >= next.length || (Math.abs(a - b) === 1 && Math.floor(a / COLS) !== Math.floor(b / COLS)) || next[b] === EMPTY || next[b] === c) return null;
   [next[a], next[b]] = [next[b], next[a]];
   if (linesAt(L, next).length) return null;
-  const r = play(L, start(L, next), { kind: 'swap', a, b });
+  const r = play(L, stateOf(next, L.frost, 1), { kind: 'swap', a, b });
   return r && same(Array.from(r.state.cells), cells) ? next : null;
 }
 

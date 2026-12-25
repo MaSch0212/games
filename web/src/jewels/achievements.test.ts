@@ -36,13 +36,13 @@ test('every achievement has a unique id, rising goals, texts and a value', async
 
 test('what was already won counts at once: levels, stars, badges, features, Endless and the modes', async () => {
   const campaign = [level('a', 1, ['collect', 'frost']), level('b', 5, ['frost']), level('c', 2, ['keys'])];
-  const { store, v } = storeWith(world({ campaign: () => campaign, endless: () => [level('e1', 5, ['turn']), level('e2', 3)], mode: (m) => ({ classic: 12_000, zen: 60_000, rush: 100, whirl: 2500 })[m] },
+  const { store, v } = storeWith(world({ campaign: () => campaign, endless: () => [level('e1', 5, ['turn']), level('e2', 3)], mode: (m) => ({ classic: 12_000, zen: 60_000, rush: 100, whirl: 2500, lanterns: 15_000 })[m] },
     { a: 120, b: 60, e1: 90 }, { a: true }, { a: true, b: true }));
   await store.check();
   expect(['first-line', 'campaign', 'starry', 'master', 'flawless', 'optimal'].map(v)).toEqual([3, 2, 1, 2, 1, 2]);
   expect(['ft-collect', 'ft-frost', 'ft-keys', 'ft-turn', 'endless', 'endless-master'].map(v)).toEqual([1, 2, 0, 1, 1, 1]);
-  expect(['classic', 'zen', 'rush', 'whirl'].map(v)).toEqual([12_000, 60_000, 100, 2500]);
-  expect(['classic', 'zen', 'rush', 'whirl'].map((m) => store.earned('jewels.' + m))).toEqual([1, 1, 0, 1]);
+  expect(['classic', 'zen', 'rush', 'whirl', 'lanterns'].map(v)).toEqual([12_000, 60_000, 100, 2500, 15_000]);
+  expect(['classic', 'zen', 'rush', 'whirl', 'lanterns'].map((m) => store.earned('jewels.' + m))).toEqual([1, 1, 0, 1, 2]);
 });
 
 test('a move and a win raise the counters: the longest cascade, the most cleared, special jewels, moves left, undos', async () => {

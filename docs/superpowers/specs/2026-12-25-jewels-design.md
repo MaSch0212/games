@@ -53,6 +53,10 @@ Seven cut gems, faceted and shiny (owner), each a silhouette of its own:
   one fires too.
 - **No move left**: a level shuffles the board (seeded, free), with new colours when no order helps; Classic shuffles in its first 30 moves and ends after them.
 
+- **Lantern**: a jewel in a paper lantern, which lines up like any other of its colour. After each move and its cascade it
+  rises a cell and changes places with what lies above; what is cleared below lets it sink again. One that rises out of
+  the top row has got away, and the game is lost. Lines that the rising makes are cleared too.
+
 ## Levels
 
 A level has a number of moves and one goal or two:
@@ -83,6 +87,7 @@ levels are searched exhaustively, so `par` is exact there.
 | Zen | Endless tab | never ends, there is always a move, the board is kept | points of all days |
 | Rush | Challenges tab | 60 seconds; time jewels add some; quick lines raise a multiplier | best run, points |
 | Whirl | Challenges tab | played by turning; fuses fall in, the run ends when one reaches 0 | best run, points |
+| Lanterns | Challenges tab | lanterns light up at the bottom, more and more of them; the run ends when one gets away at the top; the multiplier grows with those caught | best run, points |
 
 The Endless tab also has generated levels, as in the other games.
 
