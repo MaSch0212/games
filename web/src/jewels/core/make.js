@@ -7,7 +7,9 @@ export function hash(text) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h;
 }
-export function make({ tier, features, seed, tries = 60, taken = () => false }) {
+/** Most puzzles drawn are too easy to solve by luck, but quick to draw. */
+const triesFor = (features) => (features.includes('puzzle') ? 400 : 60);
+export function make({ tier, features, seed, tries = triesFor(features), taken = () => false }) {
   for (let n = 0; n < tries; n++) {
     const level = generate({ tier, features, seed: (seed + n * 7919) >>> 0 });
     if (level && !taken(level)) return level;

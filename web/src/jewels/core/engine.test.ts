@@ -60,6 +60,10 @@ describe('special jewels', () => {
     expect(r.steps[0].cleared.sort((a: number, b: number) => a - b)).toEqual([1, 4, 5, 6, 10]);
     expect(go(L, { kind: 'turn', at: 7 }).steps.flatMap((s: Any) => s.fired)).toEqual([]);
   });
+  it('two Prisms turned together clear the board', () => {
+    const L = level(['P.a.c.', 'P.d.a.', 'a.c.d.', 'd.a.d.'], { wide: true, turn: true });
+    expect(go(L, { kind: 'turn', at: 0 }).steps[0].cleared).toHaveLength(12);
+  });
   it('a time jewel gives its time also when a Prism turns it into a special one', () => {
     const L = level(['P.aec.', 'c.d.at', 'atc.d.'], { wide: true });
     expect(go(L, swap(0, 1)).steps[0].time).toBe(2);

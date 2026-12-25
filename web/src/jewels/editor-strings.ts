@@ -9,7 +9,7 @@ export const en = {
   'why.unsolvable': 'The solver found no way to win this level. Ask for less, or take some obstacles away.', 'why.unknown': 'The check took too long. With fewer jewels or obstacles it can be done in time.',
   'err.empty': 'Place some jewels.', 'err.goal': 'Choose a goal: points, jewels to collect, frost or keys.', 'err.keys': 'The goal is keys, but there is none on the board.', 'err.frost': 'The goal is frost, but there is none on the board.',
   'err.line': 'Three jewels of a kind already stand in a line. Change one of them.', 'err.floating': 'Some jewels hang over an empty cell. Fill it, or take them away.', 'err.specials': 'A puzzle cannot have special jewels.',
-  checkResult: '{moves} moves · Optimal {par}',
+  checkResult: '{moves} moves · Optimal {par}', checkResult1: '1 move · Optimal 1',
 
   toolsAll: 'All tools', 'tools.jewels': 'Jewels', 'tools.specials': 'Special jewels', 'tools.obstacles': 'Obstacles',
   'tool.any': 'Any jewel', 'tool.ember': 'Ember', 'tool.beacon': 'Beacon', 'tool.aurora': 'Aurora', 'tool.prism': 'Prism', 'tool.chain': 'Chain', 'tool.fuse': 'Fuse', 'tool.stone': 'Stone', 'tool.key': 'Key', 'tool.frost': 'Frost', 'tool.gap': 'Gap', 'tool.empty': 'Empty',
@@ -36,10 +36,10 @@ export const de: typeof en = {
   'why.unsolvable': 'Der Löser hat keinen Weg gefunden, dieses Level zu gewinnen. Verlange weniger oder nimm Hindernisse weg.', 'why.unknown': 'Die Prüfung hat zu lange gedauert. Mit weniger Juwelen oder Hindernissen wird sie rechtzeitig fertig.',
   'err.empty': 'Setze ein paar Juwelen.', 'err.goal': 'Wähle ein Ziel: Punkte, Juwelen zum Sammeln, Frost oder Schlüssel.', 'err.keys': 'Schlüssel sind das Ziel, aber auf dem Feld ist keiner.', 'err.frost': 'Frost ist das Ziel, aber auf dem Feld ist keiner.',
   'err.line': 'Drei gleiche Juwelen stehen schon in einer Reihe. Ändere eines davon.', 'err.floating': 'Manche Juwelen hängen über einem leeren Kästchen. Fülle es oder nimm sie weg.', 'err.specials': 'Ein Rätsel kann keine besonderen Juwelen haben.',
-  checkResult: '{moves} Züge · Optimal {par}',
+  checkResult: '{moves} Züge · Optimal {par}', checkResult1: '1 Zug · Optimal 1',
 
   toolsAll: 'Alle Werkzeuge', 'tools.jewels': 'Juwelen', 'tools.specials': 'Besondere Juwelen', 'tools.obstacles': 'Hindernisse',
-  'tool.any': 'Beliebig', 'tool.ember': 'Glut', 'tool.beacon': 'Leuchtfeuer', 'tool.aurora': 'Polarlicht', 'tool.prism': 'Prisma', 'tool.chain': 'Kette', 'tool.fuse': 'Lunte', 'tool.stone': 'Stein', 'tool.key': 'Schlüssel', 'tool.frost': 'Frost', 'tool.gap': 'Lücke', 'tool.empty': 'Leer',
+  'tool.any': 'Beliebig', 'tool.ember': 'Glut', 'tool.beacon': 'Leucht\u00ADfeuer', 'tool.aurora': 'Polarlicht', 'tool.prism': 'Prisma', 'tool.chain': 'Kette', 'tool.fuse': 'Lunte', 'tool.stone': 'Stein', 'tool.key': 'Schlüssel', 'tool.frost': 'Frost', 'tool.gap': 'Lücke', 'tool.empty': 'Leer',
   shuffleJewels: 'Juwelen mischen',
 
   setKind: 'Art des Levels', kindLevel: 'Level', kindPuzzle: 'Rätsel', setMove: 'So wird gespielt',

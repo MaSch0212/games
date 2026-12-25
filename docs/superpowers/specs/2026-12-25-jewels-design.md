@@ -46,7 +46,7 @@ Seven cut gems, faceted and shiny (owner), each a silhouette of its own:
 |---|---|---|
 | 4 in a line | Ember | clears the 3 × 3 around it |
 | 5 in an L or T | Beacon | clears its row and its column |
-| 5 in a line | Prism | swapped with a jewel: clears every jewel of that colour; where jewels turn, it goes off with the block it is turned in and takes the commonest colour |
+| 5 in a line | Prism | swapped with a jewel: clears every jewel of that colour; where jewels turn, it goes off with the block it is turned in and takes the commonest colour (two in one block clear the board) |
 | 6 or more | Aurora | clears three rows and three columns |
 
   Swapping two special jewels fires both together, stronger than one after the other. A special jewel hit by another

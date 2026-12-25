@@ -49,6 +49,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   };
   const onMove = (e: PointerEvent) => {
     if (h.blocked() || (press && press.id !== e.pointerId)) return;
+    if (press && e.pointerType === 'mouse' && !e.buttons) press = null; // its end was lost
     if (turn) { if (e.pointerType === 'mouse' || press) h.renderer().setCursor(h.renderer().cellAt(e.clientX, e.clientY, true)); return; }
     if (!press || picked() !== press.i) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
@@ -70,6 +71,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   };
   const onCancel = (e: PointerEvent) => { if (press?.id !== e.pointerId) return; press = null; pick(-1); };
   const onLeave = () => { if (turn && !press) h.renderer().setCursor(-1); };
+  const onMenu = (e: Event) => e.preventDefault(); // Ctrl and a click would lose the press
   const onKey = (e: KeyboardEvent) => {
     if (forElement(e) || h.key?.(e) || e.ctrlKey || e.metaKey || e.altKey || h.blocked()) return;
     const way = ARROWS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -91,7 +93,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
       else pick(picked() === cursor || !h.movable(cursor) ? -1 : cursor);
     } else if (e.key === 'Escape' && picked() >= 0) pick(-1);
   };
-  const on: [string, (e: never) => void][] = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel], ['pointerleave', onLeave]];
+  const on: [string, (e: never) => void][] = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel], ['pointerleave', onLeave], ['contextmenu', onMenu]];
   for (const [name, f] of on) canvas.addEventListener(name, f as unknown as EventListener);
   window.addEventListener('keydown', onKey);
   return () => {

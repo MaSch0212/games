@@ -29,6 +29,9 @@ describe('levels the server makes', () => {
 it.each([['christmas', 2026, 14], ['easter', 2026, 20], ['newyear', 2027, 14]])('%s %i has its level %i, though its two features do not go together', (holiday, year, n) => {
   expect(wins(generateJewelsHoliday(holiday, year, n))).toBe(true);
 });
+it('a week of puzzles has a level each day, though most puzzles drawn are too easy', () => {
+  expect(wins(generateJewelsDaily('2027-08-16'))).toBe(true);
+});
 it('a level is not won by its first move', () => {
   const L = loadLevel(generateJewelsDaily('2027-03-15') as Any), st = initialState(L);
   expect(movesOf(L, st).some((m) => isWon(L, (play(L, st, m) as Any).state))).toBe(false);

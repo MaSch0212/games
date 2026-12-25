@@ -112,7 +112,7 @@ test('a kept board that cannot be read starts a new one, and says so', () => {
   expect(document.querySelector('.jewels-play')).toBeTruthy();
 });
 
-test('Rush: a run that is given up counts with its points, by Restart as by leaving', async () => {
+test('Rush: a run that is given up counts with its points, by Restart as by leaving or closing the page', async () => {
   const { unmount } = open('rush');
   const record = vi.spyOn(arcade, 'record');
   fireEvent.keyDown(window, { key: 'r' });
@@ -122,8 +122,10 @@ test('Rush: a run that is given up counts with its points, by Restart as by leav
   expect(record).toHaveBeenLastCalledWith('rush', expect.any(Number));
   expect(record.mock.lastCall![1]).toBeGreaterThan(0);
   swapAny(() => !screen.queryByText(t('first')));
-  unmount();
+  window.dispatchEvent(new Event('pagehide'));
   expect(record).toHaveBeenCalledTimes(2);
+  unmount();
+  expect(record).toHaveBeenCalledTimes(3);
   record.mockRestore();
 });
 
@@ -138,4 +140,36 @@ test('a run that went on in another tab goes on from there', async () => {
   await wait(100);
   input.h.move(tip(run.L, run.state) as Move);
   expect(arcade.board('classic')).toEqual(packRun(playRun(run, tip(run.L, run.state) as Move)!.run));
+});
+
+/** What another tab has left in the store. */
+async function elsewhere(mode: Mode, board: unknown) {
+  const key = 'games.jewels.arcade.v1', all = JSON.parse(localStorage.getItem(key)!);
+  localStorage.setItem(key, JSON.stringify({ ...all, [mode]: { ...all[mode], board } }));
+  window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+  await wait(100);
+}
+test('a run that ended in another tab does not go on here', async () => {
+  const { kept, move } = nearEnd('classic');
+  arcade.keep('classic', kept);
+  open('classic');
+  await elsewhere('classic', null);
+  input.h.move(move);
+  swapAny(() => arcade.board('classic'));
+  expect(arcade.board('classic')!.moves).toBe(1);
+});
+
+test('"Run again" goes on with the run another tab has under way meanwhile', async () => {
+  const { kept, move } = nearEnd('classic');
+  arcade.keep('classic', kept);
+  open('classic');
+  input.h.move(move);
+  await wait(15000);
+  let run = newRun('classic', 9);
+  for (let k = 0; k < 3; k++) run = playRun(run, tip(run.L, run.state) as Move)!.run;
+  await elsewhere('classic', packRun(run));
+  fireEvent.click(screen.getByRole('button', { name: t('again') }));
+  expect(arcade.board('classic')).toEqual(packRun(run));
+  input.h.move(tip(run.L, run.state) as Move);
+  expect(arcade.board('classic')!.moves).toBe(4);
 });
