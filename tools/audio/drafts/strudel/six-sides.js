@@ -93,12 +93,14 @@ const sung = tune.velocity(accent)
 const guitar = loose(sung).s("gm_acoustic_guitar_nylon").n(3).clip(1.3).release(.35).room(.4).roomsize(3).delay(.15).delaytime(.64).delayfeedback(.3)
 const vibes = loose(sung).s("vibraphone_soft").clip(1.6).release(.6).room(.4).roomsize(3)
 const ocarina = sung.s("ocarina").clip(1).attack(.04).release(.12).lpf(4000).room(.5).roomsize(4)
+const grand = loose(sung).s("steinway").clip(1.2).release(.4).lpf(3200).room(.4).roomsize(3)
+const wood = loose(sung).s("marimba").postgain(12).clip(3).release(.4).room(.4).roomsize(3).delay(.15).delaytime(.64).delayfeedback(.3) // (without the band's own marimba)
 const rhodes = loose(sung).s("gm_epiano1").n(1).clip(1.1).release(.4).lpf(6000).tremolo(3).tremolodepth(.2).room(.35).roomsize(3).delay(.25).delaytime(.48).delayfeedback(.35)
 const glass = sung.s("supersaw").unison(3).detune(.12).spread(.5).attack(.015).decay(.5).sustain(.6).release(.25).lpf(1300).lpenv(1.8).lpdecay(.35).room(.4).roomsize(3).delay(.3).delaytime(.48).delayfeedback(.4)
 
 // ---- the mix (each part has a room and an echo of its own: orbit; levels measured, so that every part is as loud beside the others whatever its samples are)
 const recorded = stack(harp.mul(postgain(0.81)).orbit(1), strings.mul(postgain(0.29)).orbit(2), second.mul(postgain(0.50)).orbit(3), upright.mul(postgain(1.09)).orbit(4), marimba.mul(postgain(0.40)).orbit(5), hands.mul(postgain(1.30)).orbit(6))
 const synths = stack(warm.mul(postgain(0.24)).orbit(7), bells.mul(postgain(0.54)).orbit(8), under.mul(postgain(0.25)).orbit(9), round.mul(postgain(0.66)).orbit(10), kit.mul(postgain(0.49)).orbit(11))
-// or: recorded with vibes.mul(postgain(0.96)).orbit(12) or ocarina.mul(postgain(0.74)).orbit(12),
+// or: recorded with grand.mul(postgain(0.65)).orbit(12), wood.mul(postgain(4.19)).orbit(12) (then without marimba), vibes.mul(postgain(0.96)).orbit(12) or ocarina.mul(postgain(0.74)).orbit(12),
 // synths with rhodes.mul(postgain(1.05)).orbit(12) or glass.mul(postgain(0.90)).orbit(12)
 stack(recorded, guitar.mul(postgain(1.42)).orbit(12))
