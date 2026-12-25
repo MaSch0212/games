@@ -74,7 +74,7 @@ export function HomePage() {
       <Show when={!list.error || list.loading} fallback={
         <StateCard failed mood="shocked" title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: () => void refetch() }} />
       }>
-        <Loading when={list.loading} label={t('loading')} shapes={<><Skeleton height={128} /><div class="home-games"><For each={[0, 1, 2]}>{() => <Skeleton height={158} />}</For></div></>}>
+        <Loading when={list.loading} label={t('loading')} shapes={<><Skeleton height={128} /><div class="home-games"><For each={[0, 1, 2, 3]}>{() => <Skeleton height={158} />}</For></div></>}>
           <TodayStrip games={shown()} />
           <div class="home-games">
             <For each={shown()}>{(x) => <GameCard game={x.game} view={x.view} waiting={x.waiting} />}</For>

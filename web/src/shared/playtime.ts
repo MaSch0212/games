@@ -13,7 +13,7 @@ const SEND_MS = 2 * 60_000;
 /** Days kept on the device: the server takes nothing older than 60. */
 export const KEPT_DAYS = 40;
 
-export const GAMES = ['crates', 'bubbles', 'hive'] as const;
+export const GAMES = ['crates', 'bubbles', 'hive', 'jewels'] as const;
 export type PlayGame = (typeof GAMES)[number] | 'other';
 
 type Saved = { device: string; days: Record<string, Record<string, number>>; sent: Record<string, Record<string, number>> };

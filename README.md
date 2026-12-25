@@ -9,6 +9,7 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 | Crates | `web/src/crates/` |
 | Bubbles | `web/src/bubbles/` |
 | Hive | `web/src/hive/` |
+| Jewels | `web/src/jewels/` |
 
 Crates had another name before, a trademark that is not ours to use. The old name is kept only where it leads to the
 new one: the redirect from its former addresses (`FormerAddress` in `web/src/App.tsx`), the move of the data saved on
@@ -297,7 +298,7 @@ outside the campaign (not one of the player's own) that brings three new things 
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
-`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' few tips are cards of their
+`hive/game/HelpDialog.tsx` with `help-topics.tsx`, `jewels/game/HelpDialog.tsx`. (The editors' few tips are cards of their
 own: `shared/edit/HowTo.tsx`.)
 
 The words are for someone who has never played such a game: short everyday sentences, one thought each, the same word for
@@ -340,7 +341,7 @@ version put off is offered again when the app is next opened.
 
 ## Adding a game
 
-A game with levels follows the frame Crates, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
+A game with levels follows the frame Crates, Bubbles, Hive and Jewels share (campaign, Challenges tab with daily and holiday levels
 made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
@@ -353,7 +354,8 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    web/public/covers/crates.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
    renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
    web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). They draw the dark covers; the light ones
-   (`<name>-light.webp`) show the same scenes and have no script yet. `"beta": true` puts a Beta ribbon on the card, for a game still
+   (`<name>-light.webp`) show the same scenes and have no script yet, but for Jewels, whose `node scripts/jewels-cover.cjs
+   <file> [light]` draws both. `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
 3. Add `web/src/<name>/home.ts`, what the home page shows of it: the next level, how many are done, today's challenge and
    its streak. Made with `gameHome` (`web/src/home/game.ts`) from the game's own stores, found by the game's id. Each is
@@ -791,6 +793,40 @@ chosen difficulty and clues (`state/fill.ts`). Every change is checked in a web 
 without a guess gets its difficulty, star lines and par time, and can be played and shared for good
 (`/api/hive/levels/…`, collection `hive-community`). Own levels are kept on the device and synced with the account
 (`state/mine.ts`); shared levels count on no leaderboard.
+
+## Jewels
+
+A match-three game: the player swaps two neighbours, three or more alike in a line are cleared, what lies above falls
+and new jewels come from the top, which can go on in a cascade. Four in a line leave an **Ember** (clears its
+surroundings), an L, T or cross a **Beacon** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with),
+six or more an **Aurora**; two of them swapped with each other work together. The jewels, their names, the art and the levels are our own; the
+design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
+
+A level has a number of moves and one goal or more: points, jewels of a colour, frost to melt, keys to bring to the
+bottom. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
+In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars.
+
+**Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left), Zen (never ends; its points
+add up), Rush (one minute, time jewels add to it, quick lines raise the multiplier) and Whirl (blocks are turned,
+fuses fall in). Each has a board on the leaderboard. A run of Classic, Zen and Whirl waits on the device until it is over.
+
+**How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):
+
+- `cells.js` what stands in a cell, and the two characters it is in a level's rows; `engine.js` the rules: `play(L, state, move)` works out a whole
+  move at once and returns it as steps, which `game/renderer.js` shows;
+- `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not;
+- `generator.js` draws a level and lets such players play it: the moves and the star lines come from how they did, and the quickest
+  one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;
+- `campaign.js` the plan of the 200 levels, `server.js` the daily challenges and holiday levels (bundled by
+  `node tools/build-daily.mjs` into `server/internal/daily/jewels.js`), `endless.js` levels on demand in a worker,
+  `check.js` the editor's check.
+
+`node tools/jewels/build-levels.mjs` makes `server/internal/catalog/data/jewels.json` and keeps every level whose slot is the
+same and whose solution still wins (`--fresh` makes all anew). The jewels are drawn by `game/jewel-art.js`, for the board, the goals, the help and the
+cover alike.
+
+**Workshop** (as the other games'): own levels (`state/mine.ts`) and shared ones (`/api/jewels/levels/…`, collection `jewels-community`).
+The editor (`/jewels/editor`, `web/src/jewels/editor/`) checks every change in a web worker (`core/check.js`).
 
 ## Icons
 

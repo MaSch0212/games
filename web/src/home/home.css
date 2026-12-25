@@ -72,6 +72,9 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-today h2 { font-size: var(--ui-f-page); font-weight: 800; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-days { gap: 16px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-day { flex: 0 1 auto; }
+/* four games: two and two, until one row has the room */
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: 12px; }
+@media (min-width: 1240px) { :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-days:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, max-content); } }
 
 /* ---- a game ---- */
 .home-games { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -116,6 +119,8 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 [data-layout="phone-side"] .home-game .home-go { padding: 0 16px; }
 
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1240px) { :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-games:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-game { padding: 0; border-radius: var(--ui-r-panel); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-cover { position: relative; inset: auto; display: block; aspect-ratio: 16 / 9; border-radius: 23px 23px 0 0; }
 [data-layout="tablet-side"] .home-cover { aspect-ratio: 2 / 1; }

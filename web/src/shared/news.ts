@@ -169,7 +169,7 @@ export const NEWS: News[] = [
 
 const KEY = 'games.newsSeen';
 /** Keys only a player who has used the app before has: their progress, or the first start's sound setup done. */
-const RETURNING = ['games.crates.v2', 'games.bubbles.v2', 'games.hive.v1', 'games.account', 'games.theme', 'games.betaSeen'];
+const RETURNING = ['games.crates.v2', 'games.bubbles.v2', 'games.hive.v1', 'games.jewels.v1', 'games.account', 'games.theme', 'games.betaSeen'];
 
 function read(): string[] | null {
   try {
