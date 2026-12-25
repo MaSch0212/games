@@ -2,7 +2,7 @@ export const STRINGS = {
   en: {
     title: 'Escape', beta: 'Beta',
     tabLevels: 'Levels', tabDaily: 'Daily', viewHolidays: 'Holidays', tabEndless: 'Endless', tabWorkshop: 'Workshop',
-    level: 'Level', dailyKind: 'Daily', lesson: 'Something new', endless: 'Endless', endlessNo: '#{n}', newLevel: 'New level', nextLevel: 'Next level',
+    level: 'Level', dailyKind: 'Daily', lesson: 'Something new', lessonsEnd: 'All extras taught', endless: 'Endless', endlessNo: '#{n}', newLevel: 'New level', nextLevel: 'Next level',
     flawless: 'Flawless', optimal: 'Optimal',
     hubNotFlawless: 'Not flawless yet', hubWhyFlawless: 'with an undo, a tip or fewer than 3 stars', hubNotOptimal: 'Not optimal yet', hubWhyOptimal: 'with an undo, a tip or more moves than needed', hubGoOptimal: 'Go for Optimal',
     'label.Easy': 'Easy', 'label.Medium': 'Medium', 'label.Hard': 'Hard', 'label.Expert': 'Expert', 'label.Master': 'Master',
@@ -99,7 +99,7 @@ export const STRINGS = {
   de: {
     title: 'Escape', beta: 'Beta',
     tabLevels: 'Level', tabDaily: 'Täglich', viewHolidays: 'Feiertage', tabEndless: 'Endlos', tabWorkshop: 'Werkstatt',
-    level: 'Level', dailyKind: 'Tagesaufgabe', lesson: 'Etwas Neues', endless: 'Endlos', endlessNo: '#{n}', newLevel: 'Neues Level', nextLevel: 'Nächstes Level',
+    level: 'Level', dailyKind: 'Tagesaufgabe', lesson: 'Etwas Neues', lessonsEnd: 'Alle Extras gelernt', endless: 'Endlos', endlessNo: '#{n}', newLevel: 'Neues Level', nextLevel: 'Nächstes Level',
     flawless: 'Makellos', optimal: 'Optimal',
     hubNotFlawless: 'Noch nicht makellos', hubWhyFlawless: 'mit Rückgängig, Tipp oder unter 3 Sternen', hubNotOptimal: 'Noch nicht optimal', hubWhyOptimal: 'mit Rückgängig, Tipp oder mehr Zügen als nötig', hubGoOptimal: 'Ziel: optimal',
     'label.Easy': 'Leicht', 'label.Medium': 'Mittel', 'label.Hard': 'Schwer', 'label.Expert': 'Experte', 'label.Master': 'Meister',

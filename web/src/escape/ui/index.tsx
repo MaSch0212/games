@@ -18,6 +18,8 @@ import { holidays } from './holidays';
 import { workshop } from './workshop';
 
 const play = kept('escape');
+/** Where the chapters that teach the extras end: the first level that mixes them all (core/campaign.js). */
+const INTRO = LEVELS.findIndex((l) => l.chapter === 'mixed');
 
 export const escape: HubGame = {
   id: 'escape', title: t('title'), mark: t('beta'), path: '/escape',
@@ -31,6 +33,7 @@ export const escape: HubGame = {
   levels: () => ({
     list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => testing() || save.isPlayable(LEVELS, i), next: () => save.nextUp(LEVELS),
     lesson: { is: (l) => !!l.teach, text: t('lesson') },
+    intro: INTRO > 0 ? { until: INTRO, text: t('lessonsEnd') } : undefined,
   }),
   season: () => <HolidayCard game={escape} holidays={holidays} />,
   today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
