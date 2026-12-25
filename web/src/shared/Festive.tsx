@@ -26,7 +26,7 @@ const page = () => {
   const b = document.body.classList;
   if (b.contains('game') || b.contains('editor')) return 'game'; // an editor shows a board too
   if (b.contains('home')) return 'home';
-  return document.querySelector('.ui-tabs[data-place="bar"]') ? 'wide' : 'other'; // a page with its tabs on top, so its bottom is free
+  return document.querySelector(':is(.ui-tabs, .ui-picks)[data-place="bar"]') ? 'wide' : 'other'; // a page with its tabs or its picker on top, so its bottom is free
 };
 const light = () => document.documentElement.dataset.theme === 'light';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);

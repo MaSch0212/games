@@ -31,17 +31,20 @@ type Props = {
 };
 
 const SEARCH_FROM = 9; // games: fewer are seen at a glance
+const FEW = 380, MANY = 720; // px: the panel's width without and with the search
 const colour = (g: PickGame) => `var(--ui-game-${g.id}, var(--ui-accent-text))`;
 
 /** What is in the panel or the drawer. */
 function List(props: Props & { current: string; focusSearch: boolean; onPick: (id: string) => void; onClose: () => void }) {
-  let list!: HTMLDivElement;
+  let box!: HTMLDivElement, list!: HTMLDivElement;
   const [text, setText] = createSignal('');
   const [height, setHeight] = createSignal<number>();
   const sorted = createMemo(() => arrange(props.games, myGames.lists()));
   const favorites = createMemo(() => searchGames(sorted().favorites, text()));
   const more = createMemo(() => searchGames([...sorted().more, ...sorted().hidden], text()));
   const many = () => props.games.length >= SEARCH_FROM;
+  /** the wide panel has room for the entry for everything beside the search */
+  const beside = () => many() && props.focusSearch;
   const search = (v: string) => {
     // it keeps its height while the list gets shorter: in a drawer the field would move away under the finger
     if (height() === undefined && list.offsetHeight) setHeight(list.offsetHeight);
@@ -50,9 +53,10 @@ function List(props: Props & { current: string; focusSearch: boolean; onPick: (i
   // far down in a long list: the open one is in sight from the start
   onMount(() => { const el = list.querySelector<HTMLElement>('[aria-current]'); if (el) list.scrollTop = el.offsetTop + (el.offsetHeight - list.clientHeight) / 2; });
   const key = (e: KeyboardEvent) => {
-    const all = [...list.querySelectorAll<HTMLElement>('.ui-pick')], at = all.indexOf(document.activeElement as HTMLElement);
-    // in the field the other keys move the cursor
-    const to = !all.length ? null : at >= 0 ? stepTo(e.key, at, all.length) : e.key === 'ArrowDown' && e.target instanceof HTMLInputElement ? 0 : null;
+    const all = [...box.querySelectorAll<HTMLElement>('.ui-pick')], at = all.indexOf(document.activeElement as HTMLElement);
+    // along the list, whatever the columns: every entry is reached, from the last on to the first. In the field the other keys move the
+    // cursor, and down leads to the first one found
+    const to = !all.length ? null : at >= 0 ? stepTo(e.key, at, all.length) : e.key === 'ArrowDown' && e.target instanceof HTMLInputElement ? (text().trim() && all.length > 1 ? 1 : 0) : null;
     if (to === null) return;
     e.preventDefault();
     all[to].focus();
@@ -78,10 +82,11 @@ function List(props: Props & { current: string; focusSearch: boolean; onPick: (i
     </Show>
   );
   return (
-    <div class="ui-picker-in" onKeyDown={key}>
+    <div class="ui-picker-in" ref={box} onKeyDown={key}>
       {/* a drawer at the edge has no grip to close it by (docs/ui-style.md) */}
       <Show when={many() || !props.focusSearch && playLayout() === 'phone-side'}>
-        <div class="ui-picker-head">
+        <div class="ui-picker-head" classList={{ 'ui-picker-head-two': beside() }}>
+          <Show when={beside()}><Entry game={props.all} /></Show>
           <Show when={many()} fallback={<strong>{props.label}</strong>}>
             <TextField label={t('find')} hideLabel icon="search" type="search" placeholder={t('find')} value={text()} onInput={search}
               ref={(el) => { if (props.focusSearch) el.dataset.autofocus = ''; }} />
@@ -90,7 +95,7 @@ function List(props: Props & { current: string; focusSearch: boolean; onPick: (i
         </div>
       </Show>
       <div class="ui-picker-list" ref={list} style={{ height: height() ? `${height()}px` : undefined }}>
-        <Show when={!text().trim()}><Entry game={props.all} /></Show>
+        <Show when={!beside()}><Entry game={props.all} /></Show>
         <Group title={t('favorites')} games={favorites()} />
         <Group title={t('more')} games={more()} />
         <Show when={text().trim() && !favorites().length && !more().length}><p class="ui-picker-none" role="status">{t('none')}</p></Show>
@@ -99,17 +104,23 @@ function List(props: Props & { current: string; focusSearch: boolean; onPick: (i
   );
 }
 
-/** The list below the button. It never gets higher than the room there, or the menu would go beside its button, over the page's title. */
+/** The list below the button, wide where there is much to choose from. It never gets higher than the room there, or the menu would go beside its button, over the page's title. */
 function Panel(props: Props & { anchor: HTMLElement; current: string; onPick: (id: string) => void; onClose: () => void }) {
   const at = props.anchor.getBoundingClientRect();
   if (at.bottom < 0 || at.top > innerHeight) props.anchor.scrollIntoView?.({ block: 'center' }); // opened from further down the page
   const room = () => Math.max(240, innerHeight - props.anchor.getBoundingClientRect().bottom - 56); // the gaps below the button and to the window's edge, and the menu's own edge
-  const [most, setMost] = createSignal(room());
-  const measure = () => setMost(room());
+  // over a level it keeps to the dialog: its right edge is the button's, its left one stays inside
+  const across = () => {
+    if (props.games.length < SEARCH_FROM) return FEW;
+    const frame = props.anchor.closest('.ui-page-over'), free = frame ? props.anchor.getBoundingClientRect().right - frame.getBoundingClientRect().left - 12 : innerWidth - 24;
+    return Math.round(Math.max(FEW, Math.min(MANY, free)));
+  };
+  const [most, setMost] = createSignal(room()), [width, setWidth] = createSignal(across());
+  const measure = () => { setMost(room()); setWidth(across()); };
   addEventListener('resize', measure);
   onCleanup(() => removeEventListener('resize', measure));
   return (
-    <Menu anchor={props.anchor} label={props.label} role="dialog" class="ui-picker-menu" width={380} onClose={props.onClose}>
+    <Menu anchor={props.anchor} label={props.label} role="dialog" class={`ui-picker-menu ${props.games.length < SEARCH_FROM ? '' : 'ui-picker-wide'}`.trim()} width={width()} onClose={props.onClose}>
       <div class="ui-picker-room" style={{ 'max-height': `${most()}px` }}><List {...props} focusSearch /></div>
     </Menu>
   );

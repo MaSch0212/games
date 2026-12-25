@@ -216,7 +216,8 @@ Over a board it takes `veil={false}`: the board stays as bright as it is, and a 
 Choosing a game, wherever a page shows one at a time (Leaderboard, Achievements, Statistics): a button with the open game, and all of them in a panel
 below it, in a `Drawer` on phones and upright tablets. The page hands over the entry for everything (`all`), the games with a short `value` each (its
 words for screen readers in `says`) and what is chosen; a `value` that is no game shows `all`. The picker does the rest: favorites first, hidden games
-last, a search from nine games on, the page back at its top after a choice. `open` and `onOpen` only where something else opens it too.
+last, a search from nine games on (then the panel is 720 px wide with three columns, narrower with two where a dialog has less room; else 380 px),
+the page back at its top after a choice. All four arrow keys go along the list, whatever the columns, and from its end to its start. `open` and `onOpen` only where something else opens it too.
 Tabs are for at most four fixed things; games grow in number, so they are never tabs. A second button beside it (a game's boards) is a `Button` with
 the class `ui-picker-button`, its name in a `FitLine` with `cut` and the icon `chevron-down` with `ui-i ui-picker-more`.
 

@@ -58,12 +58,18 @@ test('from nine games on there is a search', () => {
   open(9);
   expect(document.activeElement).toBe(search());
   fireEvent.input(search()!, { target: { value: 'hi' } });
-  expect(entries()).toEqual(['Hive']);
+  expect(entries()).toEqual(['Overall', 'Hive']); // the way back to everything stays
+  fireEvent.keyDown(search()!, { key: 'ArrowDown' });
+  expect(document.activeElement?.querySelector('.ui-fit')?.textContent).toBe('Hive');
   fireEvent.input(search()!, { target: { value: 'nothing like it' } });
-  expect(entries()).toEqual([]);
+  expect(entries()).toEqual(['Overall']);
   expect(screen.getByRole('status').textContent).toBe('No game with this name');
   fireEvent.input(search()!, { target: { value: '' } });
   expect(entries()).toHaveLength(10);
+});
+
+test.each([[8, '380px'], [9, '720px']])('the panel for %i games is %s wide', (n, width) => {
+  expect(open(n).dialog.style.width).toBe(width);
 });
 
 test('on a phone the search has no focus, so no keyboard covers the list', () => {
