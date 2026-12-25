@@ -92,10 +92,12 @@ export function AchievementsPage(props: AppPageProps) {
     </Show>
   );
 
+  const picks = createMemo(() => listed().map((g) => pick(g.id, g.name, g.icon, g.defs)));
+
   return (
     <AppPage page="achievements" over={props.over} picker={
       <GamePicker label={t('chooseGame')} all={pick('overview', t('everyGame'), 'medal', achievements.defs())}
-        games={listed().map((g) => pick(g.id, g.name, g.icon, g.defs))} value={tab()} onChange={go} />
+        games={picks()} value={tab()} onChange={go} />
     }>
       <div class="ui-ach" ref={root}>
         <Show when={testing()}><TestingPanel /></Show>

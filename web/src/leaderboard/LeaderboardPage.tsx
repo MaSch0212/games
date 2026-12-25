@@ -115,7 +115,7 @@ export function LeaderboardPage(props: AppPageProps) {
   const picks = createMemo(() => {
     const listed = games() ?? [], all = boards();
     const ids = listed.length ? listed.map((g) => g.id).filter((id) => all?.some((b) => b.game === id) ?? true)
-      : [...new Set(all?.map((b) => b.game))].filter((id) => id !== 'overall');
+      : games.loading ? [] : [...new Set(all?.map((b) => b.game))].filter((id) => id !== 'overall');
     return ids.map((id) => entry(id, title(id), gameOf(id)?.icon ?? 'gamepad-2'));
   });
   /** over a run that is timed: it is not saved, so signing in from here ends it */

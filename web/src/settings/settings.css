@@ -114,6 +114,8 @@ html:not([data-layout="phone"]) .set-sides > .set-right:empty { display: none; }
 /* ---- the statistics ---- */
 /* which game: the first thing on the tab, as wide as the cards below it begin */
 .set-game { display: grid; justify-items: start; width: 100%; max-width: 904px; margin: 0 auto; }
+/* nothing played yet: the card stands under the button, as wide as the cards would be */
+.set-game + .ui-state { box-sizing: border-box; width: 100%; max-width: 904px; margin: 0 auto; }
 .set-game .ui-picker { max-width: min(380px, 100%); }
 [data-layout="phone"] .set-game { justify-items: stretch; }
 [data-layout="phone"] .set-game .ui-btn.ui-picker-button { flex: 1; }
