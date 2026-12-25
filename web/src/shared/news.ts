@@ -66,13 +66,13 @@ export const NEWS: News[] = [
     },
     points: {
       en: [
-        '710 levels on fields of every shape, with something new every few chapters: ice, locks, shutters, paint, bombs and more',
+        '710 levels on fields of every shape, and 11 extras that join one by one: ice, locks, shutters, paint, bombs and more',
         'No clock: take your time, and undo as often as you like',
         'Daily challenges and holiday levels, with their own leaderboard',
         'Endless, and a workshop to build your own levels and share them',
       ],
       de: [
-        '710 Level auf Feldern in jeder Form, und alle paar Kapitel kommt etwas Neues dazu: Eis, Schlösser, Rolltore, Farbe, Bomben und mehr',
+        '710 Level auf Feldern in jeder Form, und 11 Extras, die nach und nach dazukommen: Eis, Schlösser, Rolltore, Farbkleckse, Bomben und mehr',
         'Keine Uhr: Lass dir Zeit, und nimm Züge zurück, so oft du willst',
         'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
         'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',

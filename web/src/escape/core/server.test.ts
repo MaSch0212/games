@@ -34,6 +34,10 @@ test('a level asked for with an extra has it, however short the time', () => {
   }
 }, 30000);
 
+test('a level with some of the extras picked has one at least', () => {
+  expect(makeLevel({ tier: 1, pick: ['mat', 'fuse', 'count', 'lock'], seed: 209459, timeMs: 4000 })!.features).not.toEqual([]);
+}, 30000);
+
 test('a holiday level has the plan’s id and days', () => {
   const l = generateEscapeHoliday('christmas', 2026, 1, { budgetMs: 8000 })!;
   expect([l.id, l.tier, l.n]).toEqual(['eholiday-christmas-2026-1', 2, 1]);

@@ -19,7 +19,8 @@ export const isTap = (id: ToolId): id is BlockTool | ExitTool => (ON_BLOCKS as s
 
 /** Side of the sheet. */
 export const N = MAX_SIDE;
-const CELLS = N * N, EXITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const CELLS = N * N;
+export const EXITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MOST_ICE = 9, MOST_FUSE = 15, MOST_COUNT = 9;
 const xOf = (c: number) => c % N, yOf = (c: number) => Math.floor(c / N);
 /** Not at the edge: there has to be room for the wall. */
@@ -166,7 +167,7 @@ function exitCells(l: Layout, c: number): number[] {
 }
 
 /** A tap with an extra on the exit there; null: there is none. The level as it was: a second colour has to be another one. */
-export function onExit(l: Layout, tool: ExitTool, color: number, c: number, back = false): Layout | null {
+export function onExit(l: Layout, tool: ExitTool, color: number, c: number, back = false): Layout | 'full' | null {
   const ch = at(l.rows, c);
   if (!isExit(ch)) return null;
   const cells = exitCells(l, c), special = /[A-Z]/.test(ch);
@@ -180,7 +181,7 @@ export function onExit(l: Layout, tool: ExitTool, color: number, c: number, back
   if (!next.shutter && !next.other && !next.count) return tidy({ ...l, rows: all(`${was.color}`) });
   if (special) return { ...l, exits: l.exits.map((e) => (e[0] === ch ? writeExit(next) : e)) };
   const letter = [...EXITS].find((x) => !l.exits.some((e) => e[0] === x));
-  return letter ? { ...l, rows: all(letter), exits: [...l.exits, writeExit({ ...next, letter })] } : l;
+  return letter ? { ...l, rows: all(letter), exits: [...l.exits, writeExit({ ...next, letter })] } : 'full';
 }
 
 /** The numbers of the colours, for the tools' group. */

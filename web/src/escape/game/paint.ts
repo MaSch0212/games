@@ -220,7 +220,7 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
       ctx.fillStyle = L.shut; for (let y = -0.04; y < 0.44; y += 0.125) { box(x + 0.03 * t, y * t, Math.max(0, w - 0.06 * t), 0.09 * t, 0.03 * t); ctx.fill(); }
     }
     if (shut > 0.5) { ctx.save(); ctx.translate(len / 2, deep * 0.42); upright(); ctx.fillStyle = L.wallEdge; ctx.beginPath(); ctx.arc(0, 0, 0.21 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = base; sign(ctx, e.color, 0, 0, 0.26 * t); ctx.fill(); ctx.restore(); }
-    if (!e.shutter) number(0, '#aeb6c8'); // it has taken all it can: shut for good
+    if (!e.shutter && !e.count) number(0, '#aeb6c8'); // it has taken all it can: shut for good
   }
   ctx.restore();
 }
