@@ -57,12 +57,12 @@ function isLevel(x: unknown): x is MyJewelLevel {
     Number.isInteger(l.colors) && Number.isInteger(l.seed) && !!l.goals && typeof l.goals === 'object' && typeof l.updatedAt === 'number';
 }
 
-/** A level as stored or received, with a check that makes sense. "unknown" is a check that found nothing here (`own`), but the server's word for none. */
-function normal(l: MyJewelLevel, own = false): MyJewelLevel {
+/** A level as stored or received, with a check that makes sense (or none: "unknown" is the server's word for none). */
+function normal(l: MyJewelLevel): MyJewelLevel {
   const { rows, frost, colors, seed, turn, goals, check, copied, ...rest } = l;
   const out: MyJewelLevel = { ...rest, ...copyLayout(l), ...(copied === true ? { copied } : {}) };
   const c: JewelCheck | undefined = check;
-  if (c?.status === 'unsolvable' || c?.status === 'invalid' || (own && c?.status === 'unknown')) out.check = { status: c.status };
+  if (c?.status === 'unsolvable' || c?.status === 'invalid') out.check = { status: c.status };
   else if (c?.status === 'ok' && [c.moves, c.par, c.tier].every((n) => Number.isInteger(n) && n >= 1) && c.tier <= TIERS.length && Array.isArray(c.stars) && c.stars.length === 3 && Array.isArray(c.solution)) {
     out.check = { status: 'ok', moves: c.moves, par: c.par, stars: [...c.stars], tier: c.tier, label: TIERS[c.tier - 1].label, features: c.features ?? [] /* the server leaves an empty list out */, solution: c.solution };
   }
@@ -77,7 +77,7 @@ export function playable(l: Pick<MyJewelLevel, 'id' | 'name' | 'check'> & Layout
 }
 
 export function createMine(storage?: Storage, fetcher: () => typeof fetch = () => fetch) {
-  const parse = (stored: unknown): MyJewelLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map((l) => normal(l, true)) : []);
+  const parse = (stored: unknown): MyJewelLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map(normal) : []);
   let levels: MyJewelLevel[] = [];
   const [version, setVersion] = createSignal(0);
   const listeners = new Set<() => void>();
@@ -85,18 +85,19 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
   let last = 0;
-  const clock = () => (last = Math.max(Date.now(), last + 1));
+  /** The time of a change; `after`: that of what it changes, which another device's faster clock may have set. */
+  const clock = (after = 0) => (last = Math.max(Date.now(), last + 1, after + 1));
   const at = (id: string) => levels.findIndex((l) => l.id === id);
   const put = (l: MyJewelLevel) => {
     const i = at(l.id);
     if (i >= 0) levels[i] = l; else levels.push(l);
   };
   /** Takes in levels from elsewhere: per level the newer edit wins, and a published one always (it cannot change). Whether anything changed. */
-  const merge = (other: unknown[], own = false): boolean => {
+  const merge = (other: unknown[]): boolean => {
     let any = false;
     for (const x of other) {
       if (!isLevel(x)) continue;
-      const o = normal(x, own);
+      const o = normal(x);
       let l = levels[at(o.id)];
       if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
       if (l?.copied) o.copied = true;
@@ -112,7 +113,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
   };
   // another tab's levels: the same merge, deletion markers included
   const shelf = openShelf(KEY, (stored) => {
-    const any = Array.isArray(stored) && merge(stored, true);
+    const any = Array.isArray(stored) && merge(stored);
     if (any) setVersion((v) => v + 1);
     return any;
   }, storage);
@@ -139,7 +140,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       const same = layoutKey(l) === layoutKey(layout);
       if (same && l.name === name) return true;
       const { frost, turn, check, ...rest } = l;
-      const next: MyJewelLevel = { ...rest, name, ...copyLayout(layout), updatedAt: clock(), ...(same && check ? { check } : {}) };
+      const next: MyJewelLevel = { ...rest, name, ...copyLayout(layout), updatedAt: clock(l.updatedAt), ...(same && check ? { check } : {}) };
       put(next);
       changed();
       return true;
@@ -148,13 +149,17 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     setCheck(id: string, layout: Layout, check: JewelCheck) {
       const l = current(id);
       if (!l || l.deleted || l.publishedAt || layoutKey(l) !== layoutKey(layout) || JSON.stringify(l.check) === JSON.stringify(check)) return;
+      if (check.status === 'unknown') { // too slow here is nothing to tell the other devices, nor better than what is known
+        if (l.check?.status !== 'ok') { put({ ...l, check }); write(); }
+        return;
+      }
       put({ ...l, check, updatedAt: l.updatedAt + 1 }); // newer than the edit it checked, older than any other device's next one
       changed();
     },
     remove(id: string): boolean {
       const l = current(id);
       if (!l || l.publishedAt) return false;
-      put({ ...l, deleted: true, updatedAt: clock() });
+      put({ ...l, deleted: true, updatedAt: clock(l.updatedAt) });
       changed();
       return true;
     },
