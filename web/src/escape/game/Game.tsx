@@ -162,13 +162,14 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
     input?.cancel();
     clearTimeout(lostTimer);
     const had = session.moves();
-    session.undo(n);
+    const m = session.undo(n), one = had - session.moves() === 1;
     row = 0;
     sfx('undo');
     if (!props.builtBy) undone(had - session.moves());
     setLost(false);
     noTip();
-    renderer!.show(session.state());
+    // one move plays backwards; of several at once only the tape is seen, as they would take too long
+    if (m && one) renderer!.rewind(session.state(), m, hold(B, session.state(), m[0])?.path(m[1])); else renderer!.rewind(session.state());
     keep();
     watch.look(session.history());
   }

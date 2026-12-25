@@ -29,12 +29,15 @@ export function createSession(level: Layout) {
       setStates([...states(), next]);
       return ev;
     },
-    undo(n = 1) {
+    /** Takes back `n` moves: the first of them, the one made in the state that is back. */
+    undo(n = 1): Move | undefined {
       const all = states(), k = Math.min(n, all.length - 1);
-      if (!k) return;
+      if (!k) return undefined;
+      const first = moves.at(-k);
       moves = moves.slice(0, -k);
       setUndone(true);
       setStates(all.slice(0, -k));
+      return first;
     },
     restart() { moves = []; setUndone(false); setStates([start(B)]); },
     /** What to keep, to go on another time. */

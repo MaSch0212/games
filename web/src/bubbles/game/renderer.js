@@ -5,6 +5,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
+import { createTape, REWIND_MS } from '../../shared/tape';
 import { setDeco } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { BLAST, BOMB, BOMB_R, burn, cannonX, cannonY, cellX, cellY, chamNext, CLEAR, CLOUD, colorOf, COUNT, countOf, fireLine, hueOf, isBreaker, isCham, isCount, isFly, isIce, isKey, isLock, isPaint, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
@@ -49,7 +50,6 @@ const COLORS_N = 6; // the plain colours: a cell value above them with a colour 
 const ICE_MIN = 135; // cell values from here on (ice, keys, locks, paint, fireflies) have an overlay
 const BR = 0.44; // as drawn on the board: a little smaller, so holiday shapes have room around them
 const FLOOR_BACK = 0.5, FLOOR_FRONT = 1.3; // the floor's walkable top, from its back edge to its front edge (below the cannon's centre)
-const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Crates)
 // light, base and dark tone of each colour
 export const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
@@ -125,7 +125,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   };
   dressUp();
   const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1, partyEnd: 0 }; // the character beside the cannon (crew.js)
-  let rewindT0 = -1e9, vhs = null;
+  let rewindT0 = -1e9;
+  const tape = createTape();
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -1050,46 +1051,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     P('front');
     drawSmoke(now);
     drawPointer();
-    if (now - rewindT0 < REWIND_MS) drawRewind((now - rewindT0) / REWIND_MS);
+    if (now - rewindT0 < REWIND_MS) tape.draw(ctx, (now - rewindT0) / REWIND_MS, pixelRatio());
     P('end');
-  }
-
-  // An undo plays like rewinding a video tape (the same as Crates'): the picture tears into shifted bands, colour
-  // fringes, scan lines and a rolling bar of noise, with a rewind sign in the corner.
-  function drawRewind(p) {
-    const W = canvas.width, H = canvas.height, dpr = pixelRatio(), k = 1 - p;
-    if (!vhs) vhs = document.createElement('canvas');
-    if (vhs.width !== W || vhs.height !== H) { vhs.width = W; vhs.height = H; }
-    const v = vhs.getContext('2d');
-    if (!v) return;
-    v.clearRect(0, 0, W, H); v.drawImage(canvas, 0, 0);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    for (let y = 0; y < H;) { // torn bands
-      const bh = Math.round((6 + Math.random() * 26) * dpr), dx = (Math.random() - 0.5) * 18 * dpr * k * (Math.random() < 0.3 ? 2.5 : 1);
-      ctx.drawImage(vhs, 0, y, W, bh, dx, y, W, bh);
-      y += bh;
-    }
-    ctx.globalCompositeOperation = 'lighter'; // colour fringes
-    ctx.globalAlpha = 0.22 * k;
-    ctx.drawImage(vhs, 4 * dpr * k, 0);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = `rgba(120, 160, 255, ${0.12 * k})`; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * k})`; // scan lines
-    for (let y = 0; y < H; y += 3 * dpr) ctx.fillRect(0, y, W, dpr);
-    const bar = H * (1 - ((p * 1.6) % 1)), bh = 26 * dpr; // the rolling noise bar
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.45 * k})`;
-      ctx.fillRect(Math.random() * W, bar + Math.random() * bh - bh / 2, (4 + Math.random() * 30) * dpr, dpr * (1 + Math.random() * 2));
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    const s = 11 * dpr, x0 = 14 * dpr, y0 = 14 * dpr; // ◀◀
-    ctx.globalAlpha = Math.min(1, k * 2);
-    ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.7)'; ctx.shadowBlur = 6 * dpr;
-    for (const o of [0, s]) { ctx.beginPath(); ctx.moveTo(x0 + o, y0 + s / 2); ctx.lineTo(x0 + o + s, y0); ctx.lineTo(x0 + o + s, y0 + s); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
   }
 
   /** The mouse cursor, drawn on the board: a ring with four ticks and a dot, outlined so it shows on any colour. */

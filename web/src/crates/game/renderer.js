@@ -2,6 +2,7 @@
 import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
+import { createTape, REWIND_MS } from '../../shared/tape';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
 import { dressedAs } from './paint.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, drawWallSnow, deco, outfit } from './paint.js';
@@ -60,9 +61,9 @@ export function createRenderer(canvas, stage, opts = {}) {
   let belts = null; // per belt cell: { from, back, front, merges }
   let fillCol = new Map(); // filled hole -> the colour of the box in it
   let history = []; // the events of the moves shown, for animating an undo backwards
-  let rewindT0 = -1e9, vhs = null;
+  let rewindT0 = -1e9;
+  const tape = createTape();
   let swayT0 = -1e9, swayDir = [0, 0], hornT0 = -1e9; // an outfit swinging after a move; the party horn after a push
-  const REWIND_MS = 420;
   const cellX = (k) => (k % L.w) * tile;
   const cellY = (k) => ((k / L.w) | 0) * tile;
   const isWall = (x, y) => x >= 0 && y >= 0 && x < L.w && y < L.h && L.kind[y * L.w + x] === K.WALL;
@@ -1052,49 +1053,8 @@ function draw() {
   }
   ctx.restore();
 
-  if (tNow - rewindT0 < REWIND_MS) drawRewind((tNow - rewindT0) / REWIND_MS);
+  if (tNow - rewindT0 < REWIND_MS) tape.draw(ctx, (tNow - rewindT0) / REWIND_MS, pixelRatio());
   drawConfetti(tNow);
-}
-
-// An undo plays like rewinding a video tape: the picture tears into shifted bands, colour fringes, scan lines and a
-// rolling bar of noise, with a rewind sign in the corner.
-function drawRewind(p) {
-  const W = canvas.width, H = canvas.height, dpr = pixelRatio(), k = 1 - p;
-  if (!vhs) vhs = document.createElement('canvas');
-  if (vhs.width !== W || vhs.height !== H) { vhs.width = W; vhs.height = H; }
-  const v = vhs.getContext('2d');
-  if (!v) return;
-  v.clearRect(0, 0, W, H); v.drawImage(canvas, 0, 0);
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  // torn bands
-  for (let y = 0; y < H;) {
-    const bh = Math.round((6 + Math.random() * 26) * dpr), dx = (Math.random() - 0.5) * 18 * dpr * k * (Math.random() < 0.3 ? 2.5 : 1);
-    ctx.drawImage(vhs, 0, y, W, bh, dx, y, W, bh);
-    y += bh;
-  }
-  // colour fringes
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.22 * k;
-  ctx.drawImage(vhs, 4 * dpr * k, 0);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-atop';
-  ctx.fillStyle = `rgba(120, 160, 255, ${0.12 * k})`; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * k})`; // scan lines
-  for (let y = 0; y < H; y += 3 * dpr) ctx.fillRect(0, y, W, dpr);
-  const bar = H * (1 - ((p * 1.6) % 1)), bh = 26 * dpr; // the rolling noise bar
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.45 * k})`;
-    ctx.fillRect(Math.random() * W, bar + Math.random() * bh - bh / 2, (4 + Math.random() * 30) * dpr, dpr * (1 + Math.random() * 2));
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  // ◀◀
-  const s = 11 * dpr, x0 = 14 * dpr, y0 = 14 * dpr;
-  ctx.globalAlpha = Math.min(1, k * 2);
-  ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.7)'; ctx.shadowBlur = 6 * dpr;
-  for (const o of [0, s]) { ctx.beginPath(); ctx.moveTo(x0 + o, y0 + s / 2); ctx.lineTo(x0 + o + s, y0); ctx.lineTo(x0 + o + s, y0 + s); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
 }
 
 // Animates the move in ev backwards (for an undo).

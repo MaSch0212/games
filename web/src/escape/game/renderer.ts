@@ -4,6 +4,7 @@
 import { holiday, now as today } from '../../shared/holiday';
 import { boardFrame } from '../../shared/frames';
 import { calm } from '../../shared/motion';
+import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
@@ -11,14 +12,15 @@ import { decorate } from './festive';
 import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
 import { createPim, type PimMood } from './pim';
 
-const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24;
+const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24;
 /** Room above and below the board for Pim's head and hat, cells. */
 const HEADROOM = 0.6;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const ease = (q: number) => 1 - (1 - q) ** 3;
 
 type Moving = { b: number; path: [number, number][]; t0: number; ms: number };
-type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; from: [number, number]; home: [number, number]; peeled: boolean };
+/** `back`: the block with this number comes in again (an undo). */
+type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; ms: number; from: [number, number]; home: [number, number]; peeled: boolean; back?: number };
 /** A crate that falls apart. */
 type Opening = { block: ViewBlock; t0: number };
 type Bit = { x: number; y: number; vx: number; vy: number; tone: readonly string[]; t0: number; ms: number; r: number };
@@ -30,7 +32,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
   let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [], opening: Opening[] = [];
   let slats: { was: boolean[]; t0: number } | null = null;
-  let tip: Move | null = null, cursor = -1, over = false;
+  let tip: Move | null = null, cursor = -1, over = false, rewindT0 = -1e9;
+  const tape = createTape(), pimTape = createTape();
 
   const home = (b: number): [number, number] => [S.pos[b]! % B.W, Math.floor(S.pos[b]! / B.W)];
 
@@ -79,7 +82,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const still = calm(), pulse = still ? 0.6 : 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI);
     // the block that leaves goes under its gate
     for (const l of leaving) {
-      const q = Math.min(1, (now - l.t0) / LEAVE_MS), e = view.exits[l.exit]!, across = e.dir % 2 === 0, c0 = e.cells[0]!, size = across ? Math.max(...l.block.cells.map((c) => Math.floor(c / B.W))) - Math.min(...l.block.cells.map((c) => Math.floor(c / B.W))) + 1 : Math.max(...l.block.cells.map((c) => c % B.W)) - Math.min(...l.block.cells.map((c) => c % B.W)) + 1;
+      const at = Math.min(1, (now - l.t0) / l.ms), q = l.back === undefined ? at : 1 - at, e = view.exits[l.exit]!, across = e.dir % 2 === 0, c0 = e.cells[0]!, size = across ? Math.max(...l.block.cells.map((c) => Math.floor(c / B.W))) - Math.min(...l.block.cells.map((c) => Math.floor(c / B.W))) + 1 : Math.max(...l.block.cells.map((c) => c % B.W)) - Math.min(...l.block.cells.map((c) => c % B.W)) + 1;
       const way = q * q * (size + 0.6);
       ctx.save();
       // nothing of it is seen beyond the gate
@@ -105,9 +108,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       const q = Math.min(1, (now - o.t0) / OPEN_MS), [cx, cy] = middle(o.block), k = 1 + 0.12 * q;
       ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawBlock(ctx, o.block, B.W, tile, { shadow: false }); ctx.restore();
     }
-    const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b);
+    const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b), returning = leaving.map((l) => l.back);
     for (const i of [...order, moving?.b, held?.b]) {
-      if (i === undefined) continue;
+      if (i === undefined || returning.includes(i)) continue;
       const b = view.blocks[i];
       if (!b) continue;
       const [hx, hy] = home(i);
@@ -132,10 +135,11 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     }
     ctx.globalAlpha = 1;
     if (over) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = theme() === 'dark' ? 'rgba(20,23,31,.5)' : 'rgba(238,241,247,.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; }
+    if (now - rewindT0 < REWIND_MS) tape.draw(ctx, Math.max(0, now - rewindT0) / REWIND_MS, pixelRatio());
   }
   const middle = (b: ViewBlock) => [(b.cells.reduce((a, c) => a + (c % B.W), 0) / b.cells.length + 0.5) * tile, (b.cells.reduce((a, c) => a + Math.floor(c / B.W), 0) / b.cells.length + 0.5) * tile] as const;
   const along = (m: Moving, now: number): [number, number] => {
-    const q = Math.min(1, (now - m.t0) / m.ms) * (m.path.length - 1), i = Math.min(m.path.length - 2, Math.floor(q)), k = q - i, [ax, ay] = m.path[i]!, [bx, by] = m.path[i + 1]!;
+    const q = Math.max(0, Math.min(1, (now - m.t0) / m.ms)) * (m.path.length - 1), i = Math.min(m.path.length - 2, Math.floor(q)), k = q - i, [ax, ay] = m.path[i]!, [bx, by] = m.path[i + 1]!;
     return [ax + (bx - ax) * k, ay + (by - ay) * k];
   };
   const tipExit = () => { const [b, p, d] = tip!; return B.shapes[B.blocks[b]!.shape]!.lanes[p]?.find((l) => l.dir === d)?.exit ?? -1; };
@@ -162,7 +166,11 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   function frame(now: number) {
     raf = 0;
     if (stale) board(now);
-    if (pimCanvas && view) pim!.draw(pimCanvas, now, pixelRatio(), pointAt);
+    if (pimCanvas && view) {
+      pim!.draw(pimCanvas, now, pixelRatio(), pointAt);
+      const g = now - rewindT0 < REWIND_MS && pimCanvas.getContext('2d');
+      if (g) pimTape.draw(g, Math.max(0, now - rewindT0) / REWIND_MS, pixelRatio(), false);
+    }
     boardFrame(now);
     if (stale || pim?.lively(now)) next();
     else if (pim && !calm()) idle = setTimeout(next, 1000 / IDLE_FPS);
@@ -175,7 +183,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (Math.hypot(x - shown[0], y - shown[1]) < 0.01) shown = [x, y];
     }
     if (moving && now - moving.t0 >= moving.ms) moving = null;
-    leaving = leaving.filter((l) => now - l.t0 < LEAVE_MS);
+    leaving = leaving.filter((l) => now - l.t0 < l.ms);
     flashes = flashes.filter((f) => now - f.t0 < FLASH_MS);
     bits = bits.filter((p) => now - p.t0 < p.ms);
     opening = opening.filter((o) => now - o.t0 < OPEN_MS);
@@ -183,7 +191,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (slats && now - slats.t0 >= SLAT_MS) slats = null;
     draw(now);
     const at = held?.at();
-    if (moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
+    if (now - rewindT0 < REWIND_MS || moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { stale = true; next(); }
@@ -213,7 +221,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   document.addEventListener('visibilitychange', awake);
 
   return {
-    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; pim?.drop(false); resize(true); wake(); },
+    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; rewindT0 = -1e9; pim?.drop(false); resize(true); wake(); },
     /**
      * Shows a state. After a move (`move`, with what it did): the block goes there, from where it is held or along `path`,
      * and out through its gate.
@@ -227,7 +235,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
         const [b, p, dir] = move, to: [number, number] = [p % B.W, Math.floor(p / B.W)], way = from ? [from, to] : (path ?? []).map((c): [number, number] => [c % B.W, Math.floor(c / B.W)]);
         if (dir !== undefined && ev?.exit !== undefined) {
           const cells = B.blocks[b]!.cells.map((o) => p + o);
-          leaving.push({ block: { ...block, cells }, exit: ev.exit, dir, t0: now, from: from ?? to, home: to, peeled: !!ev.peeled });
+          leaving.push({ block: { ...block, cells }, exit: ev.exit, dir, t0: now, ms: LEAVE_MS, from: from ?? to, home: to, peeled: !!ev.peeled });
           burst(block, ev.exit);
         } else if (way.length > 1) moving = { b, path: way, t0: now, ms: from ? 90 : Math.min(420, STEP_MS * (way.length - 1) + 40) };
       } else moving = null;
@@ -236,8 +244,30 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; }
       wake();
     },
+    /**
+     * An undo: shows a state through the tape's rewind. With the move taken back, and the `path` it went, its block goes
+     * back the same way: in through its gate first, if it had left.
+     */
+    rewind(state: State, move?: Move, path: number[] = []) {
+      const was = view.exits.map((e) => e.open), now = performance.now();
+      held = null; shown = null; moving = null; shake = null; slats = null; leaving = []; flashes = []; bits = []; opening = [];
+      S = state; view = viewOf(B, S);
+      pim?.drop(false);
+      if (!calm()) {
+        rewindT0 = now;
+        if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now };
+        const block = move && view.blocks[move[0]];
+        if (block) {
+          const [b, p, dir] = move, exit = B.shapes[B.blocks[b]!.shape]!.lanes[p]?.find((l) => l.dir === dir)?.exit, at: [number, number] = [p % B.W, Math.floor(p / B.W)];
+          if (dir !== undefined && exit !== undefined) leaving.push({ block: { ...block, cells: B.blocks[b]!.cells.map((o) => p + o) }, exit, dir, t0: now, ms: RETURN_MS, from: at, home: at, peeled: false, back: b });
+          if (path.length > 1) moving = { b, path: path.map((c): [number, number] => [c % B.W, Math.floor(c / B.W)]).reverse(), t0: now + (leaving.length ? RETURN_MS : 0), ms: Math.min(REWIND_MS - RETURN_MS, STEP_MS * (path.length - 1) + 40) };
+        }
+      }
+      wake();
+    },
     hold(h: typeof held) {
       held = h; shown = null;
+      if (h) { leaving = leaving.filter((l) => l.back !== h.b); if (moving?.b === h.b) moving = null; } // taken while it still goes back
       if (h && pim) {
         const { color } = view.blocks[h.b]!, fits = new Set(B.shapes[B.blocks[h.b]!.shape]!.lanes.flatMap((l) => l?.map((k) => k.exit) ?? []));
         pim.take(spotOf(h.b), view.exits.filter((e, i) => e.open && e.color === color && fits.has(i)), B.W);
