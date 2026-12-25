@@ -57,8 +57,8 @@ export type Source = {
   values: (ctx: Context) => Record<string, number>;
 };
 
-/** What other players did with the player's shared levels (the server counts it): Crates', and Bubbles' solvers. */
-export type Community = { solvers: number; liked: number; bubblesSolvers: number; hiveSolvers?: number };
+/** What other players did with the player's shared levels (the server counts it): Crates', and the solvers of the others'. */
+export type Community = { solvers: number; liked: number; bubblesSolvers: number; hiveSolvers?: number; jewelsSolvers?: number };
 /**
  * Something else told in the same toast: earned (a new outfit, say), a medal with its icon, the texts and a link. With a
  * `tone` nothing is earned, it says how something went (signing in from a level): a plain icon in that colour, no fanfare.
@@ -101,7 +101,7 @@ function parse(s: any): Data | null {
   if (s && typeof s === 'object' && typeof s.device === 'string') {
     return {
       device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
-      community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0 }, local: obj(s.local, {}), started: s.started === true, quiet: s.quiet === true,
+      community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0, jewelsSolvers: s.community?.jewelsSolvers | 0 }, local: obj(s.local, {}), started: s.started === true, quiet: s.quiet === true,
       base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
     };
   }
@@ -336,7 +336,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
         others[device] = obj(cs, {});
       }
       real.others = others;
-      real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0, bubblesSolvers: state.community?.bubblesSolvers ?? 0, hiveSolvers: state.community?.hiveSolvers ?? 0 };
+      real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0, bubblesSolvers: state.community?.bubblesSolvers ?? 0, hiveSolvers: state.community?.hiveSolvers ?? 0, jewelsSolvers: state.community?.jewelsSolvers ?? 0 };
       shelf.write(real);
       setVersion((v) => v + 1);
       void check();

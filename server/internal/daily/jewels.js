@@ -1034,7 +1034,6 @@ var gen = (function(exports) {
 		"turn",
 		"puzzle"
 	];
-	var PLAYERS = 20;
 	var MOST = 70;
 	var SHAPES = [
 		() => false,
@@ -1086,6 +1085,27 @@ var gen = (function(exports) {
 			goals
 		};
 	}
+	/**
+	* What the players' wins make of a level: the moves with which `need` of them win, par (what the quickest few took), the
+	* star lines from their points (three stars are never more than the best of them had) and the quickest one's game.
+	*/
+	function outcome(wins, need, tier) {
+		const sorted = [...wins].sort((a, b) => a.moves.length - b.moves.length);
+		const moves = sorted[need - 1].moves.length + (tier === 1 ? 2 : 0);
+		const totals = sorted.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
+		const at = (q) => Math.round(totals[Math.floor(q * totals.length)] / 50) * 50, best = totals[totals.length - 1];
+		const three = Math.min(best, Math.max(at(.35) + 50, at(.75)));
+		return {
+			moves,
+			par: sorted[Math.min(need - 1, Math.floor(3))].moves.length,
+			stars: [
+				1,
+				Math.min(three, at(.35)),
+				three
+			],
+			solution: sorted[0].moves
+		};
+	}
 	/** A level of this difficulty with these features; null when the seed gives none. */
 	function generate({ tier, features = [], seed }) {
 		const T = TIERS[tier - 1], named = {
@@ -1118,29 +1138,17 @@ var gen = (function(exports) {
 			...def,
 			moves: MOST
 		}), rng = makeRng(seed ^ 0x5bd1e995);
-		const wins = [], need = Math.ceil(T.wins * PLAYERS);
-		for (let n = 0; n < PLAYERS; n++) {
+		const wins = [], need = Math.ceil(T.wins * 20);
+		for (let n = 0; n < 20; n++) {
 			const game = stroll(open, rng, MOST);
 			if (game) wins.push(game);
-			if (n + 1 - wins.length > PLAYERS - need) return null;
+			if (n + 1 - wins.length > 20 - need) return null;
 		}
-		wins.sort((a, b) => a.moves.length - b.moves.length);
-		const moves = wins[need - 1].moves.length + (tier === 1 ? 2 : 0);
-		if (moves < 6 || moves > 45) return null;
-		const totals = wins.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
-		const at = (q) => Math.round(totals[Math.min(totals.length - 1, Math.floor(q * totals.length))] / 50) * 50;
-		const two = at(.35), three = Math.max(two + 50, at(.75));
-		return {
+		const found = outcome(wins, need, tier);
+		return found.moves < 6 || found.moves > 45 ? null : {
 			...def,
-			moves,
-			par: wins[Math.floor(PLAYERS * .15)].moves.length,
-			stars: [
-				1,
-				two,
-				three
-			],
-			...named,
-			solution: wins[0].moves
+			...found,
+			...named
 		};
 	}
 	// web/src/jewels/core/make.js

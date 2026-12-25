@@ -1,0 +1,11 @@
+/* The board of Jewels' editor: as large as its place allows, in its middle. */
+.jewels-edit { position: absolute; inset: 0; touch-action: none; }
+[data-play="phone"] .jewels-edit { inset: 0 6px; }
+.jewels-edit-stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.jewels-edit-sheet { position: relative; }
+.jewels-edit canvas { display: block; cursor: crosshair; }
+.jewels-edit[data-still] canvas { cursor: default; }
+/* a "?" on every jewel that is only drawn when the level starts */
+.jewels-edit-any { position: absolute; inset: calc(var(--edge) * var(--unit)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--unit); pointer-events: none; }
+.jewels-edit-any > i { display: grid; place-items: center; color: var(--ui-muted); font-size: calc(0.44 * var(--unit)); font-style: normal; font-weight: 800; line-height: 1; }
+.jewels-edit-any > .jewels-edit-marked { color: var(--ui-on-accent); }
