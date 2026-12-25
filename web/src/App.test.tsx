@@ -28,7 +28,7 @@ test.each([
   unmount();
 });
 
-test.each(['/', '/crates', '/bubbles', '/hive'])('a waiting update is offered on the overview %s', async (path) => {
+test.each(['/', '/crates', '/bubbles', '/hive', '/escape'])('a waiting update is offered on the overview %s', async (path) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([]))));
   window.history.replaceState(null, '', path);
   offerUpdate(() => {});

@@ -83,7 +83,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     view.exits.forEach((e, i) => {
       let shut = e.open ? 0 : 1;
       if (slats && slats.was[i] !== e.open) { const q = Math.min(1, (now - slats.t0) / SLAT_MS); shut = e.open ? 1 - q : q; }
-      const lit = tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
+      const lit = !held && tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
       drawExit(ctx, view, e, tile, lit, shut);
     });
     const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b);
@@ -100,11 +100,11 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (shake?.b === i) { const q = (now - shake.t0) / SHAKE_MS; if (q < 1) ctx.translate(Math.sin(q * 18) * (1 - q) * 0.09 * tile, 0); }
       const f = flashes.find((k) => k.b === i);
       if (f) { const q = Math.min(1, (now - f.t0) / FLASH_MS), [cx, cy] = middle(b), k = 1 + 0.1 * Math.sin(q * Math.PI); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); }
-      const ring = tip?.[0] === i ? `rgba(255,224,122,${0.45 + 0.55 * pulse})` : cursor === i ? (theme() === 'dark' ? '#ffffff' : '#1b2130') : '';
+      const ring = !held && tip?.[0] === i ? `rgba(255,224,122,${0.45 + 0.55 * pulse})` : cursor === i ? (theme() === 'dark' ? '#ffffff' : '#1b2130') : '';
       drawBlock(ctx, b, B.W, tile, { lift, ring });
       ctx.restore();
     }
-    if (tip) drawTip(pulse);
+    if (tip && !held) drawTip(pulse); // out of the way while a block is held
     for (const p of bits) {
       const s = (now - p.t0) / 1000, q = (now - p.t0) / p.ms;
       if (q >= 1) continue;
@@ -201,7 +201,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; }
       wake();
     },
-    hold(h: typeof held) { held = h; shown = null; tip = null; wake(); },
+    hold(h: typeof held) { held = h; shown = null; wake(); },
     /** The held block has moved. */
     moved: wake,
     letGo() { if (held) { const b = held.b, at = shown ?? held.at(); held = null; shown = null; if (!calm()) moving = { b, path: [at, home(b)], t0: performance.now(), ms: 120 }; wake(); } },

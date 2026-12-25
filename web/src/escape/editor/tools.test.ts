@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { LEVELS } from '../levels';
 import { compile } from '../core/board.js';
 import { SCENES } from '../game/scenes';
@@ -93,4 +93,21 @@ describe('extras', () => {
     expect(tap('count', 1, true)).toEqual(['44']);
     expect(onExit(l, 'count', 1, at(O, O))).toBeNull();
   });
+});
+
+test('a field as wide as it gets keeps a cell for an exit on both sides', () => {
+  for (const turn of [false, true]) {
+    const rows = turn ? ['###', ...Array(14).fill('#.#'), '#1#'] : ['################', '#..............1', '################'];
+    const l = sheetOf({ rows, blocks: rows.map((r) => '.'.repeat(r.length)), kinds: [], exits: [] });
+    const floor = l.rows.flatMap((r, y) => [...r].flatMap((ch, x) => (ch === '.' ? [turn ? y : x] : [])));
+    expect([Math.min(...floor), Math.max(...floor)]).toEqual([1, N - 2]);
+  }
+});
+
+test('an exit or a block does not take its own colour a second time, and keeps what it has', () => {
+  const rows = ['#####', '#...A', '#####'], l = sheetOf({ rows, blocks: ['.....', '.A...', '.....'], kinds: ['A12'], exits: ['A1c'] });
+  const cell = (rs: string[], ch: string) => rs.join('').indexOf(ch);
+  expect(onExit(l, 'change', 1, cell(l.rows, 'A'))).toBe(l);
+  expect(onBlock(l, 'layer', 1, cell(l.blocks, 'A'))).toBe(l);
+  expect((onExit(l, 'change', 3, cell(l.rows, 'A')) as Layout).exits).toEqual(['A13']);
 });

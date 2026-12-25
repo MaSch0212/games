@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { compile } from '../core/board.js';
 import { apply, start } from '../core/play.js';
 import { findTip } from '../core/tips.js';
@@ -20,4 +20,13 @@ test('it tells when a level is lost, and how far back it was not', async () => {
   expect(watch.back()).toBe(2);
   watch.look(states.slice(0, 2));
   expect(said).toEqual([true, false]);
+});
+
+test('a burnt level is lost without a search, and the watch goes back past it', async () => {
+  const F = compile({ rows: ['######', '#....1', '######'], blocks: ['......', '.A.B..', '......'], kinds: ['A1', 'B1f2'], exits: [] }), W = F.W;
+  const ask = vi.fn((s) => Promise.resolve(findTip(F, s))), watch = createStuckWatch(F, ask, () => {});
+  const states = [start(F)];
+  for (const p of [W + 2, W + 1]) { states.push(apply(F, states.at(-1)!, [0, p])); watch.look([...states]); await new Promise((ok) => setTimeout(ok, 5)); }
+  expect(ask.mock.calls.every(([s]) => s !== states[2])).toBe(true);
+  expect(watch.back()).toBe(1);
 });

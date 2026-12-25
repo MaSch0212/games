@@ -3,7 +3,7 @@
 //
 // Each colour has a sign of its own, on its blocks, gates, mats and paint, so nothing depends on seeing colours alone.
 import { theme } from '../../shared/theme';
-import { DX, DY, isFloor, LETTERS, readExit, readKind } from '../core/board.js';
+import { DX, DY, isFloor, readExit, readKind } from '../core/board.js';
 import { burnt, colorOf, exitColor, exitOpen, iceLeft, lockedNow } from '../core/play.js';
 import type { Board, Layout, State } from '../core/types';
 
@@ -24,7 +24,7 @@ export const look = () => LOOK[theme()];
 
 export type ViewBlock = { cells: number[]; color: number; inner: number; ice: number; fuse: number; axis: string; key: boolean; lock: boolean; hot?: boolean };
 export type ViewExit = { cells: number[]; color: number; other: number; shutter: boolean; open: boolean; count: number; dir: number };
-/** What is drawn. `turn`: blocks have left since a changing exit changed */
+/** What is drawn. */
 export type View = { W: number; H: number; floor: ArrayLike<number>; mat: ArrayLike<number>; paint: ArrayLike<number>; exits: ViewExit[]; blocks: (ViewBlock | null)[] };
 
 const outward = (W: number, floor: ArrayLike<number>, cells: number[]) => { const d = [0, 1, 2, 3].find((k) => cells.every((c) => floor[c - DY[k]! * W - DX[k]!])); return d ?? 0; };
@@ -63,7 +63,6 @@ export function viewOfLayout(l: Layout): View {
   });
   return { W, H, floor, mat: Array.from({ length: n }, (_, c) => code(c, 97, 103)), paint: Array.from({ length: n }, (_, c) => code(c, 116, 122)), exits, blocks };
 }
-export { LETTERS };
 
 /** The part of the grid that is shown: the floor with half a cell and a bit for the frame. */
 export const RIM = 0.62;
@@ -211,14 +210,16 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
     ctx.fillStyle = b2; ctx.strokeStyle = e2; ctx.lineWidth = 0.03 * t; ctx.beginPath(); ctx.arc(x, deep * 0.82, 0.17 * t, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     ctx.translate(x, deep * 0.82); upright(); ctx.fillStyle = '#fff'; sign(ctx, e.other, 0, 0, 0.18 * t); ctx.fill();
   }
-  if (e.count) badge(ctx, len - 0.24 * t, deep * 0.8, 0.2 * t, String(e.count), '#fff', INK, upright);
-  if (e.shutter) { // slats that slide in from both sides; open, their ends stay in sight
+  const number = (n: number, fill: string) => badge(ctx, len - 0.24 * t, deep * 0.8, 0.2 * t, String(n), fill, INK, upright);
+  if (e.count) number(e.count, '#fff');
+  if (e.shutter || shut) { // slats that slide in from both sides; a shutter's ends stay in sight when it is open
     const w = (0.12 + 0.38 * shut) * len;
     for (const x of [0, len - w]) {
       ctx.fillStyle = L.wallEdge; box(x, -0.08 * t, w, deep + 0.1 * t, 0.06 * t); ctx.fill();
       ctx.fillStyle = L.shut; for (let y = -0.04; y < 0.44; y += 0.125) { box(x + 0.03 * t, y * t, Math.max(0, w - 0.06 * t), 0.09 * t, 0.03 * t); ctx.fill(); }
     }
     if (shut > 0.5) { ctx.save(); ctx.translate(len / 2, deep * 0.42); upright(); ctx.fillStyle = L.wallEdge; ctx.beginPath(); ctx.arc(0, 0, 0.21 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = base; sign(ctx, e.color, 0, 0, 0.26 * t); ctx.fill(); ctx.restore(); }
+    if (!e.shutter) number(0, '#aeb6c8'); // it has taken all it can: shut for good
   }
   ctx.restore();
 }
