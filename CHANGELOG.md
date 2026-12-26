@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.12.3 (2026-12-26)
+
+### 💎 Improvements
+
+- Jewels: in the modes, jewels change places (or swing back) at once when you move them while others still fall ([`82743cf`](https://github.com/MaSch0212/games/commit/82743cf3e937029d879ab5ed13f617da0cf9f8b7)) by @claude
+
+### 🐛 Bug fixes
+
+- Jewels: in the modes, a swipe on a jewel that is just landing is no longer lost, which happened most on touch screens ([`82743cf`](https://github.com/MaSch0212/games/commit/82743cf3e937029d879ab5ed13f617da0cf9f8b7)) by @claude
+
 ## v1.12.2 (2026-12-26)
 
 ### 🐛 Bug fixes
