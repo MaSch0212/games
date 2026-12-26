@@ -1,12 +1,14 @@
 // A block held by a finger, the mouse or the arrow keys: it follows through every place it can get to, round corners too,
-// leans a little into the free side, and goes out as soon as it is pushed into an open exit of its colour. Without a
-// canvas: the renderer draws what `at` says, the game makes the move that comes out.
+// leans a little into the free side, and goes out as soon as it is pushed into an open exit of its colour, or when it is let
+// go while it leans into one. Without a canvas: the renderer draws what `at` says, the game makes the move that comes out.
 import { DX, DY } from '../core/board.js';
 import { movable, occupancy, reach, waysOut } from '../core/play.js';
 import type { Board, Lane, Move, State } from '../core/types';
 
 /** How far (of a cell) a block has to be pushed into its exit to go out, and how far it leans at most. */
 export const OUT_AT = 0.5, LEAN = 0.45;
+/** How far it has to lean into its exit to go out when it is let go: less than this is a finger not quite still, and it stays. */
+export const LET_OUT_AT = 0.2;
 
 export type Hold = ReturnType<typeof hold>;
 
@@ -67,8 +69,11 @@ export function hold(B: Board, S: State, b: number) {
     /** Whether it was just pushed into an exit that does not take it: said once a push. */
     knocks: () => { const k = knocked; knocked = false; return k; },
     atExit,
-    /** Let go: the move, or null when it is back where it was. */
-    drop: (): Move | null => (cur === first ? null : [b, cur]),
+    /** Let go: the move (out, when it leans into an exit that takes it), or null when it is back where it was. */
+    drop(): Move | null {
+      const [cx, cy] = xy(cur), lane = ways().find((l) => (at[0] - cx) * DX[l.dir]! + (at[1] - cy) * DY[l.dir]! > LET_OUT_AT);
+      return lane ? out(lane.dir) : cur === first ? null : [b, cur];
+    },
     at: () => at,
     place: () => cur,
     /** The exits it could leave through from here. */

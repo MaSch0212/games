@@ -905,7 +905,7 @@ kept ones after a change to the difficulty, `--fresh` starts over and changes ev
 
 The board is drawn on a canvas (`game/paint.ts`, `game/renderer.ts`). Each colour has a sign of its own on its blocks,
 exits, carpets and paint, so nothing depends on telling colours apart. The held block follows the pointer along free
-ways (`game/drag.ts`). On a keyboard Q and E choose a block, the arrow keys move it and Enter lets go. After every move a
+ways (`game/drag.ts`) and goes out when it is pushed half a cell into its exit, or let go while it leans into it. On a keyboard Q and E choose a block, the arrow keys move it and Enter lets go. After every move a
 worker looks whether the level can still be won (`game/stuck.ts`); when not, Undo goes back to the last point from which it can.
 
 Pim works the gates (`game/pim.ts`): he walks on the field's frame (`game/walk.ts`), runs to the gate that takes the block

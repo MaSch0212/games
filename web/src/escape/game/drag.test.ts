@@ -32,6 +32,17 @@ test('pushed into its exit it leaves at once; put back it has not moved', () => 
   expect(h.drop()).toBeNull();
 });
 
+test('let go while it leans into its exit it leaves too; right in front of it, it stays', () => {
+  const dropped = (x: number, y: number) => { const h = hold(B, start(B), 0)!; expect(h.to(x, y)).toBeNull(); return h.drop(); };
+  expect(dropped(4.3, 1)).toEqual([0, at(4, 1), 1]);
+  expect(dropped(4.1, 1)).toEqual([0, at(4, 1)]); // a finger not quite still
+  expect(dropped(3.8, 1)).toEqual([0, at(4, 1)]);
+  expect(dropped(4, 1.3)).toEqual([0, at(4, 1)]); // leaning elsewhere
+  const C = compile({ rows: ['####', '#..1', '####'], blocks: ['....', '.A..', '....'], kinds: ['A2'], exits: [] }), h = hold(C, start(C), 0)!;
+  h.to(2.4, 1);
+  expect(h.drop()).toEqual([0, C.W + 2]); // an exit of another colour
+});
+
 test('with the keys it goes step by step, an arrow block along its axis only', () => {
   const h = hold(B, start(B), 1)!;
   expect([h.step(0), h.step(1), h.step(1)]).toEqual(['blocked', 'step', 'blocked']);
