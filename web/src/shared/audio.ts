@@ -7,9 +7,10 @@
 // Most browsers only allow sound after the player touched the page: the AudioContext is made on the first tap, click or
 // key, and nothing plays before (no error, no queue). Where sound is allowed at once (an installed app, a site often
 // played with sound, the player's own setting) the music starts with the page: `startAtOnce` asks. Effects are small MP3 files, all loaded at that moment and played from
-// memory with Web Audio, so they come at once and may overlap. Music is a looping <audio> per track, fetched whole first
-// (so the service worker can keep it for offline play), routed through Web Audio for its volume (iOS ignores an audio
-// element's own volume) and crossfaded when the page changes to another track. Each track goes on where it left off, also
+// memory with Web Audio, so they come at once and may overlap. Music is played from
+// memory too, as only that loops without a gap (a looping <audio> falls silent for a moment at the loop, on iOS twice). A
+// decoded track takes about 90 MB, so it is decoded only while music is on, one at a time, and let go once it has faded
+// out. It is crossfaded when the page changes to another track. Each track goes on where it left off, also
 // after a reload, so nobody hears the same beginning with every level. While the page is hidden nothing plays.
 //
 // A muted phone stays silent: a page cannot read the ringer switch, but it can ask for an "ambient" audio session
@@ -279,8 +280,12 @@ export function winScreenSounds(stars: number, badges: { optimal: boolean; stack
 }
 
 // ---- music ----
-type Player = { el: HTMLAudioElement; gain: GainNode; url?: string };
+/** A track ready to play: from memory, or an <audio> where it could not be decoded. `at`: its place in seconds. */
+type Sound = { play(): void; stop(): void; playing(): boolean; at(): number };
+type Player = { gain: GainNode; sound?: Sound; leaving?: ReturnType<typeof setTimeout> };
 const players = new Map<Track, Player>();
+const files = new Map<Track, Blob>(); // as fetched (3 MB each), so a track that comes back need not be fetched again
+let decoding: Promise<void> = Promise.resolve();
 let wanted: Track | null = null;
 let current: Track | null = null;
 const FADE = 1.2; // s
@@ -295,9 +300,9 @@ function places(): Partial<Record<Track, number>> {
 }
 /** Keeps the place of a track that has played (one still loading keeps its old one). */
 function keepPlace(t: Track) {
-  const at = players.get(t)?.el.currentTime;
+  const at = players.get(t)?.sound?.at();
   if (!at) return;
-  try { localStorage.setItem(PLACES_KEY, JSON.stringify({ ...places(), [t]: Math.round(at) })); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(PLACES_KEY, JSON.stringify({ ...places(), [t]: Math.round(at * 100) / 100 })); } catch { /* storage unavailable */ }
 }
 
 function fadeIn(p: Player) {
@@ -305,7 +310,7 @@ function fadeIn(p: Player) {
   p.gain.gain.cancelScheduledValues(t);
   p.gain.gain.setValueAtTime(p.gain.gain.value, t);
   p.gain.gain.linearRampToValueAtTime(1, t + FADE);
-  void p.el.play().catch(() => { /* not allowed yet */ });
+  p.sound?.play();
 }
 
 /** The music for the page shown: the menus' track or a game's; null for none. Changes with a crossfade. */
@@ -314,38 +319,134 @@ export function setMusic(t: Track | null) {
   syncMusic();
 }
 
+/**
+ * Where the music in a decoded MP3 begins and ends, in seconds. The encoder puts silence before and after it (its "Info"
+ * frame says how much), which some browsers cut off and some leave in: asked with the length this one made of it.
+ */
+export function loopOf(mp3: ArrayBuffer): (decoded: number) => { start: number; end: number } {
+  const v = new DataView(mp3), RATE = 44100; // every track's (tools/audio/music/mix.mjs)
+  for (let i = 0; i < Math.min(4096, v.byteLength - 144); i++) {
+    const tag = v.getUint32(i);
+    if (tag !== 0x496e666f && tag !== 0x58696e67) continue; // "Info", "Xing"
+    if (v.getUint32(i + 4) !== 15) break; // a field is missing: the others are not where they are read below
+    const delay = (v.getUint8(i + 141) << 4) | (v.getUint8(i + 142) >> 4), pad = ((v.getUint8(i + 142) & 15) << 8) | v.getUint8(i + 143);
+    const length = (v.getUint32(i + 8) * 1152 - delay - pad) / RATE;
+    if (!(length > 0)) break;
+    return (decoded) => {
+      const start = decoded - length > 0.02 ? (delay + 529) / RATE : 0; // 529: the decoder's own delay
+      return { start, end: Math.min(decoded, start + length) };
+    };
+  }
+  return (decoded) => ({ start: 0, end: decoded });
+}
+
+/** A track from memory: loops to the sample. */
+function fromMemory(buf: AudioBuffer, loop: { start: number; end: number }, from: number, out: AudioNode): Sound {
+  const c = ctx!, length = loop.end - loop.start, first = from > 0 && from < length ? from : 0;
+  let src: AudioBufferSourceNode | null = null, since = 0;
+  return {
+    play() {
+      if (src) return;
+      src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = loop.start;
+      src.loopEnd = loop.end;
+      src.connect(out);
+      src.start(0, loop.start + first);
+      since = c.currentTime;
+    },
+    stop() {
+      if (!src) return;
+      src.stop();
+      src.disconnect();
+      try { src.buffer = null; } catch { /* the memory is freed later */ }
+      src = null;
+    },
+    playing: () => !!src,
+    at: () => (src ? (first + c.currentTime - since) % length : 0),
+  };
+}
+
+/** A track as an <audio>, with a short gap at the loop: for a browser that could not decode it (too little memory, say). */
+function fromElement(file: Blob, from: number, out: AudioNode): Promise<Sound> {
+  const el = new Audio(), url = URL.createObjectURL(file);
+  el.loop = true;
+  el.preload = 'auto';
+  ctx!.createMediaElementSource(el).connect(out);
+  return new Promise((ok, no) => {
+    el.addEventListener('error', () => { URL.revokeObjectURL(url); no(new Error('not playable')); }, { once: true });
+    el.addEventListener('loadedmetadata', () => {
+      if (from > 0 && from < el.duration) el.currentTime = from;
+      ok({
+        play: () => { void el.play().catch(() => { /* not allowed yet: tried again with the next touch */ }); },
+        stop: () => { el.pause(); URL.revokeObjectURL(url); },
+        playing: () => !el.paused,
+        at: () => el.currentTime,
+      });
+    }, { once: true });
+    el.src = url;
+  });
+}
+
+/** Stops a track and lets go of its memory. */
+function release(t: Track) {
+  const p = players.get(t);
+  if (!p) return;
+  players.delete(t);
+  clearTimeout(p.leaving);
+  p.sound?.stop();
+  p.gain.disconnect();
+}
+
+/** Makes a track ready and fades it in, unless it is no longer wanted by then (another page, music switched off). */
+async function ready(t: Track, p: Player, file: Blob) {
+  const left = () => {
+    if (players.get(t) === p && current === t) return false;
+    if (players.get(t) === p) release(t);
+    return true;
+  };
+  // no more than two in memory: with one fading out and another before it still there, the older goes first
+  while (!left() && [...players.values()].filter((q) => q.sound).length > 1) await new Promise((r) => setTimeout(r, 100));
+  if (left()) return;
+  let sound: Sound;
+  try {
+    const mp3 = await file.arrayBuffer();
+    if (left()) return;
+    const loop = loopOf(mp3); // read first: decoding takes the bytes away
+    const buf = await ctx!.decodeAudioData(mp3);
+    sound = fromMemory(buf, loop(buf.duration), Number(places()[t]), p.gain);
+  } catch { sound = await fromElement(file, Number(places()[t]), p.gain); }
+  if (left()) { sound.stop(); return; }
+  p.sound = sound;
+  fadeIn(p); // faded in only now: it may be in the middle of the song
+}
+
 function player(t: Track): Player {
   let p = players.get(t);
   if (p) return p;
-  const el = new Audio();
-  el.loop = true;
-  el.preload = 'auto';
-  const gain = ctx!.createGain();
-  gain.gain.value = 0;
-  ctx!.createMediaElementSource(el).connect(gain).connect(musicBus);
-  p = { el, gain };
+  p = { gain: ctx!.createGain() };
+  p.gain.gain.value = 0;
+  p.gain.connect(musicBus);
   players.set(t, p);
-  // the whole file first: an <audio> asks for ranges, which the service worker cannot keep for offline play
-  void fetch(`/audio/music/${MUSIC[t]}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
-    p!.url = URL.createObjectURL(b);
-    // to its place before it is heard, and faded in only then: it may be in the middle of the song
-    p!.el.addEventListener('loadedmetadata', () => {
-      const at = Number(places()[t]);
-      if (at > 0 && at < p!.el.duration) p!.el.currentTime = at;
-      if (current === t) fadeIn(p!);
-    }, { once: true });
-    p!.el.src = p!.url;
-  }).catch(() => { players.delete(t); if (current === t) current = null; });
+  const mine = p, failed = () => { if (players.get(t) !== mine) return; release(t); if (current === t) current = null; };
+  // the whole file: what an <audio> asks for, ranges, the service worker cannot keep for offline play
+  const file = files.has(t) ? Promise.resolve(files.get(t)!) : fetch(`/audio/music/${MUSIC[t]}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject()));
+  void file.then((f) => {
+    files.set(t, f);
+    decoding = decoding.then(() => ready(t, mine, f)).catch(failed);
+  }, failed);
   return p;
 }
 
 function syncMusic() {
   if (!ctx || ctx.state === 'closed') return;
+  // music switched off: nothing is fetched or decoded, and what was is let go
   const want = level('music') > 0 && !document.hidden ? wanted : null;
   if (want === current) {
     // the browser refused to play it (a swipe is no permission, a tap is): tried again with every touch
     const p = want && players.get(want);
-    if (p && p.el.readyState && p.el.paused) fadeIn(p);
+    if (p && p.sound && !p.sound.playing()) fadeIn(p);
     return;
   }
   const t = ctx.currentTime;
@@ -357,13 +458,14 @@ function syncMusic() {
       old.gain.gain.setValueAtTime(old.gain.gain.value, t);
       old.gain.gain.linearRampToValueAtTime(0, t + FADE);
       const was = current;
-      setTimeout(() => { if (current !== was) old.el.pause(); }, FADE * 1000 + 50); // it keeps its place for next time
+      old.leaving = setTimeout(() => release(was), FADE * 1000 + 50);
     }
   }
   current = want;
   if (want) {
     const p = player(want);
-    if (p.el.readyState) fadeIn(p); // else once it is loaded
+    clearTimeout(p.leaving); // back before it had faded out
+    if (p.sound) fadeIn(p); // else once it is ready
   }
 }
 
@@ -372,7 +474,8 @@ export function audioState() {
   const p = current ? players.get(current) : undefined;
   return {
     context: ctx?.state ?? 'none',
-    music: current, musicPlaying: !!p && !p.el.paused, musicTime: p?.el.currentTime ?? 0,
+    music: current, musicPlaying: !!p?.sound?.playing(), musicTime: p?.sound?.at() ?? 0,
+    tracks: [...players.keys()],
     loaded: [...buffers.values()].filter(Boolean).length, voices, recent: [...recent], jingle: !!playing,
   };
 }
@@ -418,7 +521,8 @@ export function watchAudio() {
     if (!ctx) return;
     if (document.hidden) {
       if (current) keepPlace(current);
-      for (const [t, p] of players) { p.el.pause(); p.gain.gain.cancelScheduledValues(0); p.gain.gain.value = 0; if (t === current) current = null; }
+      current = null;
+      for (const t of [...players.keys()]) release(t); // a hidden page that holds little is less likely to be closed
       void ctx.suspend();
     } else void ctx.resume().then(syncMusic, () => { /* needs a touch again: unlock() does it */ });
   });

@@ -173,6 +173,12 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 Zen and Rush play their game's own tune, slower or faster. **A track goes on where it left off** (`games.musicAt` in localStorage), from level
 to level and after a reload, so nobody hears the same beginning again and again; only the very first time starts at the start.
 
+**Tracks play from memory**, as an `AudioBufferSourceNode` that loops to the sample. A looping `<audio>` falls silent for a moment at the loop, on iOS
+twice, with or without Web Audio behind it (the owner's iPhone, 2026-12-26). The price is memory: a decoded track takes 82 to 92 MB at 48 kHz. So a track is
+decoded only while music is on, one at a time, never more than two are held (the one fading out and the next), and a hidden page holds none. Decoding at 32 kHz
+would save a third for the treble above 16 kHz; the owner chose the better quality for now. Where decoding fails, the
+track plays as an `<audio>`, gap and all. The MP3's silence before and after the music is left out of the loop (`loopOf`).
+
 **A changed track needs a new file name**: the service worker keeps a track it has played and never asks for it again.
 
 ## Why these work together

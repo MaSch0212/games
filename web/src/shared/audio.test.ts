@@ -1,3 +1,5 @@
+// @ts-expect-error the app's types are the browser's, without Node's
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 /** The module fresh, as at a page load with what localStorage holds now. */
@@ -51,110 +53,175 @@ describe('music', () => {
     expect(files.sort()).toEqual(Object.values(MUSIC).sort());
   });
 
-  it('goes on where each track left off, also after a reload', async () => {
-    // jsdom has neither Web Audio nor a playing <audio>: stand-ins that note what they are told
-    const made: FakeAudio[] = [];
+  /** jsdom has neither Web Audio nor a playing <audio>: stand-ins that note what they are told. `clock` is the context's time. */
+  function browser(may: { state?: string; play?: boolean; decode?: boolean } = {}) {
+    const seen = { fetched: [] as string[], decoded: 0, clock: 0, elements: [] as FakeAudio[], sources: [] as FakeSource[] };
     class FakeAudio extends EventTarget {
-      currentTime = 0; duration = 200; readyState = 0; paused = true; loop = false; preload = ''; file = '';
-      constructor() { super(); made.push(this); }
-      set src(v: string) { this.file = v; this.readyState = 4; this.dispatchEvent(new Event('loadedmetadata')); }
-      play() { this.paused = false; return Promise.resolve(); }
+      currentTime = 0; duration = 200; paused = true; loop = false;
+      constructor() { super(); seen.elements.push(this); }
+      set src(_: string) { this.dispatchEvent(new Event('loadedmetadata')); }
+      play() { if (may.play === false) return Promise.reject(new Error('NotAllowedError')); this.paused = false; return Promise.resolve(); }
       pause() { this.paused = true; }
     }
+    class FakeSource {
+      buffer: unknown = null; loop = false; loopStart = 0; loopEnd = 0; from = -1; stopped = false;
+      constructor() { seen.sources.push(this); }
+      connect(n: unknown) { return n; }
+      disconnect() {}
+      start(_: number, from: number) { this.from = from; }
+      stop() { this.stopped = true; }
+    }
     const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
-    const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n });
+    const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n, disconnect() {} });
     vi.stubGlobal('Audio', FakeAudio);
-    vi.stubGlobal('AudioContext', class extends EventTarget { state = 'running'; close = () => Promise.resolve(); currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node; decodeAudioData = () => Promise.resolve({}); });
-    vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, blob: () => Promise.resolve(url), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
-    const real = URL.createObjectURL;
-    URL.createObjectURL = (b) => String(b);
+    vi.stubGlobal('AudioContext', class extends EventTarget {
+      state = may.state ?? 'running'; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node;
+      get currentTime() { return seen.clock; }
+      createBufferSource = () => new FakeSource();
+      decodeAudioData = (b: ArrayBuffer) => {
+        if (b.byteLength !== 8) return Promise.resolve({}); // an effect
+        seen.decoded++;
+        return may.decode === false ? Promise.reject(new Error('EncodingError')) : Promise.resolve({ duration: 200 });
+      };
+      resume = () => Promise.resolve(); suspend = () => Promise.resolve(); close = () => { this.state = 'closed'; return Promise.resolve(); };
+    });
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url.includes('/music/')) seen.fetched.push(url);
+      return Promise.resolve({ ok: true, blob: () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+    });
+    const listening = vi.spyOn(document, 'addEventListener'); // taken off again: a later test's touch is not for this one's module
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+    return { seen, restore: () => {
+      for (const [type, f, o] of listening.mock.calls) document.removeEventListener(type, f, o);
+      listening.mockRestore();
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      vi.unstubAllGlobals();
+    } };
+  }
+  const settled = () => new Promise((r) => setTimeout(r, 30));
+  const touch = () => document.dispatchEvent(new Event('pointerdown'));
+
+  it('loops from memory and goes on where each track left off, also after a reload', async () => {
+    const { seen, restore } = browser();
     try {
       let a = await fresh();
       a.watchAudio();
       a.setMusic('crates');
-      document.dispatchEvent(new Event('pointerdown'));
-      await vi.waitFor(() => expect(made[0]?.paused).toBe(false));
-      expect(made[0]!.file).toBe('/audio/music/night-shift.mp3');
-      expect(made[0]!.currentTime).toBe(0); // the first time from its beginning
-      made[0]!.currentTime = 42.3;
+      touch();
+      await vi.waitFor(() => expect(seen.sources).toHaveLength(1));
+      expect(seen.fetched).toEqual(['/audio/music/night-shift.mp3']);
+      expect(seen.sources[0]).toMatchObject({ loop: true, loopStart: 0, loopEnd: 200, from: 0 }); // the first time from its beginning
+      seen.clock = 242.3; // once round and on
       a.setMusic('menu'); // out of the level
-      await vi.waitFor(() => expect(made[1]?.paused).toBe(false));
-      expect(made[1]!.currentTime).toBe(0);
+      await vi.waitFor(() => expect(seen.sources).toHaveLength(2));
+      expect(seen.sources[1]!.from).toBe(0);
+      await vi.waitFor(() => expect(seen.sources[0]!.stopped).toBe(true), 2000); // faded out: its memory is let go
+      expect(a.audioState().tracks).toEqual(['menu']);
       a.setMusic('crates'); // and into the next one
-      expect(made).toHaveLength(2);
-      expect(made[0]!.currentTime).toBe(42.3);
+      await vi.waitFor(() => expect(seen.sources).toHaveLength(3));
+      expect(seen.sources[2]!.from).toBeCloseTo(42.3);
+      expect(seen.fetched).toHaveLength(2); // not fetched again
 
-      made[0]!.currentTime = 77.8;
+      seen.clock += 10;
       window.dispatchEvent(new Event('pagehide')); // a reload
-      made.length = 0;
       a = await fresh();
       a.watchAudio();
       a.setMusic('crates');
-      document.dispatchEvent(new Event('pointerdown'));
-      await vi.waitFor(() => expect(made.some((e) => e.file.includes('night-shift') && !e.paused && e.currentTime === 78)).toBe(true));
-    } finally { URL.createObjectURL = real; vi.unstubAllGlobals(); }
+      touch();
+      await vi.waitFor(() => expect(seen.sources.at(-1)!.from).toBeCloseTo(52.3));
+    } finally { restore(); }
   });
 
-  /** Stand-ins for a browser: `state` of a new AudioContext, and whether an <audio> may play. */
-  function browser(may: { state: string; play: boolean }) {
-    const made: FakeAudio[] = [];
-    class FakeAudio extends EventTarget {
-      currentTime = 0; duration = 200; readyState = 0; paused = true;
-      constructor() { super(); made.push(this); }
-      set src(_: string) { this.readyState = 4; this.dispatchEvent(new Event('loadedmetadata')); }
-      play() { if (!may.play) return Promise.reject(new Error('NotAllowedError')); this.paused = false; return Promise.resolve(); }
-      pause() { this.paused = true; }
-    }
-    const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
-    const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n });
-    vi.stubGlobal('Audio', FakeAudio);
-    vi.stubGlobal('AudioContext', class extends EventTarget {
-      state = may.state; currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node;
-      decodeAudioData = () => Promise.resolve({}); resume = () => Promise.resolve(); close = () => { this.state = 'closed'; return Promise.resolve(); };
-    });
-    vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, blob: () => Promise.resolve(url), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
-    const real = URL.createObjectURL;
-    URL.createObjectURL = (b) => String(b);
-    return { made, restore: () => { URL.createObjectURL = real; vi.unstubAllGlobals(); } };
-  }
-  const settled = () => new Promise((r) => setTimeout(r, 30));
+  it('is neither fetched nor decoded while music is off, and let go when it is switched off', async () => {
+    const { seen, restore } = browser();
+    try {
+      const a = await fresh();
+      a.setOn('music', false);
+      a.watchAudio();
+      a.setMusic('crates');
+      touch();
+      a.setMusic('menu');
+      touch();
+      await settled();
+      expect(seen).toMatchObject({ fetched: [], decoded: 0 });
+      a.setOn('music', true);
+      a.setOn('music', false); // off again before the file has come
+      await settled();
+      expect(seen.decoded).toBe(0);
+      expect(a.audioState().tracks).toEqual([]);
+      a.setOn('music', true);
+      await vi.waitFor(() => expect(a.audioState().musicPlaying).toBe(true));
+      a.setOn('music', false);
+      await vi.waitFor(() => expect(a.audioState().tracks).toEqual([]), 2000);
+      expect(seen.sources[0]!.stopped).toBe(true);
+    } finally { restore(); }
+  });
+
+  it('decodes only the track wanted in the end when the page changes quickly', async () => {
+    const { seen, restore } = browser();
+    try {
+      const a = await fresh();
+      a.watchAudio();
+      touch();
+      for (const t of ['menu', 'crates', 'hive', 'crates'] as const) a.setMusic(t);
+      await vi.waitFor(() => expect(a.audioState()).toMatchObject({ music: 'crates', musicPlaying: true }));
+      expect(seen.decoded).toBe(1);
+    } finally { restore(); }
+  });
 
   it('starts with the page where the browser allows it, without a touch', async () => {
-    const { made, restore } = browser({ state: 'running', play: true });
+    const { seen, restore } = browser();
     try {
       const a = await fresh();
       a.setMusic('menu');
       a.watchAudio();
-      await vi.waitFor(() => expect(made[0]?.paused).toBe(false));
+      await vi.waitFor(() => expect(seen.sources).toHaveLength(1));
     } finally { restore(); }
   });
 
   it('waits for a touch where the browser does not allow it, and makes no context before', async () => {
-    const { made, restore } = browser({ state: 'suspended', play: true });
+    const { seen, restore } = browser({ state: 'suspended' });
     try {
       const a = await fresh();
       a.watchAudio();
       a.setMusic('menu');
       await settled();
-      expect(made).toHaveLength(0);
+      expect(seen.decoded).toBe(0);
       expect(a.audioState().context).toBe('none');
     } finally { restore(); }
   });
 
-  it('is tried again with the next touch when the browser refused to play it', async () => {
-    const may = { state: 'running', play: false };
-    const { made, restore } = browser(may);
+  it('plays as an <audio> where it cannot be decoded, tried again with the next touch when refused', async () => {
+    const may = { play: false, decode: false };
+    const { seen, restore } = browser(may);
     try {
       const a = await fresh();
       a.watchAudio();
       a.setMusic('menu');
-      document.dispatchEvent(new Event('pointerdown')); // the start of a swipe, say: no permission yet
+      touch(); // the start of a swipe, say: no permission yet
+      await vi.waitFor(() => expect(seen.elements).toHaveLength(1));
       await settled();
-      expect(made[0]!.paused).toBe(true);
+      expect(seen.elements[0]).toMatchObject({ loop: true, paused: true });
       may.play = true;
       document.dispatchEvent(new Event('touchend'));
-      expect(made[0]!.paused).toBe(false);
+      expect(seen.elements[0]!.paused).toBe(false);
     } finally { restore(); }
+  });
+
+  it('leaves the silence the MP3 encoder adds out of the loop, in every file', async () => {
+    const { loopOf, MUSIC } = await fresh();
+    for (const name of Object.values(MUSIC)) {
+      const f = readFileSync(`web/public/audio/music/${name}.mp3`), loop = loopOf(new Uint8Array(f).buffer);
+      const { end } = loop(1000), { start } = loop(1000), length = end - start; // far too long: the silence is still in it
+      expect(start, name).toBeCloseTo(1105 / 44100, 5);
+      const cut = loop(length); // cut off by the browser already
+      expect(cut.start, name).toBe(0);
+      expect(cut.end, name).toBeCloseTo(length, 5);
+      if (name === 'way-out') expect(length).toBeCloseTo(222.857, 3); // 104 bars at 112
+    }
+    expect(loopOf(new ArrayBuffer(500))(3)).toEqual({ start: 0, end: 3 }); // not known: the whole of it
   });
 });
 
