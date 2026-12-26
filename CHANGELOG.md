@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.12.2 (2026-12-26)
+
+### 🐛 Bug fixes
+
+- Music loops without falling silent for a moment, most noticeable on iPhone and iPad ([`06a4f80`](https://github.com/MaSch0212/games/commit/06a4f803179026ecc883201f5ee24f2f8f37df54)) by @claude
+- Icons and the games' pictures no longer pop in a moment late when you switch between pages ([`dd93d60`](https://github.com/MaSch0212/games/commit/dd93d608fbc0c894681b53afa624beb68eaecd97)) by @claude
+
 ## v1.12.1 (2026-12-25)
 
 ### 💎 Improvements
