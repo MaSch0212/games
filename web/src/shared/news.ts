@@ -19,7 +19,7 @@ export type News = {
    * that one first started on the server (shared/versions.ts); before that, or offline, no date.
    */
   after: string;
-  /** an icon of web/public/icons.svg: stands in the picture's place on a phone on its side when there is no picture */
+  /** an icon of web/src/shared/icons.svg: stands in the picture's place on a phone on its side when there is no picture */
   icon: string;
   /** a picture above the text (16:9), e.g. a game's cover */
   image?: string;

@@ -1,6 +1,6 @@
 // The small signs of a level: its difficulty, its stars, its badges. The same in every game.
 import { Index, Show } from 'solid-js';
-import { Icon, ICONS } from '../Icon';
+import { Icon, iconHref } from '../Icon';
 import { createI18n } from '../i18n';
 import './signs.css';
 
@@ -20,7 +20,7 @@ export const TierBars = (props: { tier: number; name: string; size?: number }) =
 export const Stars = (props: { n: number; tip?: boolean; size?: number }) => (
   <span class="ui-stars" classList={{ 'ui-stars-tip': props.tip }} role="img" aria-label={t(props.tip ? 'starsTip' : 'stars', { n: props.n })} style={{ '--h': `${props.size ?? 16}px` }}>
     <Index each={[0, 1, 2]}>
-      {(i) => <svg classList={{ 'ui-on': i() < props.n }} style={{ '--n': i() }} aria-hidden="true"><use href={`${ICONS}#star`} /></svg>}
+      {(i) => <svg classList={{ 'ui-on': i() < props.n }} style={{ '--n': i() }} aria-hidden="true"><use href={iconHref('star')} /></svg>}
     </Index>
   </span>
 );

@@ -923,7 +923,7 @@ can be won gets its par and difficulty and can be played and shared for good (`/
 
 ## Icons
 
-Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`), `lantern`, `chest` and `pickaxe` are our own, and all are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.
+Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`), `lantern`, `chest` and `pickaxe` are our own, and all are in the sprite `web/src/shared/icons.svg`, which comes with the app's code and is put into the page once (`showIcons` in `web/src/shared/Icon.tsx`), so nothing is loaded from the internet and no icon pops in when the view changes.
 Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.
 
 ## Sound and music
