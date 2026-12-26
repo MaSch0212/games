@@ -113,3 +113,33 @@ test('jewels are heard the moment they touch down, not when all is still', async
   sfx.mockReset();
   renderer.destroy();
 });
+
+test('a move that joins is shown at once and only once, also while another one that joined is still on its way', async () => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({} as Record<string, unknown>, { get: (o, k) => (k in o ? o[k as string] : () => gradient) });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const { createRenderer } = await import('./renderer.js');
+  const L = loadLevel({ rows: Array.from({ length: 6 }, () => '*.'.repeat(6)), colors: 5, seed: 1, goals: { points: 1e6 }, moves: 9 }), state = initialState(L), stage = document.createElement('div');
+  Object.defineProperties(stage, { clientWidth: { value: 400 }, clientHeight: { value: 400 } });
+  const renderer = createRenderer(document.createElement('canvas'), stage, L, {});
+  renderer.load(state);
+  const swap = (a: number) => ({ kind: 'swap', a, b: a + 1 }), [first, second, third] = [swap(0), swap(12), swap(24)];
+  const trades = () => sfx.mock.calls.filter(([name]) => name === 'trade').length;
+  let next = [first];
+  sfx.mockClear();
+  const through = renderer.run(() => { const moves = next; next = []; return moves.length ? { moves, step: null, shuffled: false, state, factor: 1 } : null; });
+  await vi.advanceTimersByTimeAsync(100);
+  renderer.join(second); next = [second];
+  expect(trades()).toBe(2); // not only when the first is through
+  expect([12, 13, 24].map((i) => renderer.resting(i))).toEqual([false, false, true]);
+  await vi.advanceTimersByTimeAsync(110); // the first is through, the second not yet
+  renderer.join(third); next = [third];
+  await vi.advanceTimersByTimeAsync(1000);
+  await through;
+  expect(trades()).toBe(3);
+  renderer.destroy();
+});

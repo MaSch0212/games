@@ -155,7 +155,11 @@ A move used to be worked out whole at once, and pressing the board again jumped 
 change under the finger. The owner's wish: the board follows what is shown, nothing is skipped, and a move made during a
 cascade counts for it, in all six modes.
 
-- Jewels at rest can be swapped (or turned) while others are cleared or fall. The move is made when the bit being shown ends.
+- Jewels at rest can be swapped (or turned) while others are cleared or fall. They change places at
+  once (or swing back at once); what they clear comes when the bit being shown ends. Two special jewels go off alone: such a
+  swap beside another move is framed until its turn comes.
+- A swipe or tap on a jewel that is just landing, or towards one that is not at rest yet, waits for it, up to half a second after the
+  finger is up (`WAIT_MS`): on a touch screen the gesture is often over before the jewel has landed. Then it sounds refused.
 - What it lines up is the next step of the cascade, with that step's points, and keeps it going. Points grow up to the 8th step
   (`TOP_STEP`): quick moves could go on for ever. A swap that lines up nothing swings back and holds nothing up.
 - Every move costs what it always does (a fuse's number, one of Dig's moves, Rush's heat). But a fuse runs out, the lanterns

@@ -55,6 +55,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let C = TRAYS[theme()], scale = 40, raf = 0, idleTimer = 0, due = 0, dead = false;
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
   let playing = null; // { phases, at, t0, state, done, more }
+  /** Moves made while something else is shown: their jewels change places at once. { move, slide, t0 } */
+  let early = [];
+  let held = []; // cells of moves that have to wait: framed
   let nudge = null; // a swap that lines up nothing: { a, b, t0 }, the two swing out and back, whatever else goes on
   let times = 1; // what the points of the move being shown are multiplied with
   let floats = [], sparks = []; // (one can be due later: its t0 lies ahead)
@@ -275,14 +278,17 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   // ---- a move as phases: what each shows (`draw`, k from 0 to 1) and leaves behind (`end`) ----
   const ALL = new Set(Array.from({ length: L.cols * L.rows }, (_, i) => i));
-  const resting = (i) => !playing?.phases[playing.at]?.busy.has(i);
+  const resting = (i) => !early.some((e) => e.slide.busy.has(i)) && !(playing && playing.phases.some((p, n) => n >= playing.at && p.busy.has(i)));
+  /** Whether a jewel is on its way into cell i just now. */
+  const landing = (i) => early.some((e) => e.slide.busy.has(i)) || !!playing?.phases[playing.at]?.lands?.has(i);
   /** Every cell but those in `skip`, at rest. */
-  const rest = (skip) => { for (let i = 0; i < cells.length; i++) if (!skip.has(i)) gem(i, ...mid(i)); };
+  const rest = (skip) => { for (let i = 0; i < cells.length; i++) if (!skip.has(i) && !early.some((e) => e.slide.busy.has(i))) gem(i, ...mid(i)); };
   const slide = (pairs, dur, ease) => ({
     dur, busy: new Set(pairs.flatMap(([a, b]) => [a, b])), to: (i) => pairs.find(([a]) => a === i)?.[1] ?? i,
-    draw(k) {
-      const e = ease(k), skip = new Set(pairs.map(([a]) => a));
-      rest(skip);
+    draw(k) { rest(new Set(pairs.map(([a]) => a))); this.over(k); },
+    /** Only the jewels that move. */
+    over(k) {
+      const e = ease(k);
       for (const [a, b, arc] of pairs) {
         const [x0, y0] = mid(a), [x1, y1] = mid(b);
         if (!arc) { gem(a, x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); continue; }
@@ -423,6 +429,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (due > was) sound('settle', { gain: 0.8, rate: 0.92 + Math.random() * 0.2 });
     };
     return {
+      lands: new Set([...step.fell.map(([, b]) => b), ...step.spawned.map((s) => s.at)]),
       dur, busy: new Set([...step.fell.flat(), ...step.spawned.map((s) => s.at)]), to: (i) => way.get(i) ?? i,
       start() { if (reducedMotion) sound('settle'); }, // (there is no fall to see)
       draw(k) {
@@ -443,15 +450,30 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       },
     };
   }
-  /** The moves (several only in the modes: they never share a cell) and what comes of them. */
-  function phasesOf(result, moves) {
-    const phases = [], turned = L.turn;
+  /** The jewels of these moves change places. */
+  function trading(moves) {
     const pairs = moves.flatMap((m) => {
       if (m.kind === 'swap') return [[m.a, m.b], [m.b, m.a]];
       const b = blockAt(L, m.at), [x, y] = mid(m.at);
       return b.map((i, k) => [i, b[(k + 1) % 4], [x + 0.5, y + 0.5]]);
     });
-    if (pairs.length) phases.push({ ...slide(pairs, SWAP_MS + (turned ? 50 : 0), inOut), start: () => sound('trade', ...(turned ? [{ rate: 0.85 }] : [])) });
+    return { ...slide(pairs, SWAP_MS + (L.turn ? 50 : 0), inOut), start: () => sound('trade', ...(L.turn ? [{ rate: 0.85 }] : [])) };
+  }
+  /** What is left of the moves shown early, together with those that are new (`fresh`): the board has them once it is through. */
+  function landed(fresh) {
+    const now = performance.now(), was = early.slice(), left = Math.max(0, ...was.map((e) => e.t0 + e.slide.dur - now)), more = fresh.length ? trading(fresh) : null;
+    const dur = Math.max(left, more?.dur ?? 0);
+    return {
+      dur, busy: new Set([...was.flatMap((e) => [...e.slide.busy]), ...(more?.busy ?? [])]), to: (i) => more?.to(i) ?? i,
+      start() { more?.start(); },
+      draw(k) { if (more) more.draw(Math.min(1, (k * dur) / more.dur)); else rest(new Set()); },
+      end() { more?.end(); for (const e of was) e.slide.end(); early = early.filter((e) => !was.includes(e)); },
+    };
+  }
+  /** The moves (several only in the modes: they never share a cell) and what comes of them. */
+  function phasesOf(result, moves) {
+    const phases = [], fresh = moves.filter((m) => !early.some((e) => e.move === m));
+    if (early.length) phases.push(landed(fresh)); else if (fresh.length) phases.push(trading(fresh));
     for (const step of result.steps) {
       if (step.cleared.length || step.hit.length) phases.push(clearing(step));
       if (step.out.length) phases.push(leaving(step));
@@ -470,6 +492,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     p.at++; p.t0 = t;
     if (p.at >= p.phases.length && p.more) { p.phases = bit(p); p.at = 0; }
     if (p.at < p.phases.length) p.phases[p.at].start?.(); else finish();
+    opts.onStep?.();
   }
   /** The phases of the next bit of a move that goes on bit by bit; none: it is through. */
   function bit(p) {
@@ -485,7 +508,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function finish() {
     const p = playing;
     if (!p) return;
-    playing = null; pim.look = null;
+    playing = null; pim.look = null; early = [];
     if (p.more) { selected = -1; for (let b; (b = p.more());) p.state = b.state; }
     if (p.state) { cells = p.state.cells.slice(); frost = p.state.frost.slice(); }
     p.done();
@@ -527,6 +550,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const box = L.turn ? 2 : 1;
     if (cursor >= 0 && (!playing || playing.more) && (!L.turn || blockAt(L, cursor))) { ring(cursor, box, box, 'rgba(12, 16, 30, 0.85)', 0.15); ring(cursor, box, box, '#ffffff', 0.07); }
     if (selected >= 0 && resting(selected)) { ring(selected, 1, 1, 'rgba(60, 30, 0, 0.6)', 0.14); ring(selected, 1, 1, '#ffc768', 0.08); }
+    for (const i of held) ring(i, 1, 1, '#ffc768', 0.08);
     if (tip && !playing) {
       const p = reducedMotion ? 1 : 0.55 + 0.45 * Math.sin((t - tipT0) / 200);
       ctx.globalAlpha = p;
@@ -564,6 +588,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     tray();
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
+    for (const e of early) e.slide.over(Math.max(0, Math.min(1, (t - e.t0) / e.slide.dur)));
     if (!playing) shine(t);
     marks(t);
     if (!opts.bare) drawPim(t);
@@ -602,7 +627,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   return {
     /** Shows a state at once. */
-    load(st) { finish(); nudge = null; cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; fx = []; shocks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
+    load(st) { finish(); nudge = null; held = []; cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; fx = []; shocks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
     /** Shows a move (the engine's result of it). Resolves once it is through, or at once when something newer cuts it short. */
     play(result, move) { finish(); selected = -1; tip = null; times = 1; return start(phasesOf(result, [move]), result.state); },
     /**
@@ -616,6 +641,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       while (p.more) phases.push(...bit(p));
       return start(phases, p.state);
     },
+    /** A move that joins what is being shown: its jewels change places at once, what comes of it follows with a next bit of `run`. */
+    join(move) { const s = trading([move]); early.push({ move, slide: s, t0: performance.now() }); s.start(); tip = null; loop(); },
+    /** Frames the cells of moves that are taken, but have to wait. */
+    hold(list) { held = list; wake(); },
     /** A swap that lines up nothing: the two swing out and back. */
     refuse(a, b) {
       sound('bump', { gain: 0.6 });
@@ -627,6 +656,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     playing: () => !!playing,
     /** Whether nothing happens to cell i just now: neither cleared nor falling. */
     resting,
+    landing,
+    /** Calls `f` whenever something has been shown, and other jewels may be at rest now. */
+    onStep(f) { opts = { ...opts, onStep: f }; },
     select(i) { if (i >= 0 && i !== selected) sound('gem'); selected = i; wake(); },
     /** The jewel that is picked up; -1: none. */
     selected: () => selected,

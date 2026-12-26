@@ -216,7 +216,9 @@ test('a move made while the last is still shown skips nothing: it joins the casc
   expect(resting.length).toBeLessThan(64);
   let bit = stepRun(joinRun(run, first)!)!.run;
   const second = (movesOf(bit.L, bit.state) as Move[]).find((m) => m.kind === 'swap' && resting.includes(m.a) && resting.includes(m.b))!;
+  const join = vi.spyOn(input.h.renderer(), 'join');
   input.h.move(second);
+  expect(join).toHaveBeenCalledExactlyOnceWith(second); // its jewels change places at once
   expect(input.h.renderer().playing()).toBe(true);
   expect(arcade.total('zen')).toBe(total); // still under way
   bit = joinRun(bit, second)!;

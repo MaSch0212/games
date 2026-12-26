@@ -1,7 +1,8 @@
 // The modes on screen: a run without a level (core/arcade.js). Zen adds up its points, the others end
 // and count the best run; every board but Rush's is kept on the device and goes on next time.
-// A move is worked out as it is shown, bit by bit (core/arcade.js stepRun). One made meanwhile waits for the end of the bit
-// being shown and joins there. The points count, and the board is kept, once all is still, or when the player leaves.
+// A move is worked out as it is shown, bit by bit (core/arcade.js stepRun). One made meanwhile joins at once, and its jewels
+// change places at once; what it clears comes with the next bit.
+// The points count, and the board is kept, once all is still, or when the player leaves.
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { fmtTime, myRank } from '../../leaderboard/boards';
 import { signInEnabled } from '../../shared/account';
@@ -60,7 +61,9 @@ export function Arcade(props: { mode: Mode }) {
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let moveNo = 0; // what is shown of a move may be cut short by a new run
   let ended = false, timer = 0;
-  /** Moves made while something was shown, each with the jewels it is meant for. */
+  /** Moves that have joined since the last bit: what they clear comes with the next. */
+  let joined: Move[] = [];
+  /** Moves that cannot join yet (two special jewels go off alone), each with the jewels it is meant for. */
   let waiting: { move: Move; cells: number[] }[] = [];
   /** Of the move under way: its steps, how many moves it is, the points before it. */
   let steps: NonNullable<ReturnType<typeof stepRun>>['step'][] = [], moves = 0, before = run().points;
@@ -76,17 +79,36 @@ export function Arcade(props: { mode: Mode }) {
   function refuse(m: Move) {
     if (m.kind === 'swap' && [m.a, m.b].every((i) => movable(run().state.cells[i]!))) renderer!.refuse(m.a, m.b); else sfx('bump');
   }
+  const holdWaiting = () => renderer!.hold(waiting.flatMap((w) => cellsOf(run().L, w.move)));
+  /** A move becomes part of the run; false when it is not allowed. */
+  function join(m: Move) {
+    const after = joinRun(run(), m);
+    if (!after) { refuse(m); return false; }
+    if (!moves) before = run().points;
+    moves++;
+    joined.push(m);
+    setRun(after);
+    return true;
+  }
+  /** Set when a move that has joined goes off alone. */
+  let alone = false;
   async function move(m: Move) {
     if (blocked()) return;
     const cells = cellsOf(run().L, m);
     if (renderer!.playing()) {
-      if (cells.every((i) => renderer!.resting(i))) waiting.push({ move: m, cells: cells.map((i) => run().state.cells[i]!) }); else sfx('bump');
+      if (!cells.every((i) => renderer!.resting(i))) { sfx('bump'); return; }
+      const spark = isSpark(run().state, m);
+      if (alone || waiting.length || (spark && joined.length)) {
+        if (!joinRun(run(), m)) { refuse(m); return; }
+        waiting.push({ move: m, cells: cells.map((i) => run().state.cells[i]!) });
+        holdWaiting();
+      } else if (join(m)) { alone = spark; renderer!.join(m); }
       return;
     }
-    if (!joinRun(run(), m)) { refuse(m); return; }
+    joined = []; waiting = []; alone = false;
+    if (!join(m)) return;
     const no = ++moveNo;
     wantTip = false;
-    waiting = [{ move: m, cells: cells.map((i) => run().state.cells[i]!) }];
     if (rush && !started()) startClock();
     await renderer!.run(() => (no === moveNo ? next() : null));
     if (no !== moveNo) return;
@@ -95,28 +117,22 @@ export function Arcade(props: { mode: Mode }) {
 
   /** The next bit to show: the moves made meanwhile, then what comes of them and of what was under way. Null: all is still. */
   function next() {
-    let r = run();
-    const joined: Move[] = [], taken = new Set<number>();
-    while (waiting.length && !ended) {
-      const { move: m, cells } = waiting[0]!, at = cellsOf(r.L, m);
-      // together only what does not touch; two special jewels go off alone
-      if (joined.length && (isSpark(r.state, m) || at.some((i) => taken.has(i)))) break;
+    while (waiting.length && !ended && !alone) {
+      const { move: m, cells } = waiting[0]!, at = cellsOf(run().L, m), spark = isSpark(run().state, m);
+      if (joined.length && (spark || at.some((i) => joined.some((o) => cellsOf(run().L, o).includes(i))))) break;
       waiting.shift();
-      if (at.some((i, k) => run().state.cells[i] !== cells[k])) continue; // its jewels have gone meanwhile
-      const spark = isSpark(r.state, m), after = joinRun(r, m);
-      if (!after) { refuse(m); continue; }
-      r = after;
-      joined.push(m);
-      for (const i of at) taken.add(i);
-      if (spark) break;
+      if (at.some((i, k) => run().state.cells[i] !== cells[k])) { sfx('bump'); continue; } // its jewels have gone meanwhile
+      if (join(m)) alone = spark;
     }
+    holdWaiting();
+    const r = run(), now = joined;
+    joined = []; alone = false;
     if (!r.live) return null;
-    if (joined.length) { if (!moves) before = run().points; moves += joined.length; }
     const { factor } = r.live as { factor: number }, s = stepRun(r);
     if (s.step) steps.push(s.step);
     setRun(s.run);
     if (!s.run.live) settled();
-    return { moves: joined, step: s.step, shuffled: s.shuffled, state: s.run.state, factor };
+    return { moves: now, step: s.step, shuffled: s.shuffled, state: s.run.state, factor };
   }
   /** All is still: the points count, and the board is kept, whether it has all been shown or not. */
   function settled() {
@@ -165,6 +181,7 @@ export function Arcade(props: { mode: Mode }) {
         // no more moves, but what is under way goes on and counts
         ended = true;
         waiting = [];
+        holdWaiting();
         if (!next.live) end = finish();
         if (!renderer!.playing()) showEnd(end!);
         return;
@@ -189,7 +206,7 @@ export function Arcade(props: { mode: Mode }) {
     clearTimeout(clock);
     if (run().state.moves && !quiet) sfx('restart');
     moveNo++;
-    ended = false; end = null; waiting = []; steps = []; moves = 0; wantTip = false;
+    ended = false; end = null; waiting = []; joined = []; alone = false; steps = []; moves = 0; wantTip = false;
     setOver(null); setStarted(false); setRank(0);
     setRun(next);
     if (!rush) { const kept = arcade.board(mode); stored = kept && { ...kept }; }

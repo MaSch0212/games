@@ -9,10 +9,12 @@ function board(turn = false) {
   const canvas = document.createElement('canvas'), move = vi.fn();
   let selected = -1;
   const falling = new Set<number>();
-  const renderer = { resting: (i: number) => !falling.has(i), setCursor() {}, select: (i: number) => { selected = i; }, selected: () => selected, cellAt: (x: number, y: number) => x < 0 || y < 0 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100) };
+  let step = () => {};
+  const landing = new Set<number>();
+  const renderer = { onStep: (f: () => void) => { step = f; }, landing: (i: number) => landing.has(i), resting: (i: number) => !falling.has(i), setCursor() {}, select: (i: number) => { selected = i; }, selected: () => selected, cellAt: (x: number, y: number) => x < 0 || y < 0 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100) };
   detach = attachInput(canvas, { renderer: () => renderer as never, blocked: () => false, size: { cols: 4, rows: 4, turn }, movable: (i) => i !== 15, move });
   const at = (type: string, x: number, y: number, pointerId = 1, pointerType = 'touch') => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId, isPrimary: pointerId === 1, pointerType }));
-  return { move, renderer, falling, at, tap: (x: number, y: number) => { at('pointerdown', x, y); at('pointerup', x, y); } };
+  return { move, renderer, falling, landing, step: () => step(), at, tap: (x: number, y: number) => { at('pointerdown', x, y); at('pointerup', x, y); } };
 }
 const press = (key: string, repeat = false) => window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }));
 
@@ -95,4 +97,35 @@ test('while jewels fall, those at rest are swapped; one that is held is swapped 
   expect(move).toHaveBeenCalledTimes(1);
   falling.clear(); renderer.select(4); at('pointermove', 91, 50);
   expect(move).toHaveBeenLastCalledWith({ kind: 'swap', a: 4, b: 5 });
+});
+
+test('a swipe that is over before its jewels have come to rest is made once they have, soon enough', () => {
+  vi.useFakeTimers();
+  try {
+    const { move, falling, landing, step, renderer, at, tap } = board();
+    const swipe = () => { at('pointerdown', 50, 50); at('pointermove', 90, 50); at('pointerup', 90, 50); };
+    falling.add(1); swipe(); // the neighbour is busy
+    expect(move).not.toHaveBeenCalled();
+    falling.clear(); step();
+    expect(move).toHaveBeenLastCalledWith({ kind: 'swap', a: 0, b: 1 });
+    falling.add(0); landing.add(0); swipe(); // the jewel itself is landing
+    expect(move).toHaveBeenCalledTimes(1);
+    falling.clear(); landing.clear(); step();
+    expect(move).toHaveBeenCalledTimes(2);
+    falling.add(1); swipe(); vi.advanceTimersByTime(600); falling.clear(); step(); // too late
+    expect(move).toHaveBeenCalledTimes(2);
+    expect(renderer.selected()).toBe(-1);
+    falling.add(0); swipe(); falling.clear(); step(); // it was being cleared: nothing to hold
+    expect(move).toHaveBeenCalledTimes(2);
+    tap(50, 50); falling.add(1); landing.add(1); tap(150, 50); falling.clear(); step(); // tapped one after the other
+    expect(move).toHaveBeenCalledTimes(3);
+  } finally { vi.useRealTimers(); }
+});
+
+test('a block that is tapped before it has come to rest turns once it has', () => {
+  const { move, falling, step, tap } = board(true);
+  falling.add(6); tap(150, 150);
+  expect(move).not.toHaveBeenCalled();
+  falling.clear(); step();
+  expect(move.mock.calls).toEqual([[{ kind: 'turn', at: 5 }]]);
 });
