@@ -1,6 +1,6 @@
 // Optional five stars after solving a level. The vote stays visible on a replay.
 import { createSignal, For } from 'solid-js';
-import { ICONS } from '../../shared/Icon';
+import { iconHref } from '../../shared/Icon';
 import { t } from '../i18n';
 import { rate, ratingOf } from '../state/ratings';
 import type { LevelDef } from '../state/types';
@@ -19,7 +19,7 @@ export function RateLevel(props: { level: LevelDef }) {
           {(n) => (
             <button type="button" classList={{ on: n <= vote() }} disabled={vote() > 0} data-sfx="choose" aria-pressed={n === vote()}
               aria-label={t('rate.give', { n })} onClick={() => give(n)}>
-              <svg aria-hidden="true"><use href={`${ICONS}#star`} /></svg>
+              <svg aria-hidden="true"><use href={iconHref('star')} /></svg>
             </button>
           )}
         </For>

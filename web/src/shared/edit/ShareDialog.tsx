@@ -3,7 +3,7 @@
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { providers, signedIn, signInHref, username, type Provider } from '../account';
 import { providerName } from '../account-ui';
-import { Icon, ICONS } from '../Icon';
+import { Icon, iconHref } from '../Icon';
 import { layout } from '../layout';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -43,7 +43,7 @@ export function ShareDialog(props: {
   // signing in leaves the app: the level is saved first, and only then it is known where to come back to
   const SignIn = (p: { by: Provider; only: boolean }) => (
     <a class={`ui-btn ui-pill ${p.only ? 'ui-gold' : 'ui-raised'}`} href={signInHref(p.by)} rel="nofollow external" onClick={(e) => { e.currentTarget.href = signInHref(p.by, { returnTo: props.address() }); }}>
-      <Show when={p.only} fallback={<svg class="ui-i" aria-hidden="true"><use href={`${ICONS}#logo-${p.by}`} /></svg>}><Icon name="user-round" class="ui-i" /></Show>
+      <Show when={p.only} fallback={<svg class="ui-i" aria-hidden="true"><use href={iconHref(`logo-${p.by}`)} /></svg>}><Icon name="user-round" class="ui-i" /></Show>
       <span class="ui-btn-text">{p.only ? t('signIn') : providerName(p.by)}</span>
     </a>
   );
