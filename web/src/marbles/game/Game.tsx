@@ -70,11 +70,11 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const stuck = () => stuckHere() && !session.won() && !session.lost();
   const limits = starLimits(def.par, def.room);
   /** The stars a win would have so far. */
-  const stars = () => (session.taps() ? starsFor(session.made(), def.par, def.room) : 3);
+  const stars = () => (session.lost() ? 0 : session.taps() ? starsFor(session.made(), def.par, def.room) : 3);
   const [trays, setTrays] = createSignal(false);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   /** which message is open, at its tool; a move closes it */
-  const [note, setNote] = createSignal<'tip' | 'stuck' | null>(null);
+  const [note, setNote] = createSignal<'tip' | 'stuck' | 'full' | null>(null);
   const toggleNote = (n: 'tip' | 'stuck') => setNote((v) => (v === n ? null : n));
   const [tipBtn, setTipBtn] = createSignal<HTMLButtonElement>(), [stuckBtn, setStuckBtn] = createSignal<HTMLButtonElement>();
   const others = signInEnabled() && !props.builtBy && !props.onDevice
@@ -109,7 +109,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const [tipBusy, setTipBusy] = createSignal(false), [tipNote, setTipNote] = createSignal<string | null>(null), [tipsTaken, setTipsTaken] = createSignal(0);
   let tipRequest = 0;
   const setTip = (m: Tap) => { setTipSignal(m); renderer?.setTip(m); };
-  const noTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); setTip(-1); if (note() === 'tip') setNote(null); };
+  const noTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); setTip(-1); if (note() === 'tip' || note() === 'full') setNote(null); };
   const tipsAllowed = () => (testing() ? Infinity : tipLimit(B.boxes.length));
   const tipsLeft = () => Math.max(0, tipsAllowed() - tipsTaken());
   const tipTitle = () => (tipsLeft() === Infinity ? t('tipUnlimited') : tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
@@ -204,7 +204,14 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     if (first && !props.builtBy) petted();
   }
   /** What the marbles do on their way. */
+  /** A belt that is just full looks like the end, and is not: said the first time. */
+  function tellFull() {
+    if (save.seen('full') || load(B, session.state()) !== B.room || session.won() || session.lost() || stuck() || note() || overlayOpen()) return;
+    save.markSeen(['full']);
+    setNote('full');
+  }
   function heard(h: Heard) {
+    if (h.kind === 'rest') tellFull();
     const s = heardSound(h, row);
     if (s) sfx(s.id, s);
     row = h.kind === 'full' ? row + 1 : h.kind === 'rest' ? 0 : row;
@@ -318,6 +325,9 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
       </div>
       <Show when={note() === 'tip' && tipNote()}>
         <ToolBubble anchor={tipBtn()} kind="tip" icon="lightbulb" onClose={() => setNote(null)}>{tipNote()}</ToolBubble>
+      </Show>
+      <Show when={note() === 'full'}>
+        <ToolBubble anchor={tipBtn()} kind="tip" icon="lightbulb" onClose={() => setNote(null)}>{t('fullNote')}</ToolBubble>
       </Show>
       <Show when={note() === 'stuck' && stuck()}>
         <ToolBubble anchor={stuckBtn()} kind="bad" icon="alert" live="assertive" onClose={() => setNote(null)}

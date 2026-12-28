@@ -10,7 +10,7 @@ import { save } from '../state/save';
 import { FEATURES } from '../core/features.js';
 
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
-vi.mock('./renderer', () => ({ createRenderer: () => new Proxy({ cellAt: () => -1, settled: (done: () => void) => { done(); } } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }) }));
+vi.mock('./renderer', () => ({ createRenderer: (_c: unknown, _s: unknown, { hear }: { hear: (h: { kind: 'rest' }) => void }) => new Proxy({ cellAt: () => -1, settled: (done: () => void) => { done(); }, show: () => hear({ kind: 'rest' }) } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }) }));
 const { Game } = await import('./Game');
 
 const level = (more: Partial<MarblesLevel>): MarblesLevel => ({ id: 'test', rows: ['12'], parts: [], covers: [], lanes: ['111', '222'], room: 4, par: 1, tier: 2, label: 'Medium', features: [], ...more });
@@ -72,11 +72,22 @@ test('a level left in the middle goes on where it was, unless it was made anew s
 test('a belt that runs over loses the level; Undo goes back to where it can be won', async () => {
   await open(narrow);
   keys('e', 'ArrowLeft', 'Enter', 'ArrowLeft', 'e', 'ArrowLeft', 'Enter');
-  await screen.findByText('The belt is full!', {}, { timeout: 3000 });
+  await screen.findByText('The belt ran over!', {}, { timeout: 3000 });
   expect(save.isDone(narrow)).toBe(false);
   fireEvent.keyDown(window, { key: 'z' });
-  await waitFor(() => expect(screen.queryByText('The belt is full!')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('The belt ran over!')).toBeNull());
   await waitFor(() => expect(Number(belt())).toBeLessThan(18));
+});
+
+test('a belt that is just full is not lost, which is said once', async () => {
+  await open(level({ ...narrow, id: 'justfull', room: 3 }));
+  keys('e', 'ArrowLeft', 'Enter');
+  await screen.findByText(/^The belt is full, but you haven’t lost/);
+  keys('z');
+  await waitFor(() => expect(screen.queryByText(/^The belt is full, but/)).toBeNull());
+  keys('e', 'ArrowLeft', 'Enter');
+  await waitFor(() => expect(belt()).toBe('9'));
+  expect(screen.queryByText(/^The belt is full, but/)).toBeNull();
 });
 
 // the blue box waits behind the red one: with yellow open first there is no room for red any more

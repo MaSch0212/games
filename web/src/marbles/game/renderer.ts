@@ -44,7 +44,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   let B: Board, S: State, view: View, g: Geometry, run: Run, tile = 40, raf = 0, due = 0, last = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
   let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null, hissT0 = -Infinity, petT0 = -Infinity, heartT0 = -Infinity;
-  let marks: Marks | null = null, tip = -1, cursor = -1, over = false, rewindT0 = -1e9, spin = 0, done = 0;
+  let mood: PimMood = 'fine', marks: Marks | null = null, tip = -1, cursor = -1, over = false, rewindT0 = -1e9, spin = 0, done = 0;
   /** Wool whose ball was found: it lies there until the ball arrives. */
   let loosened = new Map<number, number>();
   let waiting: { f: () => void; timer: ReturnType<typeof setTimeout> }[] = [];
@@ -168,8 +168,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   /** The belt, the marbles, the trays and the crank. */
   function drawMachine(c: Ctx, now: number, t: number) {
     drawBelt(c, g, t, run.phase);
+    // full is not lost: gold until nothing helps any more
     const full = run.over || (run.resting && run.ring.every(Boolean));
-    if (full) { c.strokeStyle = `rgba(255,86,86,${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
+    if (full) { c.strokeStyle = `rgba(${run.over || mood === 'worried' ? '255,86,86' : '255,201,60'},${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
     // the lanes, the trays behind the foot out of sight
     if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3, stars ? 0.11 : 0);
     if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars, !!B.moons);
@@ -418,7 +419,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       const r = canvas.getBoundingClientRect(), cx = (x - r.left) / tile + g.box.x, cy = (y - r.top) / tile + g.box.y;
       return !!run && cx >= g.laneX(0) - LANE / 2 && cx <= g.laneX(g.L - 1) + LANE / 2 && cy >= g.trays - 0.3 && cy <= g.foot + 0.4;
     },
-    setMood(m: PimMood) { pim?.setMood(m); wake(); },
+    setMood(m: PimMood) { mood = m; pim?.setMood(m); stale = true; wake(); },
     cheer() { pim?.cheer(); wake(); },
     /** The help: what its step speaks of. */
     setMarks(m: Marks | null) { marks = m; wake(); },
