@@ -18,6 +18,7 @@ import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { StarMeter } from '../../shared/play/StarMeter';
 import { WinDialog, type WinNumber, type WinProps } from '../../shared/play/WinDialog';
+import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { leftHanded } from '../../shared/prefs';
 import { Icon } from '../../shared/Icon';
 import { playLayout } from '../../shared/layout';
@@ -51,11 +52,11 @@ const LEVELS_BACK = (): Back => ({ href: `/jewels${filterQuery()}`, label: t('ta
 
 /**
  * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
- * onNext: what "Next level" does (none: no such button). daily: the date of a daily challenge (a win on that day on this
+ * onNext: what "Next level" does (none: no such button). nextHref: the address it leads to (none: the way back's). daily: the date of a daily challenge (a win on that day on this
  * device is on time). builtBy: a level a player built (the Workshop): it counts for no achievement, and nobody's
  * results are shown. onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
  */
-export function Game(props: { def: JewelLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
+export function Game(props: { def: JewelLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextHref?: () => string; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def, navigate = useNavigate(), L = loadLevel(def), puzzle = !!def.goals.clear;
   const [state, setState] = createSignal<State>(initialState(L));
   /** The board as it is on screen: the goals and the points follow a move once it has been shown. */
@@ -109,7 +110,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   // what was played so far, for the next visit; nothing before the first move and after the last
   const level = JSON.stringify([def.rows, def.frost, def.colors, def.seed, def.goals, def.moves, def.turn]);
   let moves: string[] = [];
-  const keep = () => { if (moves.length && !done()) plays.store(def.id, { moves, level, undone: usedUndo() } satisfies Kept); else plays.clear(def.id); };
+  const keep = () => { if (moves.length && !done()) plays.store(def.id, { moves, level, undone: usedUndo() } satisfies Kept); else plays.clear(def.id); if (done() && isWon(L, state())) noteWon(props.nextHref?.() ?? way.href); };
 
   /** Makes a move: it counts at once, and is shown to its end before the player can make the next (attachInput below). */
   async function move(m: Move) {
@@ -163,6 +164,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   }
   function restart() {
     stopJingle();
+    forgetWon();
     if (history().length) sfx('restart');
     moves = [];
     had = saved();

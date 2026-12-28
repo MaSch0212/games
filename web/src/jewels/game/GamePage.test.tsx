@@ -68,11 +68,13 @@ test('the goal reached, the win counts at once and the level goes on; it is show
   await wait(3000);
   expect(screen.getByText(/You’ve won!/)).toBeTruthy();
   expect([heard.includes('win'), screen.queryByRole('dialog'), finish()]).toEqual([false, null, null]);
+  expect(localStorage.getItem('games.won')).toBeNull(); // the app opened again here goes on with this level
   await all((moves as Move[]).slice(goal), play);
   expect(movesShown()).toBe(0);
   await wait();
   expect(screen.getByRole('dialog', { name: 'Level won' })).toBeTruthy();
   expect(save.best(def.id)).toBe(replay(L, moves)!.score);
+  expect(JSON.parse(localStorage.getItem('games.won')!)[0]).toBe(location.pathname);
 });
 test('won and left in the middle, the level goes on where it was', async () => {
   const def = make(first, 'w3', { stars: [1, 1e6, 2e6] }), { moves, goal } = whole(def);

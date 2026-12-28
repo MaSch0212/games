@@ -171,6 +171,7 @@ test('the win: mistakes, what 3 stars take, the time against the target, and the
   for (const c of caps()) say(c, !!board.honey[c]);
   const win = within(await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 3000 }));
   win.getByText('mistakes');
+  expect(JSON.parse(localStorage.getItem('games.won')!)).toEqual(['/hive/level/1', '/hive']); // (without a next level's address: the way back's)
   win.getByText('time / target');
   fireEvent.click(win.getByRole('button', { name: 'Next level' }));
   expect(next).toHaveBeenCalled();

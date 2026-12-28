@@ -20,6 +20,7 @@ import { useArmed } from '../../shared/play/PlayMenu';
 import type { Room } from '../../shared/play/room';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
+import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { Button } from '../../shared/ui/Button';
 import { Bubble } from '../../shared/ui/Bubble';
 import { overlayOpen } from '../../shared/ui/overlay';
@@ -89,12 +90,12 @@ type Wrong = { cell: number; honey: boolean; from: string[]; total: boolean; tec
 
 /**
  * kind and num: the level in the head ("Level" "3", "Daily" "23 Dec"); full: num in full; by: its author or its year.
- * onNext: what "Next level" does (none: no such button). back: where the way back leads. builtBy: a level a player built
+ * onNext: what "Next level" does (none: no such button). nextHref: the address it leads to (none: the way back's). back: where the way back leads. builtBy: a level a player built
  * (the Workshop): it counts for no achievement (the Workshop's own count from its lists), and nobody's results are shown.
  * onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
  * campaign: a level of the campaign, which teaches: it never asks whether the player would rather learn there first.
  */
-export function Game(props: { def: HiveLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
+export function Game(props: { def: HiveLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextHref?: () => string; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def;
   const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/hive/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => made(r.mistakes ?? 0, r.seconds), badges: [t('flawless'), t('swift')] }, progressSync) : undefined;
@@ -300,6 +301,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     showWrong(null); setTip(null); showTip(false);
     if (!props.builtBy) levelWon(play.mistakes, peeked);
     const r = save.recordWin(def, play.mistakes, seconds, !!props.daily && props.daily === localToday(today()), tipUsed());
+    noteWon(props.nextHref?.() ?? way.href);
     renderer?.celebrate();
     jingle('win', 0.1);
     const text = tipUsed() ? t('win.textTip') : r.swift ? t('win.textSwift') : r.flawless ? t('win.textFlawless', { t: clock(def.par) }) : r.stars < 3 ? t('win.textStars', { n: def.stars[1] }) : t('win.text3');
@@ -318,6 +320,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
 
   function restart() {
     stopJingle();
+    forgetWon();
     heard('restart');
     clearTimeout(winTimer);
     run(false);

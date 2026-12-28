@@ -14,6 +14,7 @@ import { PlayFrame, RestartTool, Tool, Value } from '../../shared/play/PlayFrame
 import { StarMeter } from '../../shared/play/StarMeter';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
+import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { colourShapes, leftHanded } from '../../shared/prefs';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
@@ -52,12 +53,12 @@ const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || und
 
 /**
  * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
- * onNext: what "Next level" does (none: no such button). back: where the way back leads (the campaign's levels by
+ * onNext: what "Next level" does (none: no such button). nextHref: the address it leads to (none: the way back's). back: where the way back leads (the campaign's levels by
  * default). daily: the date of a daily challenge (a win on that day on this device is on time). builtBy: a level a player
  * built (the Workshop): it counts for no achievement, and nobody's results are shown. onDevice: a level made here
  * (Endless): the server does not know it, so it has no results of others.
  */
-export function Game(props: { def: BubbleLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
+export function Game(props: { def: BubbleLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextHref?: () => string; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -287,6 +288,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
 
   function restart() {
     stopJingle();
+    forgetWon();
     if (history().length) sfx('restart');
     shotNo++;
     steps = [];
@@ -311,6 +313,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   function record() {
     const s = state();
     const r = save.recordWin(def, finalScore(L, s), s.shots, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    noteWon(props.nextHref?.() ?? way.href);
     if (!props.builtBy) levelWon(shotsLeft(L, s), usedSwap());
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());

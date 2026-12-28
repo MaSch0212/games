@@ -28,7 +28,7 @@ export function HolidayGamePage() {
         const next = nextHolidayLevel(l, testing() ? '9999-12-31' : today());
         return (
           <Game def={l} kind={t('holiday.' + l.holiday)} num={String(l.n)} by={String(l.year)} back={back()}
-            onNext={next ? () => toNext(`/escape/holiday/${next.id}`) : undefined} />
+            nextHref={next ? () => `/escape/holiday/${next.id}` : undefined} onNext={next ? () => toNext(`/escape/holiday/${next.id}`) : undefined} />
         );
       }}
     </PlayLoad>

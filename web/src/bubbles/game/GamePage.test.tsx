@@ -177,6 +177,7 @@ test('a won level cannot be undone while the win is still on its way', async () 
   expect((tool(/^Undo/) as HTMLButtonElement).disabled).toBe(true);
   key('z');
   expect(plate()).toBe('8 left');
+  expect(JSON.parse(localStorage.getItem('games.won')!)).toEqual(['/bubbles/level/1', '/bubbles']);
   await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 9000 });
   expect(plate()).toBe('8 left');
 }, 15000); // the bubbles left over are counted first

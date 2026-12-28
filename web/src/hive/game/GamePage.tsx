@@ -2,7 +2,7 @@
 import { useNavigate, useParams } from '@solidjs/router';
 import { useNext } from '../../shared/back';
 import { createMemo, Show } from 'solid-js';
-import { filterIn, filterQuery } from '../../shared/LevelFilters';
+import { filterIn, filterQuery, type FilterMode } from '../../shared/LevelFilters';
 import { usePageClass } from '../../shared/page';
 import { missing } from '../state/filters';
 import { testing } from '../../crates/state/testing';
@@ -20,6 +20,15 @@ function nextIndex(i: number, filter = filterIn(location.search)) {
   return LEVELS.findIndex((l, k) => k > i && save.isDone(l) && missing(filter, l));
 }
 
+/**
+ * The address of that level; for none, the overview's. `first`: the level was not won before; then the first one not won
+ * yet, as the levels after it may be won already (the campaign's order changed once: core/campaign.js, mixed).
+ */
+const after = (i: number, filter: FilterMode, first: boolean) => {
+  const open = first && filter === 'all' && !testing() ? LEVELS.findIndex((l) => !save.isDone(l)) : -1, k = open >= 0 ? open : nextIndex(i, filter);
+  return k >= 0 ? `/hive/level/${k + 1}${filterQuery(filter)}` : `/hive${filterQuery(filter)}`;
+};
+
 export function GamePage() {
   const filter = filterIn(location.search);
   usePageClass('game', t('title'));
@@ -33,9 +42,9 @@ export function GamePage() {
   });
   return (
     <Show when={{ i: index() }} keyed>
-      {({ i }) => (
+      {({ i, first = !save.isDone(LEVELS[i]) }: { i: number; first?: boolean }) => (
         <Game def={LEVELS[i]} kind={t('level')} num={String(i + 1)} campaign
-          onNext={i < LEVELS.length - 1 ? () => { const k = nextIndex(i, filter); if (k >= 0) toNext(`/hive/level/${k + 1}${filterQuery(filter)}`); else navigate(`/hive${filterQuery(filter)}`); } : undefined} />
+          nextHref={() => after(i, filter, first)} onNext={i < LEVELS.length - 1 ? () => { const to = after(i, filter, first); if (to.startsWith('/hive/level/')) toNext(to); else navigate(to); } : undefined} />
       )}
     </Show>
   );

@@ -242,6 +242,7 @@ test('the win dialog leads back to the overview tab the level is on', async () =
   await vi.waitFor(() => expect(moves()).toBe('0'));
   for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
   const back = await screen.findByRole('button', { name: 'Back: Levels' }, { timeout: 2000 });
+  expect(JSON.parse(localStorage.getItem('games.won')!)[0]).toBe('/crates/level/2'); // where the app opened again goes on from
   fireEvent.click(back);
   await vi.waitFor(() => expect(location.pathname).toBe('/crates'));
 });

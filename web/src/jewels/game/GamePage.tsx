@@ -2,7 +2,7 @@
 import { useNavigate, useParams } from '@solidjs/router';
 import { useNext } from '../../shared/back';
 import { createMemo, Show } from 'solid-js';
-import { filterIn, filterQuery } from '../../shared/LevelFilters';
+import { filterIn, filterQuery, type FilterMode } from '../../shared/LevelFilters';
 import { usePageClass } from '../../shared/page';
 import { missing } from '../state/filters';
 import { testing } from '../../crates/state/testing';
@@ -20,6 +20,9 @@ function nextIndex(i: number, filter = filterIn(location.search)) {
   return LEVELS.findIndex((l, k) => k > i && save.isDone(l) && missing(filter, l));
 }
 
+/** The address of that level; for none, the overview's. */
+const after = (i: number, filter: FilterMode) => { const k = nextIndex(i, filter); return k >= 0 ? `/jewels/level/${k + 1}${filterQuery(filter)}` : `/jewels${filterQuery(filter)}`; };
+
 export function GamePage() {
   const filter = filterIn(location.search);
   usePageClass('game', t('title'));
@@ -35,7 +38,7 @@ export function GamePage() {
     <Show when={{ i: index() }} keyed>
       {({ i }) => (
         <Game def={LEVELS[i]!} kind={t('level')} num={String(i + 1)} campaign
-          onNext={i < LEVELS.length - 1 ? () => { const k = nextIndex(i, filter); if (k >= 0) toNext(`/jewels/level/${k + 1}${filterQuery(filter)}`); else navigate(`/jewels${filterQuery(filter)}`); } : undefined} />
+          nextHref={() => after(i, filter)} onNext={i < LEVELS.length - 1 ? () => { const to = after(i, filter); if (to.startsWith('/jewels/level/')) toNext(to); else navigate(to); } : undefined} />
       )}
     </Show>
   );

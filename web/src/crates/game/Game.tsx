@@ -24,6 +24,7 @@ import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, RestartTool, Tool, Value, type PlayLevel } from '../../shared/play/PlayFrame';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
+import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { t, tr } from '../i18n';
@@ -213,6 +214,7 @@ export function Game(props: { level: GameLevel }) {
   /** A fresh attempt. `resume`: when the level is opened, one that was left in the middle goes on. */
   function start(resume = false) {
     stopJingle();
+    if (!resume) forgetWon();
     if (session.moves() > 0) sfx('restart');
     clearTimeout(winTimer);
     setWin(null);
@@ -252,6 +254,7 @@ export function Game(props: { level: GameLevel }) {
     const hadOptimal = save.optimal(def.id);
     const onTime = level.mode === 'daily' && level.date === localToday(); // won on the challenge's own day
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed(), onTime);
+    noteWon(nextHref() ?? backOf(level.mode, ownBack).href);
     tracker?.win({ def, moves: session.moves(), usedUndo: session.usedUndo(), usedTip: tipUsed(), flawless: result.flawless });
     const hadBadge = save.flawless(def.id);
     years.record(now(), { id: def.id, moves: session.moves(), stars: result.stars, flawless: result.flawless, optimal: result.optimal });
@@ -317,10 +320,15 @@ export function Game(props: { level: GameLevel }) {
     afterUndo();
   };
 
+  /** The address of the level that follows, when there is one already. */
+  const nextHref = () => {
+    if (level.mode === 'campaign') { const k = nextIndex(); return k >= 0 ? `/crates/level/${k + 1}${filterQuery(filter)}` : undefined; }
+    return level.mode === 'holiday' && level.next ? `/crates/holiday/${level.next}` : undefined;
+  };
   function next() {
-    if (level.mode === 'campaign') { const k = nextIndex(); if (k >= 0) toNext(`/crates/level/${k + 1}${filterQuery(filter)}`); }
-    else if (level.mode === 'holiday') { if (level.next) toNext(`/crates/holiday/${level.next}`); }
-    else setGenerating(true); // over the win: Cancel leads back to it
+    const to = nextHref();
+    if (to) toNext(to);
+    else if (level.mode === 'endless') setGenerating(true); // over the win: Cancel leads back to it
   }
 
   const closeTutorial = () => {

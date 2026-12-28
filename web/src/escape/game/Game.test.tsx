@@ -53,6 +53,7 @@ test('both out in two moves: the win has three stars and both badges, and is kep
   const win = await screen.findByRole('dialog', {}, { timeout: 3000 });
   within(win).getByRole('img', { name: 'Flawless' });
   expect([save.best('test'), save.flawless('test'), save.optimal('test')]).toEqual([2, true, true]);
+  expect(JSON.parse(localStorage.getItem('games.won')!)).toEqual(['/escape/level/1', '/escape']);
   fireEvent.click(within(win).getByRole('button', { name: /^Next level/ }));
   expect(next).toHaveBeenCalled();
 });
