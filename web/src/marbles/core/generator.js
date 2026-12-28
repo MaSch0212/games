@@ -22,6 +22,8 @@ export const PLAN = {
 };
 /** Free places the best way leaves on the belt, at least (threes), so the stars differ, and how full it gets at least, per tier: with less nothing would have to be thought over. */
 const SPARE = 2, FULL = [0, 1, 2, 3, 3, 4];
+/** And how many at most: were there more, nearly every win would be far from the best. */
+const WIDE = 4;
 
 /** An outline: 1 where the board is, mirrored left to right, every cell reached from the row above the funnel. */
 export function drawShape(rng, w, h, want) {
@@ -346,7 +348,7 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, aim = 
     if (best && best.off <= cur.off) continue;
     const { room } = cur.level, B = compile(cur.level), r = solve(B, undefined, { beam });
     // (a level so small that its belt never fills cannot leave more)
-    if (r.status !== 'solved' || r.peak > Math.max(1, room - (tier > 1 ? SPARE : 1)) || r.peak < (plan.full ?? FULL[tier])) continue;
+    if (r.status !== 'solved' || r.peak > Math.max(1, room - (tier > 1 ? SPARE : 1)) || r.peak < (plan.full ?? FULL[tier]) || (tier > 1 && room - r.peak > WIDE)) continue;
     best = { ...cur, par: Math.max(1, r.peak * 3), solution: r.taps, exact: cur.rating.tier === tier };
     if (best.exact && best.off < DONE) break;
   }
