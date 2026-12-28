@@ -75,9 +75,9 @@ type game struct {
 }
 
 // games, in the order the app shows them. A new game adds its own function here.
-var ranked = []game{{games.Crates.ID, crates}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}, {games.Jewels.ID, jewels}, {games.Escape.ID, escape}}
+var ranked = []game{{games.Crates.ID, crates}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}, {games.Jewels.ID, jewels}, {games.Escape.ID, escape}, {games.Marbles.ID, marbles}}
 
-// Points per campaign level of a game of moves (Crates, and Escape, which is about as hard): 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
+// Points per campaign level of a game of moves (Crates, and Escape and Marbles, which are about as hard): 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
 // star and 12 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
 // undo or a tip). The campaign and the holiday levels count and, at half the points, the daily challenges (late solves
 // too, so players who join later can catch up): the same levels for everyone, and nobody can add more. Players' own
@@ -109,6 +109,11 @@ func crates(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 
 func escape(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	return movesStats(ctx, d, games.Escape)
+}
+
+// marbles: the result is how full the belt ever was, by the same rule as moves.
+func marbles(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+	return movesStats(ctx, d, games.Marbles)
 }
 
 // movesStats adds up every ranked player's stats on the levels of g, a game of moves, that count (countedIn), and tells

@@ -112,6 +112,7 @@ func run(port, dataDir, webDir string, dev bool) error {
 	go daily.RunHive(ctx, database)     // Hive's
 	go daily.RunJewels(ctx, database)   // Jewels'
 	go daily.RunEscape(ctx, database)   // Escape's
+	go daily.RunMarbles(ctx, database)  // Marbles'
 	accounts := auth.New(database, signIn)
 	if names := accounts.Enabled(); len(names) > 0 {
 		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), cmp.Or(signIn.PublicURL, "this address (test sign-in)"))

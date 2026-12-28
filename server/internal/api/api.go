@@ -88,6 +88,7 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		"GET /api/hive/levels/shared":    func(ctx context.Context, d *sql.DB) (any, error) { return community.ListHive(ctx, d) },
 		"GET /api/jewels/levels/shared":  func(ctx context.Context, d *sql.DB) (any, error) { return community.ListJewels(ctx, d) },
 		"GET /api/escape/levels/shared":  func(ctx context.Context, d *sql.DB) (any, error) { return community.ListEscape(ctx, d) },
+		"GET /api/marbles/levels/shared": func(ctx context.Context, d *sql.DB) (any, error) { return community.ListMarbles(ctx, d) },
 	} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			all, err := list(r.Context(), d)
@@ -125,6 +126,7 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		"GET /api/hive/daily": daily.ReleasedHive, "GET /api/hive/holidays": daily.ReleasedHiveHolidays,
 		"GET /api/jewels/daily": daily.ReleasedJewels, "GET /api/jewels/holidays": daily.ReleasedJewelsHolidays,
 		"GET /api/escape/daily": daily.ReleasedEscape, "GET /api/escape/holidays": daily.ReleasedEscapeHolidays,
+		"GET /api/marbles/daily": daily.ReleasedMarbles, "GET /api/marbles/holidays": daily.ReleasedMarblesHolidays,
 	} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			levels, err := list(r.Context(), d, time.Now())

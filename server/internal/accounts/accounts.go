@@ -202,7 +202,7 @@ func Delete(ctx context.Context, d *sql.DB, user int64) error {
 	}
 	defer tx.Rollback()
 	// the level rows stay (progress and ratings point at them), but nobody is offered them any more
-	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('community', 'bubbles-community', 'hive-community', 'jewels-community', 'escape-community')
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('community', 'bubbles-community', 'hive-community', 'jewels-community', 'escape-community', 'marbles-community')
 		AND id IN (SELECT id FROM user_levels WHERE user_id = ?)`, user); err != nil {
 		return err
 	}

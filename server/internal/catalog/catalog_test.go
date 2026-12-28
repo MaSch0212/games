@@ -139,8 +139,31 @@ func TestEmbeddedFilesImport(t *testing.T) {
 	if n := count(d, `SELECT COUNT(DISTINCT layout_hash) FROM levels WHERE collection = 'escape-campaign' AND active = 1`); n != 710 {
 		t.Fatalf("%d campaign levels of Escape", n)
 	}
+	if n := count(d, `SELECT COUNT(DISTINCT layout_hash) FROM levels WHERE collection = 'marbles-campaign' AND active = 1`); n != 710 {
+		t.Fatalf("%d campaign levels of Marbles", n)
+	}
 	if jewels := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'jewels-campaign' AND active = 1`); jewels != 240 {
 		t.Fatalf("%d campaign levels of Jewels", jewels)
+	}
+}
+
+// Every part of a Marbles layout counts for its hash.
+func TestMarblesHashParts(t *testing.T) {
+	hash := func(parts, covers, lanes []string, room int) string {
+		return LayoutHash([]string{"A2"}, MarblesHashParts(parts, covers, lanes, room)...)
+	}
+	parts, covers, lanes := []string{"A1?"}, []string{"p0011:1"}, []string{"111", "222"}
+	seen := map[string]bool{
+		hash(parts, covers, lanes, 6):                  true,
+		hash([]string{"A1"}, covers, lanes, 6):         true,
+		hash(parts, nil, lanes, 6):                     true,
+		hash(parts, covers, []string{"222", "111"}, 6): true,
+		hash(parts, covers, []string{"111222"}, 6):     true,
+		hash(parts, covers, lanes, 7):                  true,
+		LayoutHash([]string{"A2"}):                     true,
+	}
+	if len(seen) != 7 {
+		t.Fatalf("%d hashes of 7 layouts", len(seen))
 	}
 }
 

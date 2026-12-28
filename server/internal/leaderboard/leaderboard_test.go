@@ -86,10 +86,10 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 15 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
-		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "jewels" || boards[4].Mode != "" || boards[5].Game != "escape" || boards[5].Mode != "" || boards[6].Game != "hive" || boards[6].Mode != "legacy" || boards[6].Unit != "" ||
-		boards[7].Game != "bubbles" || boards[7].Mode != "zen" || boards[7].Unit != "points" || boards[8].Mode != "rush" || boards[8].Unit != "ms" ||
-		boards[9].Game != "jewels" || boards[9].Mode != "classic" || boards[9].Unit != "points" || boards[12].Mode != "whirl" || boards[13].Mode != "lanterns" || boards[14].Mode != "dig" {
+	if len(boards) != 16 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+		boards[3].Game != "hive" || boards[3].Mode != "" || boards[4].Game != "jewels" || boards[4].Mode != "" || boards[5].Game != "escape" || boards[5].Mode != "" || boards[6].Game != "marbles" || boards[6].Mode != "" || boards[7].Game != "hive" || boards[7].Mode != "legacy" || boards[7].Unit != "" ||
+		boards[8].Game != "bubbles" || boards[8].Mode != "zen" || boards[8].Unit != "points" || boards[9].Mode != "rush" || boards[9].Unit != "ms" ||
+		boards[10].Game != "jewels" || boards[10].Mode != "classic" || boards[10].Unit != "points" || boards[13].Mode != "whirl" || boards[14].Mode != "lanterns" || boards[15].Mode != "dig" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {
@@ -170,7 +170,7 @@ func TestModeBoards(t *testing.T) {
 		}
 		return out
 	}
-	zen, rush := boards[7], boards[8]
+	zen, rush := boards[8], boards[9]
 	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("zen: %v, want %v", got, want)
 	}
@@ -267,7 +267,7 @@ func TestTheNextPlayerAheadOnEveryKindOfBoard(t *testing.T) {
 			t.Errorf("%s: %+v", boards[i].Game, me)
 		}
 	}
-	rush := boards[8]
+	rush := boards[9]
 	if rush.Me == nil || rush.Me.Next == nil || *rush.Me.Next != (Next{1, "Ann", 29_500}) {
 		t.Errorf("rush: %+v", rush.Me)
 	}
