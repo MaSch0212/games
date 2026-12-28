@@ -1,16 +1,17 @@
 // What the editor's tools do to a level. The level stands on a sheet as large as a board may be, at its lower edge (the funnel is
-// there) and in the middle, all wall but for what is drawn; `cropped` is the level itself. Its trays are not drawn but dealt by
-// the app (`dealt`), so they always fit the boxes. Nothing here changes a level: each function answers a new one, or the same when nothing happens.
+// there) and in the middle, all wall but for what is drawn; `cropped` is the level itself. Its trays are dealt by
+// the app (`dealt`), so they always fit the boxes; what the player does with them is in trays.ts. Nothing here changes a level: each function answers a new one, or the same when nothing happens.
 import { COLORS, compile, LETTERS, MAX_BOXES, MAX_SIDE, readCover, readLane, readPart, trimmed, writeCover, writePart } from '../core/board.js';
 import { dealTo } from '../core/generator.js';
 import type { BoxPart, CoverKind, CoverPart, GiverPart, Layout, Part } from '../core/types';
+import type { TrayTool } from './trays';
 
 export type FieldTool = 'box' | 'empty' | 'tube' | 'feeder' | 'gear' | 'chest' | 'erase';
 export type BoxTool = 'hidden' | 'arrow' | 'key' | 'tied' | 'geode';
 export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack';
-export type ToolId = FieldTool | BoxTool | CoverTool;
-/** Those with a picture drawn by the game: all but the eraser. */
-export type DrawnTool = Exclude<ToolId, 'erase'>;
+export type ToolId = FieldTool | BoxTool | CoverTool | TrayTool;
+/** Those with a picture of a little level: all but the eraser and the tray tools. */
+export type DrawnTool = Exclude<ToolId, 'erase' | TrayTool>;
 export const FIELD: FieldTool[] = ['box', 'empty', 'tube', 'feeder', 'gear', 'chest', 'erase'];
 export const ON_BOXES: BoxTool[] = ['hidden', 'arrow', 'key', 'tied', 'geode'];
 export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack'];

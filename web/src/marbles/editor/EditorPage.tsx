@@ -1,6 +1,6 @@
 // The level editor (/marbles/editor and /marbles/editor/<id>): the board is drawn as the game shows it, the app deals
-// trays that fit the boxes, the solver checks the level and its best solution can be played. Everything round the board, saving, playing and
-// sharing is the shared frame's (shared/edit/); what the tools do is in tools.ts.
+// trays that fit the boxes (they can be dragged into another order and changed one by one), the solver checks the level and its best solution can be played. Everything round the board, saving, playing and
+// sharing is the shared frame's (shared/edit/); what the tools do is in tools.ts and trays.ts.
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack } from 'solid-js';
 import { between } from '../../crates/editor/view';
 import { username } from '../../shared/account';
@@ -13,12 +13,13 @@ import type { Solution as Player } from '../../shared/edit/SolutionPlayer';
 import { strokes, type Press } from '../../shared/edit/strokes';
 import type { ToolGroup } from '../../shared/edit/ToolSheet';
 import { usePageClass } from '../../shared/page';
+import { Button } from '../../shared/ui/Button';
 import { theme } from '../../shared/theme';
-import { MAX_BOXES } from '../core/board.js';
+import { MAX_BOXES, readLane } from '../core/board.js';
 import { LABELS } from '../core/classify.js';
 import type { Layout, Tap } from '../core/types';
 import { levelPicture } from '../game/level-picture';
-import { drawField, drawLanes, fieldBox, geometryOf, viewOfLayout } from '../game/paint';
+import { drawCoupling, drawField, drawTray, fieldBox, geometryOf, LANE, STEP, viewOfLayout } from '../game/paint';
 import { t, tr } from '../i18n';
 import { check, keyOf, knownCheck, stored, type CheckResult } from '../state/checker';
 import { fill } from '../state/fill';
@@ -28,12 +29,13 @@ import { howCards } from './how';
 import { beltPicture, lanesPicture, toolPicture, toolSign, trayPicture } from './pictures';
 import { Playback } from './Playback';
 import { blank, cellCount, COLOUR_IDS, COLOURED, COVERS, coverAt, cropped, type Dealing, dealingOf, dealt, draw, faults, FIELD, isTap, LANES, MIN_FILL, MIXES, MOST_GIVEN, N, ON_BOXES, ROOMS, sheetOf, type Stroke, tap, type ToolId, TRAYS } from './tools';
+import { isTrayTool, mended, moveTray, type Refused, type Spot, tapTray, TRAY_TOOLS } from './trays';
 import './editor.css';
 
 const CHECK_AFTER = 400; // ms from the last change to its check
 const MOST_CELL = 58; // px
 /** Rows of trays shown below the sheet, and the cells they take. */
-const TRAY_ROWS = 3, BELOW = 2.5;
+const TRAY_ROWS = 4, BELOW = 3.2;
 const BACK = () => ({ href: '/marbles#workshop', label: t('tabWorkshop') });
 
 export function EditorPage() {
@@ -69,7 +71,9 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   const kinds = (ids: ToolId[]) => ids.map((id) => ({ id, name: t(`tool.${id}`), about: id === 'erase' ? undefined : t(`about.${id}`), picture: () => toolSign(id, colour()) }));
   // ---- the trays: the app deals them ----
   const [dealing, setDealing] = createSignal<Dealing>(dealingOf(level()));
-  const withTrays = (l: Layout) => dealt(l, dealing());
+  // an order made by hand (or saved) stays when the boxes change, as far as the trays still fit; Undo brings the dealt one back, and it is dealt again
+  const own = new Set<string>(props.id ? [level().lanes.join()] : []), keepOwn = (l: Layout) => { own.add(l.lanes.join()); return l; };
+  const withTrays = (l: Layout) => (l.lanes.length && own.has(l.lanes.join()) ? keepOwn(mended(l)) : dealt(l, dealing()));
   function deal(change: Partial<Dealing>) { const d = { ...dealing(), ...change }; setDealing({ ...d, seed: d.seed + 1 }); ed.history.commit(dealt(sheet(), dealing(), true)); }
   const MIXED: Record<Dealing['mix'], number[][]> = { low: [[1, 1, 1], [2, 2, 2], [4, 4, 4]], mid: [[1, 1, 2], [2, 4, 4], [4, 2, 1]], high: [[1, 2, 4], [4, 1, 2], [2, 4, 1]] };
   const three = { tablet: 3, 'tablet-side': 3, desktop: 3 };
@@ -78,6 +82,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
     { id: 'field', name: t('group.field'), tools: kinds(FIELD) },
     { id: 'boxes', name: t('group.box'), tools: kinds(ON_BOXES) },
     { id: 'covers', name: t('group.cover'), tools: kinds(COVERS) },
+    { id: 'tray', name: t('group.tray'), tools: kinds(TRAY_TOOLS), columns: { tablet: 4, 'tablet-side': 4, desktop: 4 } },
     { id: 'room', name: t('group.room'), tools: ROOMS.map((id) => ({ id, name: String(Number(id) * 3), full: t('marblesN', { n: Number(id) * 3 }), picture: () => beltPicture(Number(id)) })), own: { get value() { return `${sheet().room}`; }, onPick: (id) => ed.history.commit({ ...sheet(), room: Number(id) }) }, columns: { tablet: 3, 'tablet-side': 5, desktop: 5 } },
     { id: 'lanes', name: t('group.lanes'), tools: LANES.map((id) => ({ id, name: id, full: t('lanesN', { n: id }), picture: () => lanesPicture(Number(id), [[1, 2], [2, 1]]) })), own: { get value() { return `${dealing().lanes}`; }, onPick: (id) => deal({ lanes: Number(id) }) }, columns: { tablet: 4, 'tablet-side': 4, desktop: 4 } },
     { id: 'mix', name: t('group.mix'), tools: MIXES.map((id) => ({ id, name: t(`mix.${id}`), about: t('about.mix'), picture: () => lanesPicture(3, MIXED[id]) })), own: { get value() { return dealing().mix; }, onPick: (id) => deal({ mix: id as Dealing['mix'] }) }, columns: three },
@@ -136,7 +141,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
       onClear={() => ed.history.commit(blank())} clearable={keyOf(sheet()) !== keyOf(blank())}
       how={{ key: 'games.marbles.editorTips', cards: howCards(), auto: true }} message={message()} onMessage={() => setMessage(null)}>
       <Show when={solution()} keyed fallback={<Board sheet={sheet()} still={!draws()} drawing={ed.history.drawing()} tool={tool()} colour={colour()} label={t('board')}
-        onDraw={(l) => ed.history.draw(l)} onTap={(l) => ed.history.commit(withTrays(l))} onEnd={() => { ed.history.draw(withTrays(sheet())); ed.history.end(); }} onCancel={() => ed.history.cancel()} say={setMessage} />}>
+        onDraw={(l) => ed.history.draw(l)} onTap={(l) => ed.history.commit(withTrays(l))} onEnd={() => { ed.history.draw(withTrays(sheet())); ed.history.end(); }} onCancel={() => ed.history.cancel()} onTrays={(l) => ed.history.commit(keepOwn(l))} say={setMessage} />}>
         {(s) => <Playback level={s.level} taps={s.taps} at={at()} />}
       </Show>
       <Show when={generating()}>
@@ -149,16 +154,64 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
 
 type BoardProps = {
   sheet: Layout; still: boolean; drawing: boolean; tool: ToolId; colour: number; label: string;
-  onDraw: (l: Layout) => void; onTap: (l: Layout) => void; onEnd: () => void; onCancel: () => void; say: (message: string) => void;
+  onDraw: (l: Layout) => void; onTap: (l: Layout) => void; onEnd: () => void; onCancel: () => void; onTrays: (l: Layout) => void; say: (message: string) => void;
 };
 
-/** The sheet as it is drawn, a dot at each corner of the cells that can be drawn on, and below it the trays that come first. */
+/** The sheet as it is drawn, a dot at each corner of the cells that can be drawn on, and below it the trays, a few rows of them at a time: any tool drags them, the tray tools change one with a tap. */
 function Board(props: BoardProps) {
   let box!: HTMLDivElement, canvas!: HTMLCanvasElement;
   const [size, setSize] = createSignal({ w: 0, h: 0 }, { equals: (a, b) => a.w === b.w && a.h === b.h });
   const [hover, setHover] = createSignal(-1);
   const F = fieldBox({ W: N, H: N });
   const cell = createMemo(() => Math.max(1, Math.floor(Math.min(size().w / F.w, size().h / (F.h + BELOW), MOST_CELL))));
+
+  // ---- the trays ----
+  const trays = createMemo(() => viewOfLayout(props.sheet, true).lanes), longest = () => Math.max(0, ...trays().map((l) => l.length));
+  const geo = createMemo(() => geometryOf(viewOfLayout(props.sheet, true), TRAY_ROWS)), TOP = F.y + F.h + 0.6; // the middle of the first row
+  const [row, setRow] = createSignal(0), first = () => Math.min(row(), most()), most = () => Math.max(0, longest() - TRAY_ROWS);
+  const scroll = (by: number) => setRow(Math.max(0, Math.min(most(), first() + by)));
+  const [under, setUnder] = createSignal<Spot | null>(null, { equals: (a, b) => a?.lane === b?.lane && a?.i === b?.i });
+  const [held, setHeld] = createSignal<{ from: Spot; x: number; y: number; moved: boolean } | null>(null);
+  const inCells = (p: { x: number; y: number }) => ({ x: (p.x - canvas.offsetLeft) / cell() + F.x, y: (p.y - canvas.offsetTop) / cell() + F.y });
+  const trayAt = (p: { x: number; y: number }): Spot | null => {
+    const { x, y } = inCells(p), g = geo(), lane = Math.floor((x - g.laneX(0)) / LANE + 0.5), r = Math.floor((y - TOP) / STEP + 0.5), i = r + first();
+    return r >= 0 && r < TRAY_ROWS && trays()[lane]?.[i] ? { lane, i } : null;
+  };
+  /** Where a tray held there would go. */
+  const goal = (at: { x: number; y: number }): Spot => {
+    const lane = Math.max(0, Math.min(trays().length - 1, Math.round((at.x - geo().laneX(0)) / LANE)));
+    return { lane, i: Math.max(0, Math.min(trays()[lane]!.length, first() + Math.max(0, Math.min(TRAY_ROWS, Math.ceil((at.y - TOP) / STEP))))) };
+  };
+  const did = (r: Layout | Refused) => { if (typeof r === 'string') props.say(t(`tray.${r}`)); else if (r !== props.sheet) props.onTrays(r); };
+  // held above or below what is seen, the rows go on
+  createEffect(on(() => !!held()?.moved, (on) => {
+    if (!on) return;
+    const timer = setInterval(() => { const h = held(); if (h) scroll(h.y < TOP - STEP * 0.6 ? -1 : h.y > TOP + (TRAY_ROWS - 0.4) * STEP ? 1 : 0); }, 170);
+    onCleanup(() => clearInterval(timer));
+  }));
+  function paintTrays(g: CanvasRenderingContext2D, t1: number) {
+    const k = geo(), h = held(), up = h?.moved ? h : null, over = under(), at = (lane: number, i: number): [number, number] => [k.laneX(lane) * t1, (TOP + (i - first()) * STEP) * t1];
+    const seen = (i: number) => i >= first() && i < first() + TRAY_ROWS;
+    trays().forEach((lane, l) => lane.forEach((tr, i) => {
+      if (!seen(i)) return;
+      const [x, y] = at(l, i);
+      g.save(); g.translate(x, y); if (up?.from.lane === l && up.from.i === i) g.globalAlpha = 0.25; drawTray(g, tr, t1, i === 0, 0, true); g.restore();
+    }));
+    const joined = new Map<string, Spot>();
+    props.sheet.lanes.forEach((x, lane) => (readLane(x) ?? []).forEach((tr: { link: string }, i: number) => {
+      const o = tr.link ? joined.get(tr.link) : undefined;
+      if (tr.link && !o) joined.set(tr.link, { lane, i });
+      if (!o || (!seen(i) && !seen(o.i))) return;
+      const [ax, ay] = at(o.lane, o.i), [bx, by] = at(lane, i);
+      g.save(); g.beginPath(); g.rect(-t1 * 2, (TOP - STEP / 2) * t1, t1 * (N + 4), TRAY_ROWS * STEP * t1); g.clip(); drawCoupling(g, ax + 0.33 * t1, ay, bx - 0.33 * t1, by, t1); g.restore();
+    }));
+    g.strokeStyle = '#ffb547'; g.fillStyle = '#ffb547'; g.lineWidth = 2;
+    if (over && !up && !props.still && seen(over.i)) { const [x, y] = at(over.lane, over.i); g.beginPath(); g.roundRect(x - 0.49 * t1, y - 0.27 * t1, 0.98 * t1, 0.68 * t1, 0.12 * t1); g.stroke(); }
+    if (!up) return;
+    const to = goal(up), [x, y] = at(to.lane, to.i);
+    g.beginPath(); g.roundRect(x - 0.5 * t1, y - (STEP / 2) * t1 - 1, t1, 5, 2.5); g.fill();
+    g.save(); g.translate(up.x * t1, (up.y - 0.1) * t1); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; drawTray(g, trays()[up.from.lane]![up.from.i]!, t1 * 1.08, up.from.i === 0, 0, true); g.restore();
+  }
 
   function paint() {
     const t1 = cell(), dpr = Math.min(3, window.devicePixelRatio || 1), W = F.w * t1, H = (F.h + BELOW) * t1, l = props.sheet, over = hover(), light = theme() === 'light';
@@ -170,8 +223,7 @@ function Board(props: BoardProps) {
     g.setTransform(dpr, 0, 0, dpr, -F.x * t1 * dpr, -F.y * t1 * dpr);
     const v = viewOfLayout(l, true);
     drawField(g, v, t1);
-    const k = geometryOf(v, TRAY_ROWS);
-    g.save(); g.translate(0, (F.y + F.h + 0.3 - (k.trays - 0.3)) * t1); drawLanes(g, v, k, t1); g.restore();
+    paintTrays(g, t1);
     if (props.still) return;
     g.fillStyle = light ? 'rgba(60, 68, 90, 0.4)' : 'rgba(190, 205, 240, 0.35)';
     for (let y = 1; y < N; y++) for (let x = 1; x < N; x++) if ([[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]].every(([a, b]) => l.rows[b!]?.[a!] === '#')) { g.beginPath(); g.arc(x * t1, y * t1, 1.7, 0, Math.PI * 2); g.fill(); }
@@ -188,7 +240,7 @@ function Board(props: BoardProps) {
   };
   const point = (c: number) => ({ x: c % N, y: Math.floor(c / N) });
 
-  let stroke: Stroke | null = null, last = -1;
+  let stroke: Stroke | null = null, last = -1, start = { x: 0, y: 0 };
   function one(c: number, first: boolean, down = false) {
     const d = draw(props.sheet, stroke!, c, first, down);
     stroke = d.stroke;
@@ -212,9 +264,12 @@ function Board(props: BoardProps) {
     createEffect(paint);
     const stop = strokes(box, {
       down(p) {
-        const c = cellAt(p);
-        if (props.still || c < 0) return null;
+        const c = cellAt(p), tray = trayAt(p);
+        if (props.still) return null;
+        if (tray) { setUnder(tray); setHeld({ from: tray, ...inCells(p), moved: false }); start = p; return 'draw'; }
+        if (c < 0) return null;
         setHover(-1);
+        if (isTrayTool(props.tool)) { props.say(t('tray.below')); return null; }
         if (isTap(props.tool)) { tapped(c, p); return null; }
         // (the right button erases; on a cover of the chosen kind it counts down)
         const id = props.tool as Stroke['tool'], down = p.erase && (COVERS as string[]).includes(id) && coverAt(props.sheet, c)?.kind === ({ plate: 'p', crate: 'c' } as Record<string, string>)[id];
@@ -224,16 +279,41 @@ function Board(props: BoardProps) {
         return 'draw';
       },
       move(p) {
+        const h = untrack(held);
+        if (h) { setHeld({ from: h.from, ...inCells(p), moved: h.moved || Math.hypot(p.x - start.x, p.y - start.y) > 7 }); return; }
         const c = cellAt(p);
         if (!stroke || c < 0 || c === last) return;
         for (const q of between(point(last), point(c))) one(q.y * N + q.x, false);
         last = c;
       },
-      up: () => { stroke = null; props.onEnd(); },
-      cancel: () => { stroke = null; props.onCancel(); },
-      hover: (p) => setHover(p && !untrack(() => props.still) ? cellAt(p) : -1),
+      up: () => {
+        const h = held();
+        if (!h) { stroke = null; props.onEnd(); return; }
+        const to = goal(h), id = props.tool;
+        setHeld(null); setUnder(null);
+        if (h.moved) did(moveTray(props.sheet, h.from, to));
+        else if (isTrayTool(id)) did(tapTray(props.sheet, id, h.from));
+        else props.say(t('tray.drag'));
+      },
+      cancel: () => { if (held()) { setHeld(null); return; } stroke = null; props.onCancel(); },
+      hover: (p) => { const off = !p || untrack(() => props.still); setHover(off ? -1 : cellAt(p)); setUnder(off ? null : trayAt(p)); },
     });
-    onCleanup(() => { stop(); ro?.disconnect(); });
+    const wheel = (e: WheelEvent) => { if (!most() || (e.clientY - canvas.getBoundingClientRect().top) / cell() + F.y < TOP - STEP) return; e.preventDefault(); scroll(Math.sign(e.deltaY)); };
+    box.addEventListener('wheel', wheel, { passive: false });
+    onCleanup(() => { stop(); box.removeEventListener('wheel', wheel); ro?.disconnect(); });
   });
-  return <div class="marbles-edit" ref={box} data-still={props.still ? '' : undefined}><canvas ref={canvas} role="img" aria-label={props.label} /></div>;
+  /** Beside the lanes, in px: the rows seen, and the way to the others. */
+  const beside = () => ({ left: `${(size().w - F.w * cell()) / 2 + (geo().laneX(trays().length - 1) + 0.62 - F.x) * cell()}px`, top: `${(size().h - (F.h + BELOW) * cell()) / 2 + (TOP - STEP / 2 - F.y) * cell()}px`, height: `${TRAY_ROWS * STEP * cell()}px` });
+  return (
+    <>
+      <div class="marbles-edit" ref={box} data-still={props.still ? '' : undefined} data-tray={held()?.moved ? 'held' : under() ? 'over' : undefined}><canvas ref={canvas} role="img" aria-label={props.label} /></div>
+      <Show when={most() > 0}>
+        <div class="marbles-edit-rows" style={beside()}>
+          <Button shape="round" icon="chevron-up" label={t('trayRowsUp')} disabled={first() === 0} onClick={() => scroll(1 - TRAY_ROWS)} />
+          <span>{first() + 1}–{first() + TRAY_ROWS}<small> / {longest()}</small></span>
+          <Button shape="round" icon="chevron-down" label={t('trayRowsDown')} disabled={first() === most()} onClick={() => scroll(TRAY_ROWS - 1)} />
+        </div>
+      </Show>
+    </>
+  );
 }

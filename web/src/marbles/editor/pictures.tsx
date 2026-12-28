@@ -4,8 +4,9 @@ import type { JSX } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import type { Layout } from '../core/types';
 import { levelPicture, pictureOf } from '../game/level-picture';
-import { drawBelt, drawCoupling, drawTray, geometryOf } from '../game/paint';
+import { drawCoupling, drawMarble, drawTray, geometryOf } from '../game/paint';
 import type { DrawnTool, Dealing, ToolId } from './tools';
+import { isTrayTool } from './trays';
 
 type Part = [Partial<Layout>, { x: number; y: number; w: number; h: number }];
 const ONE = { x: 0.96, y: 0.94, w: 1.08, h: 1.1 };
@@ -24,7 +25,8 @@ const OF: Record<DrawnTool, (c: number) => Part> = {
 };
 const NOTHING: Layout = { rows: [], parts: [], covers: [], lanes: [], room: 9 };
 export const toolPicture = (id: DrawnTool, color: number) => { const [l, box] = OF[id](color); return levelPicture({ ...NOTHING, ...l }, 52, 52, box); };
-export const toolSign = (id: ToolId, color: number): string | JSX.Element => (id === 'erase' ? <Icon name="eraser" class="ui-i" /> : toolPicture(id, color));
+const TRAY = { trayPlain: 'plain', trayHidden: 'veiled', trayLock: 'lock', trayJoin: 'coupled' } as const;
+export const toolSign = (id: ToolId, color: number): string | JSX.Element => (isTrayTool(id) ? trayPicture(TRAY[id]) : id === 'erase' ? <Icon name="eraser" class="ui-i" /> : toolPicture(id, color));
 
 /** One tray, plain, veiled or with a lock; two that are joined. */
 export function trayPicture(kind: Dealing['trays'] | 'lock', size = 52): string {
@@ -39,7 +41,12 @@ export function trayPicture(kind: Dealing['trays'] | 'lock', size = 52): string 
 /** A belt with room for `room` threes. */
 export function beltPicture(room: number): string {
   const g = geometryOf({ W: 3, H: 0, room, lanes: [[], []] }, 0), w = g.straight + 1.6;
-  return pictureOf({ x: g.cx - w / 2, y: (g.top + g.low) / 2 - w / 2, w, h: w }, 52, 52, (c, t) => drawBelt(c, g, t, 0));
+  return pictureOf({ x: g.cx - w / 2, y: (g.top + g.low) / 2 - w / 2, w, h: w }, 52, 52, (c, t) => {
+    // the belt as a dark loop, and as many marbles on it as there is room for threes
+    c.strokeStyle = '#0d1220'; c.lineWidth = 0.75 * t; c.beginPath(); c.roundRect((g.cx - g.straight / 2 - (g.low - g.top) / 2) * t, g.top * t, (g.straight + g.low - g.top) * t, (g.low - g.top) * t, ((g.low - g.top) / 2) * t); c.stroke();
+    c.lineWidth = 0.55 * t; c.strokeStyle = '#7f8db0'; c.stroke();
+    for (let i = 0; i < room; i++) { const [x, y] = g.at((i * g.n) / room); drawMarble(c, 3, x * t, y * t, Math.max(g.r, 0.05 * w) * t); }
+  });
 }
 /** Lanes of trays, more or less mixed. */
 export function lanesPicture(lanes: number, colours: number[][]): string {

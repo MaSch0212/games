@@ -4,3 +4,9 @@
 .marbles-edit canvas { display: block; pointer-events: none; }
 .marbles-edit-playback { position: absolute; inset: 0; }
 .marbles-how { display: block; max-width: 270px; max-height: 170px; }
+.marbles-edit[data-tray='over'] { cursor: grab; }
+.marbles-edit[data-tray='held'] { cursor: grabbing; }
+/* which rows of trays are seen, and the way to the others */
+.marbles-edit-rows { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; line-height: 1; color: var(--ui-text); white-space: nowrap; }
+.marbles-edit-rows .ui-btn { width: 36px; height: 36px; min-height: 0; }
+.marbles-edit-rows small { font-size: 11px; color: var(--ui-text-2); }
