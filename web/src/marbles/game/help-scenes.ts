@@ -21,7 +21,7 @@ export const SCENES: Record<string, Scene> = {
   full: { level: level(['123'], ['222111333'], { room: 4 }), rows: 4, steps: [{ trays: [[0, 0]], belt: true }, { wrong: [[0, 0], [2, 0]] }, { open: [[1, 0]] }, { open: [[0, 0], [2, 0]], end: true }] },
   free: { level: level(['3.', '41'], ['1133', '1344', '4']), steps: [{ cells: [[0, 1], [1, 1]] }, { miss: [0, 0] }, { open: [[1, 1]] }, { arrows: [[[0, 0], [1, 0]], [[1, 0], [1, 1]]], open: [[0, 0]] }] },
   ahead: { level: level(['12'], ['121', '212']), rows: 1, steps: [{ trays: [[0, 0], [1, 0]] }, {}, {}] },
-  stars: { level: level(['12'], ['211', '221']), stars: { three: 6, two: 9 }, steps: [{ belt: true }, { open: [[0, 0]], belt: true }, { open: [[1, 0]], end: true }, {}, {}] },
+  stars: { level: level(['12'], ['211', '221']), stars: { three: 6, two: 15 }, steps: [{ belt: true }, { open: [[0, 0]], belt: true }, { open: [[1, 0]], end: true }, {}, {}] },
 
   // ---- the extras ----
   hidden: { level: level(['A', '1'], ['11', '1222'], { parts: ['A2?'] }), steps: [{ cells: [[0, 0]] }, { open: [[0, 1]] }, { open: [[0, 0]], end: true }] },
