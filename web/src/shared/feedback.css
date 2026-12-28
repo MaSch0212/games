@@ -1,0 +1,18 @@
+/* The feedback dialog (shared/FeedbackDialog.tsx). */
+.feedback-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.feedback-in p { margin: 0; }
+.feedback-in :is(.feedback-public, .feedback-failed) { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); font-size: 15px; line-height: 1.4; }
+.feedback-in .feedback-failed { border-color: var(--ui-lost-line); background: color-mix(in srgb, var(--ui-danger-text) 12%, transparent); color: var(--ui-danger-text); font-weight: 600; }
+.feedback-in p > .ui-i { flex: none; margin-top: 2px; }
+.feedback-public > .ui-i { color: var(--ui-info-text); }
+.feedback-public b { color: var(--ui-text); font-weight: 700; }
+.feedback-along summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ui-tap); color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 600; cursor: pointer; list-style: none; }
+.feedback-along summary::-webkit-details-marker { display: none; }
+.feedback-along summary:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; border-radius: 6px; }
+.feedback-along[open] summary .ui-i { transform: rotate(90deg); }
+.feedback-along dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; font-size: var(--ui-f-small); }
+.feedback-along dt { color: var(--ui-muted); }
+.feedback-along dd { margin: 0; overflow-wrap: anywhere; }
+.feedback-along strong { font-size: var(--ui-f-small); font-weight: 600; }
+.feedback-along pre { max-height: 140px; margin: 6px 0 0; padding: 10px; overflow-y: auto; border-radius: var(--ui-r-tile); background: var(--ui-sunken); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback-see { text-decoration: none; }

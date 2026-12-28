@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from '@solidjs/router';
 import { createEffect, createMemo, createResource, createSignal, on, Show, untrack } from 'solid-js';
 import { signInEnabled } from '../shared/account';
 import { useCameFrom } from '../shared/back';
+import { feedbackOn, openFeedback } from '../shared/feedback';
 import { fetchGames } from '../shared/games';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
@@ -143,6 +144,7 @@ export function HomePage() {
             <Icon name="scroll-text" class="ui-i" /> {t('releases')} v{deployedVersion()}
           </a>
           <a href={REPO} target="_blank" rel="noopener" title={t('sourceTitle')}><Icon name="logo-github" class="ui-i" /> {t('source')}</a>
+          <Show when={feedbackOn()}><button type="button" data-sfx="open" aria-haspopup="dialog" onClick={() => openFeedback({ place: 'Home page' })}><Icon name="megaphone" class="ui-i" /> Feedback</button></Show>
         </nav>
       </Show>
     </PageFrame>

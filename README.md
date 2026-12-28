@@ -69,6 +69,10 @@ services:
       # APPLE_PRIVATE_KEY_FILE: /data/apple-signin.p8
       # GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
       # GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      # Feedback as GitHub issues (optional, see "Feedback")
+      # FEEDBACK_GITHUB_APP_ID: "123456"
+      # FEEDBACK_GITHUB_PRIVATE_KEY_FILE: /data/feedback-app.pem
+      # FEEDBACK_GITHUB_REPO: MaSch0212/games
 volumes:
   games-data:
 ```
@@ -83,7 +87,7 @@ volumes:
 - `latest` is the newest release, `X.Y.Z` a particular one, `edge` the current state of `main`.
 
 The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start. Besides
-`ADMIN_TOKEN` and the sign-in settings below, the server reads `PORT` (8080), `DATA_DIR` (`/data`) and `WEB_DIR`
+`ADMIN_TOKEN` and the sign-in and feedback settings below, the server reads `PORT` (8080), `DATA_DIR` (`/data`) and `WEB_DIR`
 (`web`, the built app).
 
 ### Ratings
@@ -96,6 +100,35 @@ Set `ADMIN_TOKEN` to download them (without it the address does not exist). Add 
 ```powershell
 curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/api/admin/ratings?format=csv" -o ratings.csv
 ```
+
+### Feedback
+
+Players can report a bug or suggest a change in the app: at the bottom of the home page and in More of every game's overview
+and play area. Each becomes an issue on GitHub, posted by a GitHub App of yours, so players need no account there and never leave the app.
+**Without the app set up, players see nothing of it.**
+
+1. On GitHub: **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**. Any free name (issues come from
+   `<name>[bot]`), any homepage address; untick **Webhook: Active**. Under *Repository permissions* set **Issues** to
+   *Read and write*, nothing else. *Only on this account*. Create it.
+2. The **App ID** on the app's page is `FEEDBACK_GITHUB_APP_ID`.
+3. **Private keys** → **Generate a private key**: put the `.pem` file where the container can read it, e.g. into the
+   `/data` volume, and set `FEEDBACK_GITHUB_PRIVATE_KEY_FILE` to its path. Keep it as secret as a password.
+4. **Install App** → your account → *Only select repositories* → the one the issues go to. If it is not
+   `MaSch0212/games`, set `FEEDBACK_GITHUB_REPO` (`owner/name`).
+
+The key does not expire. The server gets itself a token with it whenever it needs one (GitHub's last an hour), and says in the
+log at start whether that works. With only one of the two set, it stops at start and names the missing one.
+
+- The issue holds what the player wrote, their username (or "Anonymous"), where they were, version, browser and screen, and from
+  a play area the level and what was played as JSON. The dialog shows all of it, and that it is public, before it is sent. It gets the
+  label `bug` or `enhancement`.
+- What players write cannot mention anyone, link or format (`server/internal/feedback/report.go`). An address can send five an
+  hour, all players together 50 a day; what is over that is refused, not kept.
+- **Settings → Account** lists what a player sent and whether it is open, done or closed (asked of GitHub every ten minutes at most).
+  With an account the list is kept there (table `feedback`), otherwise in the browser. Deleting the account deletes the list, not
+  the issues.
+
+In the app: `web/src/shared/feedback.ts` and `FeedbackDialog.tsx`; design: `docs/superpowers/specs/2026-12-28-feedback-design.md`.
 
 ### Sign-in and synced progress
 
@@ -286,7 +319,7 @@ new app version in the background: the overview then offers "Reload", and otherw
 
 **This needs HTTPS.** Browsers run service workers only on HTTPS or `localhost`; over plain `http://nas:8080` the
 game plays but cannot be used offline. Put a reverse proxy with a certificate (or Tailscale) in front of the server, and have
-it pass the player's address in `X-Forwarded-For`: the limit on play time sent (`server/internal/auth/limit.go`) goes by
+it pass the player's address in `X-Forwarded-For`: the limits on play time and feedback sent (`server/internal/auth/limit.go`) go by
 it, and without it all players share one.
 
 The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
@@ -327,6 +360,7 @@ version in `package.json` now (`news.test.tsx` checks both languages). An announ
 (`when`: those it is not for never get it, e.g. Hive's news of its levels made anew is only for browsers that have
 played Hive) and can offer a choice, a checkbox that is done when the dialog closes with it ticked (`option`: there,
 to see Hive's tutorials again, `forgetSeen` in `hive/state/save.ts`, which every device of the account follows).
+One can also wait (`waits`: neither shown nor seen for now, as feedback's while the server takes none).
 One for everybody can have a line that only some players see (`note` with its own `when`, set off in blue: "Zen has moved").
 
 An announcement's date is the day its release came out on the server it is played on. The Docker build puts the version

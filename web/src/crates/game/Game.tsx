@@ -417,6 +417,7 @@ export function Game(props: { level: GameLevel }) {
           text: t('resultsMoves', { n: save.best(def.id)! }),
         },
         others, restart: ask, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        state: () => ({ level: def, mode: level.mode, played: session.steps(), tips: tipsTaken(), stuck: stuck(), won: session.won(), board: session.state() }),
       }}>
       <div class="crates-stage" ref={stage}><canvas ref={canvas} /></div>
       <Show when={stats.on}><StatsOverlay /></Show>

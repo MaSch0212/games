@@ -285,6 +285,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
         },
         others, restart: { onRestart: restart, sure: () => session.moves() > 0 && !session.won() }, help: () => setHelp({ basics: true, feats: def.features, review: true }),
         edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        state: () => ({ level: def, played: session.steps(), tips: tipsTaken(), stuck: stuck(), won: session.won(), lost: lost(), board: session.state() }),
       }}>
       <div class="escape-stage" ref={stage}>
         <canvas ref={canvas} role="img" aria-label={t('board')} />

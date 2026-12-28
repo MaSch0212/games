@@ -11,6 +11,7 @@
 import { playedZen } from '../bubbles/state/zen-moved';
 import { LEVELS as HIVE_LEVELS } from '../hive/levels';
 import { save as hiveSave } from '../hive/state/save';
+import { feedbackOn, openFeedback } from './feedback';
 
 export type News = {
   /** never changes, never reused: the seen list keeps it */
@@ -28,8 +29,8 @@ export type News = {
   covers?: string[];
   /** in its place: a picture drawn for it; 'sound': Pim with headphones between notes (SoundPicture.tsx) */
   scene?: 'sound';
-  /** a page of the app to go to from the card, and its button (`icon`: another sign than the one for playing) */
-  link?: { href: string; label: Record<Lang, string>; icon?: string };
+  /** a page of the app to go to from the card, or what its button opens (`run`), and the button (`icon`: another sign than the one for playing) */
+  link?: { label: Record<Lang, string>; icon?: string } & ({ href: string; run?: undefined } | { run: () => void });
   title: Record<Lang, string>;
   /** a line under the title */
   text: Record<Lang, string>;
@@ -44,6 +45,8 @@ export type News = {
    * gets it, not later either.
    */
   when?: () => boolean;
+  /** Not yet: it is neither shown nor seen as long as this is true (what it tells of is not there on this server). */
+  waits?: () => boolean;
   /** A choice under the points, a checkbox: `apply` runs when the dialog is closed with it ticked. */
   option?: { label: Record<Lang, string>; hint?: Record<Lang, string>; checked: boolean; apply: () => void };
 };
@@ -80,6 +83,22 @@ function playedBubbles(): boolean {
 }
 
 export const NEWS: News[] = [
+  {
+    id: '2026-12-feedback',
+    after: '1.13.0',
+    icon: 'megaphone',
+    link: { run: () => openFeedback({ place: 'Home page' }), label: { en: 'Give feedback', de: 'Feedback geben' }, icon: 'megaphone' },
+    title: { en: 'Tell us what you think', de: 'Sag uns deine Meinung' },
+    text: {
+      en: 'Is something broken, or have you been wishing for something for a while? You can now tell us right here in the app.',
+      de: 'Ist etwas kaputt, oder wünschst du dir schon länger etwas? Das kannst du uns jetzt direkt hier in der App sagen.',
+    },
+    points: {
+      en: ['No account needed: it takes one line', 'In a level, open More and tap the megaphone: we then see exactly the board you have in front of you', 'Your feedback is public on GitHub. In the settings you see what becomes of it'],
+      de: ['Du brauchst kein Konto, und eine Zeile genügt', 'Tippe im Level unter „Mehr“ auf das Megafon: Dann sehen wir genau das Feld, das du vor dir hast', 'Dein Feedback steht öffentlich auf GitHub. In den Einstellungen siehst du, was daraus wird'],
+    },
+    waits: () => !feedbackOn(),
+  },
   {
     id: '2026-12-marbles',
     after: '1.13.0',
@@ -370,7 +389,7 @@ export function unseenNews(news: News[] = NEWS): News[] {
     seen = returning() ? [] : news.map((n) => n.id);
     write(seen);
   }
-  const unseen = news.filter((n) => !seen.includes(n.id));
+  const unseen = news.filter((n) => !seen.includes(n.id) && !n.waits?.());
   // not for this player: seen from now on, so it does not come up once they are one of those it is for
   const others = unseen.filter((n) => n.when && !n.when());
   if (others.length) markNewsSeen(others.map((n) => n.id));

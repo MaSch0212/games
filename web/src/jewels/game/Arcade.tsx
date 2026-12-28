@@ -297,6 +297,7 @@ export function Arcade(props: { mode: Mode }) {
         goals: zen ? [{ text: t('total'), value: fmt(arcade.total('zen')) }, { text: t('board'), value: fmt(run().points) }] : [{ text: t('yourBest'), value: best() }],
         restart: rush ? { onRestart: restart, sure: () => started() && !over() } : { name: t(zen ? 'newBoard' : 'newRun'), icon: 'plus', onRestart: () => void again(), sure: () => false },
         help: () => setHelp({ basics: true, feats, review: true }), resume: t('keepPlaying'), onApp: setPage,
+        state: () => ({ ...packRun(run()), over: !!over() }),
       }}>
       <Board size={board.size()} label={t('boardLabel')} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }}
         over={<Show when={rush && !started() && !over()}><div class="ui-play-start" role="status"><Icon name="zap" class="ui-i" />{t('first')}</div></Show>} />

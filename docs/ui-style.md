@@ -189,6 +189,7 @@ A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); 
 ### `TextField`
 
 A line to type. `error` stands below it. With `onEscape`, Escape ends the typing and closes nothing around it.
+`lines` makes it a box for a longer text, that many lines high, where Enter begins a new line.
 
 ### `UsernameField`
 
@@ -281,6 +282,11 @@ What a game opens by itself waits for the first start's dialogs (`firstStartDone
 
 `await ask({ title, text, yes, no })` before something is done, in place of `confirm`; to only tell something, a `Bubble`. The buttons say what
 happens (`yesIcon`, `noIcon`). Title and text stand at the left. `danger` only for what cannot be undone. Do not ask when it can be undone: do it, and offer the way back.
+
+### `FeedbackDialog`
+
+A bug or an idea, which becomes a public issue on GitHub (`shared/FeedbackDialog.tsx`, once in the app). `openFeedback({ place, game, level, state })` opens it; a way to it is
+only shown while `feedbackOn()`. It always says that everyone can read it, under which name, and all that is sent along. What was typed stays until it is sent.
 
 ### `Bubble`
 
@@ -401,7 +407,7 @@ waiting; what fails says so in plain words with one button, never with a technic
 
 More: the level's own things first, the app's below the line. A drawer for fingers, a menu on a desktop, whose bar has Restart already.
 Restart stays in the drawer also where the game has one beside the board.
-`PlayFrame` opens it. A game adds lines to `goals`, never a new kind of content.
+`PlayFrame` opens it. A game adds lines to `goals`, never a new kind of content. `state` gives feedback the level and what was played of it.
 
 ### `ToolBubble`
 

@@ -209,11 +209,12 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 
 /* ---- the release notes and the code ---- */
 .home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; }
-.home-links a { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ui-tap); color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; text-decoration: none; }
-.home-links a:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; border-radius: 6px; }
+.home-links button { all: unset; cursor: pointer; }
+.home-links :is(a, button) { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ui-tap); color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; text-decoration: none; }
+.home-links :is(a, button):focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; border-radius: 6px; }
 /* the holidays' grass, snow and confetti run behind them */
 [data-holiday] .home-links { gap: 8px; }
-[data-holiday] .home-links a { padding: 0 14px; border-radius: var(--ui-r-round); background: color-mix(in srgb, var(--ui-bg) 88%, transparent); }
-@media (hover: hover) { .home-links a:hover { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; } }
+[data-holiday] .home-links :is(a, button) { padding: 0 14px; border-radius: var(--ui-r-round); background: color-mix(in srgb, var(--ui-bg) 88%, transparent); }
+@media (hover: hover) { .home-links :is(a, button):hover { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; } }
 
 @media (prefers-reduced-motion: reduce) { .home-shapes :is(.ui-card, .home-icon-face, .home-bar, .home-carries > h2, .home-group > h2)::after { animation: none; } .home-tile, .home-icon-face { transition: none; } }

@@ -7,6 +7,7 @@ import { WatchPlayed } from './shared/last-played';
 import { WatchWon } from './shared/play/won-level';
 import { WhatsNew } from './shared/WhatsNew';
 import { SoundSetup } from './shared/SoundSetup';
+import { FeedbackHost } from './shared/FeedbackDialog';
 import { Festive } from './shared/Festive';
 import { QuestionHost } from './shared/ui/Question';
 import { GamePage } from './crates/game/GamePage';
@@ -82,7 +83,7 @@ export function App() {
     <>
       <Festive />
       {/* (the beta notice comes first: a game's page asks at once whether it is still to come) */}
-      <Router root={(props) => <><BackCloses /><WatchPlayed /><WatchWon /><BetaNotice />{props.children}<SignInPopUp /><AchievementToast /><SoundSetup /><WhatsNew /><QuestionHost /></>}>
+      <Router root={(props) => <><BackCloses /><WatchPlayed /><WatchWon /><BetaNotice />{props.children}<SignInPopUp /><AchievementToast /><SoundSetup /><WhatsNew /><FeedbackHost /><QuestionHost /></>}>
         <Route path="/" component={HomePage} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />

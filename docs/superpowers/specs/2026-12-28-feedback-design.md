@@ -20,6 +20,11 @@ The player's words, their username (from the session, never from the app) or "An
 level, page, versions, browser, language, window, screen, pixel density, layout, touch or mouse. In a play area also the
 level and what was played (moves, board) as JSON. Label `bug` or `enhancement`.
 
+## Players who are here already
+
+What's new announces it, with a button that opens the dialog. Where the server takes no feedback the announcement waits
+(`waits` in `news.ts`): it comes once the server does.
+
 ## Rules
 
 - Player text cannot format, link, mention anyone or refer to other issues; the JSON stands in a code block.

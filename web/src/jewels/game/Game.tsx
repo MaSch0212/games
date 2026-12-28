@@ -292,6 +292,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
           text: t('pointsN', { n: fmt(save.best(def.id)!) }),
         },
         others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        state: () => ({ level: def, moves, undone: usedUndo(), won: !!win(), lost: lost(), board: state() }),
       }}>
       <Board size={board.size()} label={t('boardLabel')} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }}
         over={<>

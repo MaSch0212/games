@@ -11,6 +11,7 @@ import { Pim } from '../shared/ui/Pim';
 import { ask } from '../shared/ui/Question';
 import { UsernameField } from '../shared/UsernameField';
 import { Part, Row, Sides } from './parts';
+import { SentCard } from './SentCard';
 import { lang, t } from './strings';
 
 type Sure = { /** asked before signing in, which leaves the page */ sure: () => Promise<boolean> };
@@ -21,7 +22,7 @@ function Out(props: Sure) {
   return (
     <Sides
       left={<Card class="set-card set-lit set-out"><Pim size={160} motion="bob" mood="happy" /><div><h2>{t('outTitle')}</h2><p>{t('outText')}</p></div></Card>}
-      right={<Card class="set-card"><SignInButtons sure={props.sure} /></Card>}
+      right={<><Card class="set-card"><SignInButtons sure={props.sure} /></Card><SentCard /></>}
       under={
         <Card class="set-card">
           <For each={[['circle-check', 'outKept'], ['podium', 'outName'], ['monitor-smartphone', 'outWithout']]}>
@@ -99,7 +100,7 @@ function In(props: Sure) {
   return (
     <Sides
       left={<NameCard />}
-      right={
+      right={<>
         <Part icon="cloud" title={t('signIns')}>
           <ul class="set-signins">
             <For each={mine()}>
@@ -130,7 +131,8 @@ function In(props: Sure) {
           <p>{t('linkText')}</p>
           <Failed where="signIns" />
         </Part>
-      }
+        <SentCard />
+      </>}
       under={
         <Card class="set-card">
           <Row title={t('signOut')} text={t('stays')}><Button icon="log-out" disabled={busy()} onClick={() => void act('account', signOut)}>{t('signOut')}</Button></Row>

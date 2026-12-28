@@ -2,6 +2,7 @@ import './shared/renamed'; // first: moves the data saved under Crates' former n
 import { render } from 'solid-js/web';
 import { App } from './App';
 import { watchAccount } from './shared/account';
+import { watchFeedback } from './shared/feedback';
 import { watchScores } from './shared/scores';
 import { watchMyGames } from './shared/my-games';
 import { registerApp } from './shared/pwa';
@@ -40,6 +41,7 @@ render(() => <App />, document.getElementById('app')!);
 watchForUpdates();
 watchOutbox();
 watchAccount();
+watchFeedback();
 watchSync();
 watchBubblesSync();
 watchHiveSync();

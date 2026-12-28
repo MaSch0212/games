@@ -162,7 +162,7 @@ test('a link to the edit view on the open page: Done goes back, to the same plac
 });
 
 test('the announcement’s button: the edit view gets the focus, not what the dialog gives it back to', async () => {
-  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !n.link?.href.endsWith('#edit')).map((n) => n.id))); // only this one
+  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !(n.link && 'href' in n.link && n.link.href.endsWith('#edit'))).map((n) => n.id))); // only this one
   open(undefined, '/', true);
   fireEvent.click(await button('Choose your games'));
   const view = await editView();

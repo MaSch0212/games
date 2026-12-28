@@ -13,6 +13,7 @@ import { setTesting } from '../../crates/state/testing';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
+import { about, closeFeedback, refreshFeedback } from '../../shared/feedback';
 import { Dialog } from '../../shared/ui/Dialog';
 
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
@@ -68,6 +69,24 @@ test('More pauses a level under way: the comb is hidden and the clock lit, until
   fireEvent.click(button('Resume'));
   await waitFor(() => expect(drawn.hidden).toBe(false));
   expect(document.querySelector('.ui-play[data-paused]')).toBeNull();
+});
+
+test('feedback out of More takes the comb along and keeps the level paused until it is closed', async () => {
+  const says = async (enabled: boolean) => { const f = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ enabled })); await refreshFeedback(); f.mockRestore(); };
+  await says(true);
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  await waitFor(() => button(/^Time/));
+  fireEvent.click(button('More'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Feedback' }));
+  await waitFor(() => expect(about()).not.toBeNull());
+  expect(about()!.details).toContainEqual(['Level', 'Level 1']);
+  expect(JSON.parse(about()!.state!)).toMatchObject({ level: { id: def.id }, mistakes: 0 });
+  expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull(); // More has closed
+  expect(document.querySelector('.ui-play[data-paused]')).not.toBeNull();
+  closeFeedback();
+  await waitFor(() => expect(document.querySelector('.ui-play[data-paused]')).toBeNull());
+  await says(false);
 });
 
 test('while clues are lit, one button turns them all off', async () => {

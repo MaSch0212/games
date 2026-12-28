@@ -7,6 +7,7 @@ import { setTesting, testing } from '../../crates/state/testing';
 import { signInEnabled } from '../account';
 import { t as menuText } from '../account-ui';
 import { useCameFrom } from '../back';
+import { feedbackOn, openFeedback } from '../feedback';
 import { Icon } from '../Icon';
 import { createLevelFilters } from '../LevelFilters';
 import { usePageClass } from '../page';
@@ -54,6 +55,7 @@ export function HubPage(props: { game: HubGame }) {
           { icon: 'settings', name: menuText('settings'), href: '/settings', state: cameFrom() },
           { icon: 'medal', name: menuText('achievements'), href: `/achievements#${game.id}`, state: cameFrom() },
           ...(signInEnabled() ? [{ icon: 'podium', name: menuText('leaderboard'), href: `/leaderboard#${game.id}`, state: cameFrom() }] : []),
+          ...(feedbackOn() ? [{ icon: 'megaphone', name: 'Feedback', onClick: () => openFeedback({ place: 'Overview', game: game.id }), sfx: 'open' }] : []),
         ]}
         corner={<>{made().corner?.()}</>}
         aside={<>

@@ -430,6 +430,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
           text: t('pointsN', { n: fmt(save.best(def.id)!) }),
         },
         others, restart: ask, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        state: () => ({ level: def, steps, undone: usedUndo(), won: !!win(), lost: lost(), board: state() }),
       }}>
       <Board size={board.size()} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }} onSwap={swap}
         canSwap={!win() && !lost() && !help() && !done() && state().cur !== state().next}

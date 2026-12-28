@@ -4,6 +4,7 @@
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { signInEnabled } from '../account';
 import type { BackTo } from '../back';
+import { feedbackOn, openFeedback } from '../feedback';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import type { LevelPage } from '../page';
@@ -39,6 +40,8 @@ export type PlayMenuProps = {
   /** the large button that goes on (Keep playing, Resume) */
   resume?: string;
   onApp: (page: LevelPage) => void;
+  /** the level itself and what was played of it, for feedback about it: enough to play it again. Missing: there is no board */
+  state?: () => unknown;
 };
 
 /** Asks "Sure?" for three seconds: `press` runs `act` at once, or at the second press when `sure()` says so. */
@@ -59,6 +62,11 @@ export function useArmed(act: () => void, sure: () => boolean) {
 function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent) => void; level: PlayLevel; onClose: () => void; turned: boolean; onTurn: (on: boolean) => void }) {
   const touch = () => playLayout() !== 'desktop';
   const then = (act: () => void) => () => { props.onClose(); act(); }; // closed first: the focus is back before the next thing opens
+  /** What is wrong is on the board now: it is taken before anything closes. */
+  const feedback = () => {
+    const from = { place: 'Play area' as const, game: location.pathname.split('/')[1], level: name(), state: props.state?.() };
+    then(() => openFeedback(from))();
+  };
   const again = useArmed(() => { props.onClose(); props.restart?.onRestart(); }, () => !!props.restart?.sure());
   const name = () => [props.level.kind, props.level.full ?? props.level.name].filter(Boolean).join(' ');
   onMount(() => void props.others?.load());
@@ -99,7 +107,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
           <Show when={props.edit}>{(edit) => <Button shape="tile" icon="pencil" onClick={then(() => edit()())}>{t('edit')}</Button>}</Show>
         </div>}</Show>
         <Resume />
-        <div class="ui-more-app"><For each={APP.filter((a) => a.page !== 'leaderboard' || signInEnabled())}>{(a) => <Button shape="tile" icon={a.icon} label={t(a.page)} sfx="open" onClick={then(() => props.onApp(a.page))} />}</For></div>
+        <div class="ui-more-app"><For each={APP.filter((a) => a.page !== 'leaderboard' || signInEnabled())}>{(a) => <Button shape="tile" icon={a.icon} label={t(a.page)} sfx="open" onClick={then(() => props.onApp(a.page))} />}</For><Show when={feedbackOn()}><Button shape="tile" icon="megaphone" label="Feedback" popup="dialog" sfx="open" onClick={feedback} /></Show></div>
       </div>
     </Show>
   );

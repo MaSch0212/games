@@ -215,6 +215,7 @@ export function Arcade(props: { mode: Mode }) {
         goals: rush ? [{ text: t('rushBest'), value: best() }] : [{ text: t('zenTotal'), value: fmt(arcade.zenTotal()) }, { text: t('zenRun'), value: fmt(state().points) }],
         restart: rush ? { onRestart: restart, sure: () => started() && !over() } : { name: t('newBoard'), icon: 'plus', onRestart: () => void newZenBoard(), sure: () => false },
         help: () => setHelp({ basics: true, review: true }), resume: t('keepPlaying'), onApp: setPage,
+        state: () => ({ mode, seed, ms: Math.round(ms()), over: !!over(), board: state() }),
       }}>
       <Board size={board.size()} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }} ms={rush ? Math.round(ms()) : undefined} canSwap={!help() && !over() && state().cur !== state().next} onSwap={swap}>
         <Show when={rush && !started() && !over()}><div class="ui-play-start" role="status"><Icon name="zap" class="ui-i" />{t('rushStart')}</div></Show>

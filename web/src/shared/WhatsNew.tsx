@@ -10,7 +10,7 @@ import { betaNoticeOpen } from './BetaNotice';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { layout } from './layout';
-import { type Lang, markNewsSeen, type News, unseenNews } from './news';
+import { type Lang, markNewsSeen, NEWS, type News, unseenNews } from './news';
 import { SoundPicture } from './SoundPicture';
 import { soundSetupOpen } from './SoundSetup';
 import { theme } from './theme';
@@ -37,6 +37,8 @@ export function WhatsNew() {
   const location = useLocation();
   const navigate = useNavigate();
   const [news, setNews] = createSignal<News[]>(unseenNews());
+  // the server may say only after the start that something an announcement waits for is there
+  createEffect(on(() => NEWS.filter((n) => n.waits?.()).length, () => { if (!news().length) setNews(unseenNews()); }, { defer: true }));
   const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
     && !soundSetupOpen() && !betaNoticeOpen();
   const close = (ticked: News[]) => {
@@ -120,7 +122,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
         )}
       </Show>
       <Show when={p.a.link}>
-        {(link) => <Button class="news-go" icon={link().icon ?? 'play'} sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
+        {(link) => <Button class="news-go" icon={link().icon ?? 'play'} sfx="open" onClick={() => { const to = link(); close(); if (to.run) to.run(); else props.onGo(to.href); }}>{link().label[L]}</Button>}
       </Show>
     </>
   );

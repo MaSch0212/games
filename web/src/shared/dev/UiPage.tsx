@@ -185,6 +185,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <div class="ui-page-cols">
           <Slider label="Music" value={volume()} min={0} max={1} step={0.05} muted={!on()} text={(v) => `${Math.round(v * 100)} %`} onChange={setVolume} />
           <TextField label="Username" value={name()} max={20} onInput={setName} error={name().length < 3 ? 'At least 3 letters' : undefined} />
+          <TextField label="Several lines" lines={3} value="" placeholder="What happened?" onInput={() => {}} />
           <TextField label="Search" hideLabel icon="search" type="search" placeholder="Search a player" value="" onInput={() => {}} />
         </div>
       </>

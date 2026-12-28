@@ -3,6 +3,7 @@ import { For, Show } from 'solid-js';
 import { tr } from '../crates/i18n';
 import { testing } from '../crates/state/testing';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
+import { signInEnabled } from '../shared/account';
 import { chosenLang, LANGUAGES, setLang } from '../shared/i18n';
 import { clicksSwapped, colourShapes, dpadShown, leftHanded, setClicksSwapped, setColourShapes, setDpadShown, setLeftHanded, setTouchSwitch, touchSwitch } from '../shared/prefs';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
@@ -10,6 +11,7 @@ import { Choice } from '../shared/ui/Choice';
 import { Toggle } from '../shared/ui/Toggle';
 import { VolumeRow } from '../shared/VolumeRow';
 import { Part, pickByKey, Row, Sides } from './parts';
+import { SentCard } from './SentCard';
 import { t } from './strings';
 
 /** A phone on its side with its buttons at the left or the right. */
@@ -61,6 +63,7 @@ export function General(props: { sure: () => Promise<boolean> }) {
           <Choice label={t('language')} gold wide value={chosenLang() ?? 'device'} onChange={(v) => void language(v)}
             options={[{ id: 'device', name: t('device') }, ...LANGUAGES.map((l) => ({ id: l.code, name: l.name }))]} />
         </Part>
+        <Show when={!signInEnabled()}><SentCard /></Show>
       </>}
     />
     {/* what only one game has: a card for each game */}

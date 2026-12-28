@@ -47,6 +47,15 @@ test('an announcement for some players only: the others never get it, not later 
   expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['d', 'a']);
 });
 
+test('one that waits is neither shown nor seen, and comes when it no longer does', () => {
+  localStorage.setItem('games.newsSeen', '[]');
+  let waits = true;
+  const d: News = { ...item('d'), waits: () => waits };
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['a']);
+  waits = false;
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['d', 'a']);
+});
+
 test('the news of Hive made anew is for those who played Hive, and its box forgets the tutorials seen', async () => {
   const news = NEWS.find((n) => n.id === '2026-12-hive-anew')!;
   expect(news.when!()).toBe(false);
@@ -134,13 +143,31 @@ test('the dialog shows on the home page after an update, not in a level, and doe
   render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
   screen.getByRole('dialog', { name: "What's new" });
   // (an announcement for some players only is not for this one, who has played no game)
-  const mine = NEWS.filter((n) => !n.when);
+  const mine = NEWS.filter((n) => !n.when && !n.waits?.());
   screen.getByRole('heading', { name: mine[0].title.en });
   expect(screen.queryByRole('heading', { name: NEWS.find((n) => n.when)!.title.en })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: mine.length > 1 ? 'Next' : 'Got it' }));
   if (mine.length > 1) fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
   expect(unseenNews()).toEqual([]);
+});
+
+test('feedback is announced as soon as the server says that it takes some, and the button opens it', async () => {
+  localStorage.setItem('games.soundSetup', 'done');
+  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => n.id !== '2026-12-feedback').map((n) => n.id)));
+  const { WhatsNew } = await import('./WhatsNew');
+  const { closeFeedback, feedbackOpen, refreshFeedback } = await import('./feedback');
+  const says = async (enabled: boolean) => { vi.stubGlobal('fetch', vi.fn(async () => Response.json({ enabled }))); await refreshFeedback(); };
+  window.history.replaceState(null, '', '/');
+  render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await says(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Give feedback' }));
+  expect(feedbackOpen()).toBe(true);
+  expect(unseenNews()).toEqual([]);
+  closeFeedback();
+  await says(false);
+  vi.unstubAllGlobals();
 });
 
 test('an announcement\'s choice is done when the dialog closes with its box ticked, and not when the player unticks it', async () => {

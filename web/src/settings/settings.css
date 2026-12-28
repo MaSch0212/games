@@ -165,3 +165,17 @@ html:not([data-layout="phone"]) .set-sides > .set-right:empty { display: none; }
 .set-table tbody th { color: var(--ui-text-2); font-weight: 500; }
 .set-table td { font-weight: 700; }
 .set-admin { display: flex; justify-content: center; }
+
+/* ---- your feedback (SentCard.tsx) ---- */
+.set-sent { display: grid; grid-template-columns: minmax(0, 1fr); max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.set-sent li + li { border-top: 1px solid var(--ui-line); }
+.set-sent a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 2px; color: var(--ui-text); text-decoration: none; }
+.set-sent a:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -2px; border-radius: 8px; }
+@media (hover: hover) { .set-sent a:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
+.set-sent .ui-i { flex: none; width: 20px; height: 20px; color: var(--ui-muted); }
+.set-sent a > span { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.set-sent strong { overflow-wrap: anywhere; }
+.set-sent small { color: var(--ui-muted); font-size: 13px; }
+.set-sent b { flex: none; color: var(--ui-info-text); font-size: var(--ui-f-small); font-weight: 700; }
+.set-sent b[data-state="done"] { color: var(--ui-ok-text); }
+.set-sent b[data-state="closed"] { color: var(--ui-muted); }

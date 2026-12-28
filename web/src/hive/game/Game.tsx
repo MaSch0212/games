@@ -23,6 +23,7 @@ import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { Button } from '../../shared/ui/Button';
 import { Bubble } from '../../shared/ui/Bubble';
+import { feedbackOpen } from '../../shared/feedback';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { cellOpened, levelWon } from '../achievements';
@@ -114,7 +115,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   const desktop = () => playLayout() === 'desktop', resumed = !!kept && !isWon(board, play);
   const [menu, setMenuSig] = createSignal(resumed && !desktop()), [held, setHeld] = createSignal(resumed && desktop());
   const [over, setOver] = createSignal<LevelPage | null>(null);
-  const paused = () => started() && !finished() && (menu() || held() || !!over());
+  const paused = () => started() && !finished() && (menu() || held() || !!over() || feedbackOpen());
   // All honey found and caps left: a card says that they are empty, until the next move, and the switch says empty by itself
   const allFound = () => counts().honey === 0 && counts().caps > 0;
   const [found, setFound] = createSignal(allFound());
@@ -498,6 +499,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
           text: made(save.best(def.id)!, save.bestTime(def.id) ?? undefined),
         },
         others, restart: { onRestart: restart, sure }, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('resumeGame'), onApp: setOver,
+        state: () => ({ level: def, open: Array.from(play.open).join(''), mistakes: play.mistakes, ms: Math.round(elapsed()), tips: { held: tipHeld(), used: tipUsed() }, won: done }),
       }}>
       <div class="hive-comb" ref={stage}><canvas ref={canvas} /></div>
       <Show when={!cleared() && phone() && !paused()}>
