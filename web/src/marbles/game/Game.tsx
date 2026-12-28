@@ -318,6 +318,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
         },
         others, restart: { onRestart: restart, sure: () => session.taps() > 0 && !session.won() }, help: () => setHelp({ basics: true, feats: def.features, review: true }),
         edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
+        state: () => ({ level: def, played: session.steps(), tips: tipsTaken(), stuck: stuck(), won: session.won(), lost: session.lost(), board: session.state() }),
       }}>
       <div class="marbles-stage" ref={stage}>
         <canvas ref={canvas} role="img" aria-label={t('board')} />

@@ -134,3 +134,20 @@ test('three marbles more than the best: three stars and Flawless, but not Optima
   await screen.findByText('up to 9 marbles');
   screen.getByText('up to 6 marbles');
 });
+
+test('feedback out of More takes the level and the boxes opened along', async () => {
+  const { about, closeFeedback, refreshFeedback } = await import('../../shared/feedback');
+  const says = async (enabled: boolean) => { const f = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ enabled })); await refreshFeedback(); f.mockRestore(); };
+  await says(true);
+  await open(narrow);
+  keys('e', 'ArrowLeft', 'Enter');
+  fireEvent.click(button('More'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Feedback' }));
+  await waitFor(() => expect(about()).not.toBeNull());
+  expect(about()!.details).toContainEqual(['Game', 'Marbles']);
+  const state = JSON.parse(about()!.state!);
+  expect(state).toMatchObject({ level: { id: 'narrow' }, won: false, lost: false });
+  expect(state.played.taps).toHaveLength(1);
+  closeFeedback();
+  await says(false);
+});
