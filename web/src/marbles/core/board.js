@@ -1,0 +1,189 @@
+// A Marbles level and its board. Plain JavaScript without DOM: the game, the solver, the generator, the server and the tools
+// all use this file and play.js, so a level can be solved in the tools exactly when it can be solved in the game.
+//
+// A level is { rows, parts, covers, lanes, room }:
+//   rows    the board, a string per row; the funnel is below the last one
+//             #        nothing (wall)
+//             .        an empty cell
+//             1 to 9   a box of that colour: nine marbles
+//             =        a doubler, two cells side by side: a box right above pours through it, twice the marbles
+//             A to z   a cell with an entry in `parts`
+//   parts   what each letter is: the letter, then either a box: its colour and in this order
+//             ?        a mystery box: its colour shows once it is free
+//             ^ > v <  only free when the cell on that side is
+//             k1 k2 ks carries the key of chain 1 or 2, or a silver one for a locked tray
+//             *        a geode: bursts by itself once it is free
+//             =B       tied to box B: both open together
+//           or F and what gives out boxes, with their colours in order:
+//             F^ F> Fv F<   a dispenser, onto the cell on that side
+//             F+       a turntable, onto every cell beside it
+//             F!       a chest: once it is free and there is room, throws all of them onto the nearest empty cells
+//   covers  what lies over cells: kind, x, y, width, height (a digit each), a colon and its value
+//             p0022:12 a plate, until 12 trays are filled
+//             c0022:3  a crate, until 3 boxes beside it were opened
+//             g0011:2  glass, the same, and what is behind it is seen
+//             l0031:1  a chain, until the box with key 1 was opened
+//             b0031:>  a bolt over a line of cells, until the cell beyond its end on that side is empty
+//             s0022:1234/4321   a double floor: once its cells are empty, the next boxes come up (this is under the cells, not over them)
+//   lanes   the trays of each lane, the front one first: a colour, before it ? (its colour shows at the front) or ! (locked), after
+//           it a letter that couples it with the tray of the same letter in a lane beside it
+//   room    how many marbles the belt holds, in threes
+export const COLORS = 9;
+export const MAX_SIDE = 8, MAX_BOXES = 120, MAX_LANES = 5, ROOM = [2, 14];
+/** Directions: up, right, down, left. */
+export const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+export const ARROWS = '^>v<';
+export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+/** Marbles in a tray, trays a box fills. */
+export const TRAY = 3, SETS = 3;
+
+const BOX = /^([A-Za-z])([1-9])(\?)?([\^>v<])?(?:k([12s]))?(\*)?(?:=([A-Za-z]))?$/, GIVER = /^([A-Za-z])F([\^>v<+!])([1-9]{1,9})$/;
+const COVER = /^([pcglbs])(\d)(\d)([1-8])([1-8]):(.+)$/;
+const COUNT = /^\d{1,3}$/;
+
+/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. */
+export function readPart(text) {
+  let m = BOX.exec(text);
+  if (m) return { letter: m[1], color: Number(m[2]), hidden: !!m[3], arrow: m[4] ? ARROWS.indexOf(m[4]) : -1, key: m[5] ? (m[5] === 's' ? 3 : Number(m[5])) : 0, geode: !!m[6], tie: m[7] || '' };
+  m = GIVER.exec(text);
+  return m && { letter: m[1], gives: m[2] === '+' ? 'gear' : m[2] === '!' ? 'chest' : 'feeder', dir: ARROWS.indexOf(m[2]), colors: [...m[3]].map(Number) };
+}
+export const writePart = (p) => p.letter + (p.gives
+  ? 'F' + (p.gives === 'gear' ? '+' : p.gives === 'chest' ? '!' : ARROWS[p.dir]) + p.colors.join('')
+  : p.color + (p.hidden ? '?' : '') + (p.arrow >= 0 ? ARROWS[p.arrow] : '') + (p.key ? 'k' + (p.key === 3 ? 's' : p.key) : '') + (p.geode ? '*' : '') + (p.tie ? '=' + p.tie : ''));
+
+/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. */
+export function readCover(text) {
+  const m = COVER.exec(text);
+  if (!m) return null;
+  const [, kind, x, y, w, h, value] = m, c = { kind, x: +x, y: +y, w: +w, h: +h, count: 0, key: 0, dir: -1, layers: [] };
+  if (kind === 'p' || kind === 'c' || kind === 'g') { if (!COUNT.test(value) || !+value) return null; c.count = +value; }
+  else if (kind === 'l') { if (value !== '1' && value !== '2') return null; c.key = +value; }
+  else if (kind === 'b') { c.dir = value.length === 1 ? ARROWS.indexOf(value) : -1; if (c.dir < 0 || (c.dir % 2 ? c.h : c.w) !== 1) return null; }
+  else { c.layers = value.split('/'); if (c.layers.length > 4 || c.layers.some((l) => l.length !== c.w * c.h || !/^[1-9]+$/.test(l))) return null; }
+  return c;
+}
+export const writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === 'l' ? c.key : c.kind === 'b' ? ARROWS[c.dir] : c.kind === 's' ? c.layers.join('/') : c.count}`;
+
+/** The trays of a lane, or null: { color, hidden, lock, link }. */
+export function readLane(text) {
+  const out = [], form = /([?!]?)([1-9])([a-z]?)/y;
+  while (form.lastIndex < text.length) { const m = form.exec(text); if (!m) return null; out.push({ color: +m[2], hidden: m[1] === '?', lock: m[1] === '!', link: m[3] }); }
+  return out;
+}
+export const writeLane = (trays) => trays.map((t) => (t.hidden ? '?' : t.lock ? '!' : '') + t.color + (t.link || '')).join('');
+
+/**
+ * A level made ready for play and search, or { errors } when it is none (their names: strings.ts `err.*`).
+ * `free`: without its lanes, as if every tray were there when it is needed (the generator tries out boards that way).
+ * @param {import('./types').Layout} level @returns {import('./types').Board}
+ */
+export function compile(level, { free = false } = {}) {
+  const errors = new Set(), H = level.rows.length, W = level.rows[0]?.length ?? 0, n = W * H;
+  if (!W || !H || W > MAX_SIDE || H > MAX_SIDE || level.rows.some((r) => r.length !== W)) return /** @type {any} */ ({ errors: ['size'] });
+  const text = level.rows.join(''), solid = new Uint8Array(n), wall = new Uint8Array(n), tube = new Uint8Array(n), at0 = new Uint8Array(n);
+  const boxes = [], givers = [], ties = [], byLetter = new Map(), parts = new Map();
+  for (const p of level.parts) { const r = readPart(p); if (!r || parts.has(r.letter)) errors.add('parts'); else parts.set(r.letter, r); }
+  const plain = (color, cell) => ({ color, cell, hidden: false, arrow: -1, key: 0, geode: false, tie: -1 });
+  const add = (b) => { boxes.push(b); return boxes.length - 1; };
+  for (let c = 0; c < n; c++) {
+    const ch = text[c];
+    if (ch === '.') continue;
+    if (ch >= '1' && ch <= '9') { at0[c] = 2 + add(plain(+ch, c)); continue; }
+    solid[c] = at0[c] = 1;
+    if (ch === '#') { wall[c] = 1; continue; }
+    if (ch === '=') { tube[c] = 1; continue; }
+    const p = parts.get(ch);
+    if (!p || byLetter.has(ch)) { errors.add('parts'); continue; }
+    if (p.gives) { byLetter.set(ch, -1); givers.push({ kind: p.gives, cell: c, dir: p.dir, colors: p.colors, first: 0 }); continue; }
+    solid[c] = 0;
+    const b = add({ ...plain(p.color, c), hidden: p.hidden, arrow: p.arrow, key: p.key, geode: p.geode });
+    at0[c] = 2 + b;
+    byLetter.set(ch, b);
+    if (p.tie) ties.push([b, p.tie]);
+  }
+  if (byLetter.size !== parts.size) errors.add('parts');
+  for (const [b, letter] of ties) {
+    const o = byLetter.get(letter), other = o >= 0 && boxes[o];
+    if (!other || o === b || boxes[b].geode || Math.abs((other.cell % W) - (boxes[b].cell % W)) + Math.abs(Math.floor(other.cell / W) - Math.floor(boxes[b].cell / W)) !== 1) errors.add('tied');
+    else boxes[b].tie = o;
+  }
+  if (ties.some(([b]) => boxes[b].tie >= 0 && boxes[boxes[b].tie].tie !== b)) errors.add('tied');
+  for (let c = 0; c < n; c++) if (tube[c]) { // in pairs from the left
+    if ((c + 1) % W === 0 || !tube[c + 1]) { errors.add('tube'); break; }
+    c++;
+  }
+  // the boxes given out later, after those that stand there
+  for (const g of givers) { g.first = boxes.length; for (const color of g.colors) add(plain(color, -1)); }
+  const covers = [], over = new Uint8Array(n);
+  for (const t of level.covers) {
+    const k = readCover(t);
+    if (!k || k.x + k.w > W || k.y + k.h > H) { errors.add('covers'); continue; }
+    const cells = [];
+    for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) cells.push(y * W + x);
+    if (cells.some((c) => over[c]) || cells.some((c) => (k.kind === 's' ? at0[c] < 2 : wall[c]))) errors.add('covers');
+    const cover = { ...k, cells, target: -1, beside: new Uint8Array(n), first: 0 };
+    covers.push(cover);
+    for (const c of cells) {
+      over[c] = covers.length;
+      for (let d = 0; d < 4; d++) { const o = step(c, d, W, H); if (o >= 0 && !cells.includes(o)) cover.beside[o] = 1; }
+    }
+    if (k.kind === 'b') { // a cell must be there (or the funnel, below the last row: that would be open from the start)
+      const end = k.dir === 0 || k.dir === 3 ? cells[0] : cells.at(-1);
+      cover.target = step(end, k.dir, W, H);
+      if (cover.target < 0 || solid[cover.target]) errors.add('covers');
+    }
+    if (k.kind === 's') { cover.first = boxes.length; for (const l of k.layers) for (const ch of l) add(plain(+ch, -1)); }
+  }
+  // a tie or a double floor that is half under a cover cannot be told apart from one that is not
+  for (const b of boxes) if (b.tie >= 0 && over[b.cell] !== over[boxes[b.tie].cell]) errors.add('tied');
+  for (const key of [1, 2]) if (covers.some((k) => k.key === key) !== boxes.some((b) => b.key === key)) errors.add('keys');
+  if (boxes.length > MAX_BOXES) errors.add('many');
+  if (!boxes.length) errors.add('none');
+
+  const lanes = [], twice = new Uint8Array(n);
+  for (let c = 0; c + W < n; c++) twice[c] = tube[c + W];
+  if (!free) {
+    if (!level.lanes.length || level.lanes.length > MAX_LANES) errors.add('lanes');
+    for (const l of level.lanes) { const r = readLane(l); if (!r) errors.add('lanes'); lanes.push((r ?? []).map((t) => ({ color: t.color, hidden: t.hidden, lock: t.lock, tag: t.link, lane: -1, other: -1 }))); }
+    const tags = new Map();
+    lanes.forEach((l, i) => l.forEach((t, j) => { if (t.tag) (tags.get(t.tag) ?? tags.set(t.tag, []).get(t.tag)).push([i, j]); }));
+    for (const pair of tags.values()) {
+      if (pair.length !== 2 || Math.abs(pair[0][0] - pair[1][0]) !== 1) { errors.add('coupled'); continue; }
+      const [[a, i], [b, j]] = pair;
+      Object.assign(lanes[a][i], { lane: b, other: j }); Object.assign(lanes[b][j], { lane: a, other: i });
+    }
+    if (!(level.room >= ROOM[0] && level.room <= ROOM[1])) errors.add('room');
+    if (boxes.filter((b) => b.key === 3).length !== lanes.flat().filter((t) => t.lock).length) errors.add('locks');
+    // as many trays as marbles of every colour (a doubler's boxes can only be those right above it)
+    if (!errors.size) {
+      const need = supply({ W, H, n, boxes, twice, givers, covers });
+      for (const l of lanes) for (const t of l) need[t.color]--;
+      if (need.some((k) => k)) errors.add('trays');
+    }
+  }
+  if (errors.size) return /** @type {any} */ ({ errors: [...errors] });
+  const L = lanes.length, belt = 5, pos = belt + COLORS + 1, open = pos + L, cov = open + L, giv = cov + covers.length, cells = giv + givers.length;
+  return /** @type {any} */ ({
+    W, H, n, rows: level.rows, wall, solid, tube, twice, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
+    silver: 0, keys: 1, count: 2, out: 4, belt, pos, open, cov, giv, cells, size: cells + n,
+    geodes: boxes.some((b) => b.geode), chests: givers.some((g) => g.kind === 'chest'),
+    near: Array.from({ length: n }, (_, c) => [0, 1, 2, 3].map((d) => step(c, d, W, H))),
+  });
+}
+
+/** The cell beside c, or -1. */
+export function step(c, d, W, H) {
+  const x = (c % W) + DX[d], y = Math.floor(c / W) + DY[d];
+  return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
+}
+
+/** How many trays each colour needs. Boxes that come up right above a doubler count twice too: only where none can lie there or elsewhere by chance (chests keep off, play.js). */
+export function supply(B) {
+  const need = new Array(COLORS + 1).fill(0);
+  const put = (color, c) => { need[color] += SETS * (c >= 0 && B.twice[c] ? 2 : 1); };
+  for (const b of B.boxes) if (b.cell >= 0) put(b.color, b.cell);
+  for (const g of B.givers) g.colors.forEach((color) => put(color, g.kind === 'feeder' ? step(g.cell, g.dir, B.W, B.H) : -1));
+  for (const k of B.covers) if (k.kind === 's') for (const l of k.layers) [...l].forEach((ch, i) => put(+ch, k.cells[i]));
+  return need;
+}

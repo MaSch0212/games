@@ -1,0 +1,133 @@
+import { expect, test } from 'vitest';
+import { compile } from './board.js';
+import { apply, cellOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
+import type { Layout } from './types';
+
+const lv = (l: Partial<Layout>): Layout => ({ rows: ['1'], parts: [], covers: [], lanes: ['111'], room: 14, ...l });
+const errs = (l: Partial<Layout>) => (compile(lv(l)) as { errors?: string[] }).errors;
+const board = (l: Partial<Layout>) => { const B = compile(lv(l)); expect(B.errors).toBeUndefined(); return B; };
+const cells = (B: ReturnType<typeof compile>, S: ReturnType<typeof start>) => openable(B, S).map((o) => o.cell).sort((a, b) => a - b);
+/** Opens the box in cell c. */
+const tap = (B: ReturnType<typeof compile>, S: ReturnType<typeof start>, c: number, ev?: ReturnType<typeof happened>) => { const o = openable(B, S).find((x) => x.cell === c); expect(o, `cell ${c}`).toBeDefined(); return apply(B, S, o!.box, ev ?? null); };
+
+test('a box in the last row is free, one behind it when that is gone, and one beside an empty way', () => {
+  const B = board({ rows: ['12', '34'], lanes: ['111222333444'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([2, 3]);
+  S = tap(B, S, 3);
+  expect(cells(B, S)).toEqual([1, 2]);
+  S = tap(B, S, 1);
+  expect(cells(B, S)).toEqual([0, 2]); // (0 by the way beside it)
+});
+
+test('trays take their colour from the front of their lane, what fits nowhere stays on the belt', () => {
+  const B = board({ rows: ['12'], lanes: ['1122', '12'] });
+  let S = tap(B, start(B), 1);
+  expect([load(B, S), S.peak]).toEqual([3, 3]);
+  S = tap(B, S, 0);
+  expect([load(B, S), isWon(B, S), resultOf(S)]).toEqual([0, true, 9]);
+});
+
+test('too many marbles for the belt lose', () => {
+  const B = board({ rows: ['12'], lanes: ['111222'], room: 2 });
+  expect(isOver(B, tap(B, start(B), 1))).toBe(true);
+  expect(replay(B, [1, 0])).toBeNull();
+  expect(isWon(B, replay(B, [0, 1])!)).toBe(true);
+});
+
+test('a mystery box is a box; an arrow asks for its own side', () => {
+  const B = board({ rows: ['1A2'], parts: ['A3?>'], lanes: ['111222333'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([0, 2]);
+  S = tap(B, S, 0);
+  expect(cells(B, S)).toEqual([2]);
+  expect(cells(B, tap(B, S, 2))).toEqual([1]);
+});
+
+test('a dispenser gives the next box when its cell is empty, a turntable to all sides', () => {
+  let B = board({ rows: ['A', '1'], parts: ['AFv:23'.replace(':', '')], lanes: ['111222333'] });
+  const ev = happened();
+  const S = tap(B, start(B), 1, ev);
+  expect(ev.given).toEqual([{ box: 1, from: 0, cell: 1 }]);
+  expect(isWon(B, tap(B, tap(B, S, 1), 1))).toBe(true);
+  B = board({ rows: ['.A.', '...'], parts: ['AF+123'], lanes: ['111222333'] });
+  expect(cells(B, start(B))).toEqual([0, 2, 4]);
+});
+
+test('tied boxes open together once one of them is free', () => {
+  const B = board({ rows: ['A', 'B', '3'], parts: ['A1=B', 'B2=A'], lanes: ['111222333'] });
+  const S = tap(B, start(B), 2);
+  expect(cells(B, S)).toEqual([0, 1]);
+  expect(taps(B, S)).toEqual([0]);
+  expect(isWon(B, apply(B, S, 1))).toBe(true);
+});
+
+test('a plate waits for its trays, a chain for its key, a bolt for the cell beyond it', () => {
+  let B = board({ rows: ['12'], covers: ['p0011:3'], lanes: ['222111'] });
+  expect(cells(B, start(B))).toEqual([1]);
+  expect(cells(B, tap(B, start(B), 1))).toEqual([0]);
+  B = board({ rows: ['1A3'], parts: ['A2k1'], covers: ['l0011:1'], lanes: ['222111333'] });
+  expect(cells(B, tap(B, start(B), 2))).toEqual([1]);
+  expect(cells(B, tap(B, start(B), 1))).toEqual([0, 2]);
+  B = board({ rows: ['123'], covers: ['b0021:>'], lanes: ['222111333'] });
+  expect(cells(B, start(B))).toEqual([2]);
+  expect(cells(B, tap(B, start(B), 2))).toEqual([0, 1]);
+});
+
+test('a crate and glass break by the boxes opened beside them', () => {
+  const B = board({ rows: ['212', '313'], covers: ['c1011:2'], lanes: ['222111333', '222111333'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([3, 4, 5]);
+  S = tap(B, tap(B, S, 4), 3);
+  expect(cells(B, S)).toEqual([0, 5]); // (one of two so far: the corner does not touch it)
+  expect(cells(B, tap(B, S, 0))).toEqual([1, 5]);
+});
+
+test('a doubler: twice the marbles for the boxes above it', () => {
+  const B = board({ rows: ['12', '=='], lanes: ['111111222222'] });
+  expect(load(B, tap(B, start(B), 1))).toBe(6);
+  expect(errs({ rows: ['12', '=='], lanes: ['111222'] })).toEqual(['trays']);
+  expect(errs({ rows: ['1.='] })).toContain('tube');
+});
+
+test('a silver key opens the first lock that comes to the front, whenever it was found', () => {
+  const B = board({ rows: ['A2'], parts: ['A1ks'], lanes: ['222!111'] }), S = tap(B, start(B), 0);
+  expect(load(B, S)).toBe(3);
+  expect(load(B, tap(B, S, 1))).toBe(0);
+  expect(errs({ rows: ['1'], lanes: ['!111'] })).toEqual(['locks']);
+});
+
+test('coupled trays take marbles only when both are at the front', () => {
+  const B = board({ rows: ['12'], lanes: ['1a22', '112a'] });
+  expect(load(B, tap(B, start(B), 0))).toBe(0); // (the 1s of lane two first, then the couple is at the front)
+  expect(errs({ rows: ['12'], lanes: ['1a22', '1', '12a'] })).toEqual(['coupled']);
+});
+
+test('a chest throws its boxes onto the nearest empty cells once there are enough', () => {
+  const B = board({ rows: ['#A#', '123'], parts: ['AF!45'], lanes: ['111222333', '444555'] });
+  let S = tap(B, start(B), 3);
+  expect(cells(B, S)).toEqual([4, 5]); // (not beside it)
+  S = tap(B, S, 4);
+  expect(S.a.slice(B.cells, B.cells + 6).filter((v) => v > 1).length).toBe(3);
+  expect(cellOf(B, S, 4)).toBeGreaterThan(2);
+});
+
+test('a double floor brings the next boxes when all of its cells are empty; a geode bursts by itself', () => {
+  let B = board({ rows: ['12'], covers: ['s0021:34'], lanes: ['111222333444'] });
+  const S = tap(B, start(B), 0);
+  expect(cells(B, S)).toEqual([1]);
+  expect(cells(B, tap(B, S, 1))).toEqual([0, 1]);
+  B = board({ rows: ['A', '2'], parts: ['A1*'], lanes: ['111222'] });
+  const ev = happened();
+  expect(isWon(B, tap(B, start(B), 1, ev))).toBe(true);
+  expect(ev.burst).toEqual([0]);
+});
+
+test('what is no level is said', () => {
+  expect(errs({ rows: ['12', '1'] })).toEqual(['size']);
+  expect(errs({ rows: ['A'] })).toContain('parts');
+  expect(errs({ covers: ['l0011:1'] })).toEqual(['keys']);
+  expect(errs({ covers: ['p0021:1'] })).toEqual(['covers']);
+  expect(errs({ lanes: ['11'] })).toEqual(['trays']);
+  expect(errs({ rows: ['.'], lanes: ['1'] })).toContain('none');
+});
