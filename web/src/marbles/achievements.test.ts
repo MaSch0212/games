@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Achievements } from '../achievements/store';
 import sprite from '../shared/icons.svg?raw';
-import { C, DEFS, marblesSource, tapDone, undone, type World } from './achievements';
+import { C, DEFS, marblesSource, petted, tapDone, undone, type World } from './achievements';
 import type { MarblesLevel } from './levels';
 
 const lv = (id: string, tier: number, features: string[] = []) => ({ id, tier, features, rows: [], parts: [], covers: [], lanes: [], room: 6, par: 5, label: 'Easy' }) as MarblesLevel;
@@ -10,7 +10,7 @@ const world = (w: Partial<World>, save: Partial<typeof nothing> = {}): World => 
   save: { snapshot: () => ({ ...nothing, ...save }), starsOf: (l) => (l.id === 'a' ? 3 : 1) },
   campaign: () => [], endless: () => [], mine: () => [], owns: () => false, shared: () => [], ...w,
 });
-const values = (w: World) => marblesSource(w).values({ counter: (n: string) => (n === C.undo ? 7 : 0), raise: () => {}, community: { solvers: 0, liked: 0, bubblesSolvers: 0, hiveSolvers: 0, marblesSolvers: 4 } });
+const values = (w: World) => marblesSource(w).values({ counter: (n: string) => (n === C.undo ? 7 : n === C.pets ? 2 : 0), raise: () => {}, community: { solvers: 0, liked: 0, bubblesSolvers: 0, hiveSolvers: 0, marblesSolvers: 4 } });
 
 test('wins count for the campaign and the extras, with a tip too; stars, Master and badges only without', () => {
   const v = values(world(
@@ -20,7 +20,7 @@ test('wins count for the campaign and the extras, with a tip too; stars, Master 
   expect(v).toMatchObject({
     'marbles.campaign': 3, 'marbles.starry': 1, 'marbles.master': 1, 'marbles.flawless': 1, 'marbles.optimal': 1,
     'marbles.x-plate': 2, 'marbles.x-chain': 1, 'marbles.x-geode': 1, 'marbles.x-tube': 0, 'marbles.all-extras': 3,
-    'marbles.endless': 1, 'marbles.endless-master': 1, 'marbles.first-box': 4, 'marbles.favourite': 4, 'marbles.rethink': 7,
+    'marbles.endless': 1, 'marbles.endless-master': 1, 'marbles.first-box': 4, 'marbles.favourite': 4, 'marbles.rethink': 7, 'marbles.cat-person': 2,
   });
 });
 
@@ -42,8 +42,9 @@ test('a tap raises the most trays filled by one box, and counts a belt emptied o
   tapDone({ trays: 6, emptied: true, full: false }, store);
   tapDone({ trays: 1, emptied: false, full: true }, store);
   undone(3, store);
+  petted(store);
   expect(vi.mocked(store.raise).mock.calls).toEqual([[C.cascade, 6]]);
-  expect(vi.mocked(store.bump).mock.calls).toEqual([[C.sweep], [C.brink], [C.undo, 3]]);
+  expect(vi.mocked(store.bump).mock.calls).toEqual([[C.sweep], [C.brink], [C.undo, 3], [C.pets]]);
 });
 
 test('every achievement has an icon that is in the sprite', () => {

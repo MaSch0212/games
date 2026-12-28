@@ -29,6 +29,7 @@ const { t } = createI18n({
     'cascade.title': 'Chain Reaction', 'cascade.text': 'Fill {n} trays with one box.',
     'sweep.title': 'Clean Sweep', 'sweep.text': 'Empty the belt completely {n} times.',
     'brink.title': 'Not One More', 'brink.text': 'Fill the belt to the very last place {n} times without it running over.', 'brink.text1': 'Fill the belt to the very last place without it running over.',
+    'cat-person.title': 'Cat Person', 'cat-person.text': 'Pet the cat {n} times.', 'cat-person.text1': 'Pet the cat.',
     'rethink.title': 'Second Thoughts', 'rethink.text': 'Take back {n} boxes.',
     'endless.title': 'Never-ending Belt', 'endless.text': 'Solve {n} Endless levels.',
     'endless-master.title': 'Endless Master', 'endless-master.text': 'Solve {n} Endless levels at Master.', 'endless-master.text1': 'Solve an Endless level at Master.',
@@ -54,6 +55,7 @@ const { t } = createI18n({
     'cascade.title': 'Kettenreaktion', 'cascade.text': 'Fülle mit einer einzigen Kiste {n} Schalen.',
     'sweep.title': 'Blitzblank', 'sweep.text': 'Räume das Band {n}-mal ganz leer.',
     'brink.title': 'Keine einzige mehr', 'brink.text': 'Fülle das Band {n}-mal bis auf den letzten Platz, ohne dass es überläuft.', 'brink.text1': 'Fülle das Band bis auf den letzten Platz, ohne dass es überläuft.',
+    'cat-person.title': 'Katzenmensch', 'cat-person.text': 'Streichle die Katze {n} Mal.', 'cat-person.text1': 'Streichle die Katze.',
     'rethink.title': 'Kommando zurück', 'rethink.text': 'Nimm {n} Kisten zurück.',
     'endless.title': 'Endlosband', 'endless.text': 'Löse {n} Endlos-Level.',
     'endless-master.title': 'Endlos-Meister', 'endless-master.text': 'Löse {n} Endlos-Level der Stufe Meister.', 'endless-master.text1': 'Löse ein Endlos-Level der Stufe Meister.',
@@ -104,6 +106,7 @@ export const DEFS: Def[] = [
   def({ name: 'sweep', group: 'tricks', icon: 'sparkles', tiers: tiers(10, 100, 500) }),
   def({ name: 'brink', group: 'tricks', icon: 'flame', tiers: tiers(1, 10, 50) }),
   def({ name: 'rethink', group: 'tricks', icon: 'undo-2', tiers: tiers(100, 500, 2500), hidden: true }),
+  def({ name: 'cat-person', group: 'tricks', icon: 'heart', tiers: tiers(1, 25, 100), hidden: true }),
 
   def({ name: 'endless', group: 'endless', icon: 'infinity', tiers: tiers(10, 100, 500) }),
   def({ name: 'endless-master', group: 'endless', icon: 'crown', tiers: tiers(1, 10, 50) }),
@@ -120,7 +123,7 @@ export const DEFS: Def[] = [
 export const GROUPS = ['progress', 'skill', 'extras', 'tricks', 'endless', 'workshop'].map((id) => ({ id, title: () => t('g.' + id), short: () => { const s = t('gs.' + id); return s === 'gs.' + id ? t('g.' + id) : s; } }));
 
 /** The counters play raises (kept per device, added up or the largest over the devices). */
-export const C = { cascade: 'marbles.cascade', sweep: 'marbles.sweep', brink: 'marbles.brink', undo: 'marbles.undo' } as const;
+export const C = { cascade: 'marbles.cascade', sweep: 'marbles.sweep', brink: 'marbles.brink', undo: 'marbles.undo', pets: 'marbles.pets' } as const;
 const MAX = new Set<string>([C.cascade]);
 export const COUNTERS: Counter[] = Object.values(C).map((name) => ({ name, kind: MAX.has(name) ? 'max' : 'sum' }));
 
@@ -171,6 +174,7 @@ export function marblesSource(world: World = defaultWorld()): Source {
       v['marbles.explorer'] = world.shared().filter((l) => won(l.id) && !world.owns(l.id)).length;
       for (const name of Object.values(C)) v[name] = ctx.counter(name);
       v['marbles.rethink'] = ctx.counter(C.undo);
+      v['marbles.cat-person'] = ctx.counter(C.pets);
       return v;
     },
   };
@@ -184,3 +188,5 @@ export function tapDone(m: { trays: number; emptied: boolean; full: boolean }, s
 }
 
 export const undone = (taps: number, store: Achievements = defaultStore) => store.bump(C.undo, taps);
+/** The cat was stroked, once for each time a hand is laid on it. */
+export const petted = (store: Achievements = defaultStore) => store.bump(C.pets);

@@ -360,6 +360,20 @@ function games() {
         knock(x, r, t + 0.002, BOX, { amp: 0.3 * a, pitch: 0.95 * p, touch: 0.1, soft: 0.003 });
       }
     }, { wet: 0.12, t60: 0.3, top: 2600 })],
+    // the cat, tapped: a short "kch", more breath than noise, that dies away as it falls. A toy cat, not a real one
+    hiss: () => takes(2, (k) => { const r = random(400 + k), p = 1 - 0.07 * k; return played(0.5, (x) => {
+      contact(x, { t: 0.005, f: 1500 * p, amp: 0.5, ms: 7, rnd: r });
+      air(x, { t: 0.01, from: 2500 * p, to: 1700 * p, bend: 0.34, q: 1.3, attack: 0.025, hold: 0.13, t60: 0.24, amp: 1, rnd: r });
+      air(x, { t: 0.01, from: 1150 * p, to: 800 * p, bend: 0.34, q: 2.5, attack: 0.03, hold: 0.08, t60: 0.2, amp: 0.4, rnd: r }); // its throat
+    }, { wet: 0.06, t60: 0.2, top: 4200 }); }),
+    // stroked: soft beats close together, breathed out and in (a little higher and quieter)
+    purr: () => takes(2, (k) => { const r = random(410 + k); return played(1.2, (x) => {
+      for (const [from, to, f, a] of [[0, 0.56, 200, 1], [0.6, 1.08, 224, 0.7]]) for (let t = from; t < to; t += 0.04 + r() * 0.004) {
+        const u = (t - from) / (to - from), amp = a * Math.sin(Math.PI * (0.08 + 0.88 * u)) * (0.85 + r() * 0.3), p = f * (1 + 0.03 * k) * (1 + 0.06 * Math.sin(Math.PI * u));
+        for (const [ratio, level] of [[1, 1], [2.1, 0.55], [3.3, 0.22]]) bubble(x, { t, from: p * ratio * 1.12, to: p * ratio, bend: 0.012, attack: 0.004, t60: 0.045, amp: amp * level, round: 0 });
+        contact(x, { t, f: 620, amp: 0.3 * amp, ms: 6, rnd: r });
+      }
+    }, { wet: 0.05, t60: 0.2, top: 2400 }); }),
     // the belt runs over: it stops with a thud, marbles fall off, hit the floor, and each jumps on, lower and faster
     'belt-over': () => [played(1.25, (x) => { const r = random(390);
       knock(x, r, 0, LOG, { amp: 1, pitch: 0.95, touch: 0.6, at: 800, ms: 10 });

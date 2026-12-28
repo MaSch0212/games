@@ -39,7 +39,7 @@ export const SFX = [
   'shoot', 'bounce', 'land', 'pop', 'blast', 'swap', 'drop', 'melt', 'stone', 'bonus', 'honey',
   'gem', 'trade', 'match', 'settle', 'thunder', 'prism', 'away', 'shuffle',
   'block', 'rub', 'leave', 'peel', 'smash', 'gate',
-  'marble-pour', 'marble-tick', 'tray-full', 'box-open', 'belt-warn', 'belt-over',
+  'marble-pour', 'marble-tick', 'tray-full', 'box-open', 'belt-warn', 'belt-over', 'hiss', 'purr',
   'star', 'stamp',
 ] as const;
 export type Sfx = (typeof SFX)[number];
@@ -50,12 +50,12 @@ export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { o
 export const usualVolume = (c: Channel) => DEFAULT_PREFS[c].volume;
 
 /** How many files a sound has (picked at random, never the same twice in a row); the rest have one. */
-const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, fall: 2, teleport: 2, zap: 2, bounce: 3, land: 3, pop: 4, blast: 3, swap: 2, stamp: 3, glide: 3, crumble: 3, paint: 3, drop: 3, melt: 2, stone: 2, honey: 3, gem: 3, trade: 3, match: 3, settle: 3, thunder: 2, shuffle: 2, block: 3, rub: 5, leave: 3, peel: 2, smash: 2, gate: 2, 'marble-pour': 3, 'marble-tick': 4, 'tray-full': 2, 'box-open': 3 };
+const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, fall: 2, teleport: 2, zap: 2, bounce: 3, land: 3, pop: 4, blast: 3, swap: 2, stamp: 3, glide: 3, crumble: 3, paint: 3, drop: 3, melt: 2, stone: 2, honey: 3, gem: 3, trade: 3, match: 3, settle: 3, thunder: 2, shuffle: 2, block: 3, rub: 5, leave: 3, peel: 2, smash: 2, gate: 2, 'marble-pour': 3, 'marble-tick': 4, 'tray-full': 2, 'box-open': 3, hiss: 2, purr: 2 };
 /**
  * Every file is levelled alike (docs/audio.md); what happens all the time is set lower here, so it stays in the
  * background: steps with every move, bounces and pops many at a time, the tap of every button. The stamp of a badge is louder: it has to land.
  */
-const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, choose: 0.8, on: 0.8, off: 0.8, slide: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8, stamp: 1.35, glide: 0.3, crumble: 0.5, paint: 0.6, drop: 0.8, melt: 0.6, stone: 0.9, honey: 0.8, gem: 0.4, trade: 0.55, match: 0.8, settle: 0.4, shuffle: 0.7, block: 0.8, rub: 0.3, leave: 0.8, gate: 0.8, 'marble-pour': 0.7, 'marble-tick': 0.35, 'tray-full': 0.75, 'box-open': 0.7, 'belt-warn': 0.7, 'belt-over': 0.9 };
+const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, choose: 0.8, on: 0.8, off: 0.8, slide: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8, stamp: 1.35, glide: 0.3, crumble: 0.5, paint: 0.6, drop: 0.8, melt: 0.6, stone: 0.9, honey: 0.8, gem: 0.4, trade: 0.55, match: 0.8, settle: 0.4, shuffle: 0.7, block: 0.8, rub: 0.3, leave: 0.8, gate: 0.8, 'marble-pour': 0.7, 'marble-tick': 0.35, 'tray-full': 0.75, 'box-open': 0.7, 'belt-warn': 0.7, 'belt-over': 0.9, hiss: 0.5, purr: 0.8 };
 /**
  * These are notes in F major, the key of the menus' music (docs/audio.md). Over another track they move to its key, so
  * many semitones up, and their pitch does not vary: they would be out of tune. The others are knocks, drops and pops.

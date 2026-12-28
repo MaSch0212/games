@@ -176,6 +176,7 @@
   "marbles.builder": ["bronze", "silver", "gold"],
   "marbles.campaign": ["bronze", "silver", "gold"],
   "marbles.cascade": ["bronze", "silver", "gold"],
+  "marbles.cat-person": ["bronze", "silver", "gold"],
   "marbles.endless": ["bronze", "silver", "gold"],
   "marbles.endless-master": ["bronze", "silver", "gold"],
   "marbles.explorer": ["bronze", "silver", "gold"],

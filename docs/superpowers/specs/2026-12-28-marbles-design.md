@@ -53,7 +53,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Wool | `wool` | Lies over trays, which take nothing until the box with its ball was opened. Three wools at most |
 | Frozen tray | `icy` | Thaws once two trays were filled in the lanes beside it while it is at the front; by itself when nothing is left there, or every box is open |
 | Two-colour tray | `duo` | Takes three marbles each of two colours, in any order, and goes when both halves are full. Counts as one tray filled |
-| Cat | `cat` | Sleeps on a box, which cannot be opened, and goes one step of its trail of paw prints with every tap, there and back. An empty cell is as good to it, and marbles roll past it. When nothing but the box under it could be opened, it goes on by itself, so nobody is stuck. One a level; big and tied boxes and other covers are not on its trail. A cat, as Pim is at the crank already |
+| Cat | `cat` | Sleeps on a box, which cannot be opened, and goes one step of its trail of paw prints with every tap, there and back. An empty cell is as good to it, and marbles roll past it. When nothing but the box under it could be opened, it goes on by itself, so nobody is stuck. One a level; big and tied boxes and other covers are not on its trail. A cat, as Pim is at the crank already. Tapped it hisses; stroked (drawn over with a finger or the mouse button held) it purrs and hearts rise: no move, only a hidden achievement |
 
 The last eleven came after the first campaign. It was made anew with all 28 (2026-12-28), once the owner said the list is final.
 

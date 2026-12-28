@@ -25,7 +25,7 @@ import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
-import { tapDone, undone } from '../achievements';
+import { petted, tapDone, undone } from '../achievements';
 import { starLimits } from '../core/stars.js';
 import { tipLimit } from '../core/tips.js';
 import type { Tap } from '../core/types';
@@ -41,7 +41,7 @@ import { attachInput } from './input';
 import { createRenderer, type Renderer } from './renderer';
 import type { Heard } from './run';
 import { createSession } from './session';
-import { CHOSE, heardSound, nearlyFull, REFUSED, tapSounds } from './sounds';
+import { CHOSE, heardSound, HISS, nearlyFull, PURR, PURR_MS, REFUSED, tapSounds } from './sounds';
 import { createStuckWatch } from './stuck';
 import { createTipFinder } from './tips';
 import './play.css';
@@ -186,6 +186,15 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     renderer!.rewind(session.state(), true);
     watch.look(session.history());
   }
+  // ---- the cat: neither is a move ----
+  let purred = -Infinity;
+  function hiss() { sfx(HISS.id, HISS); renderer!.hiss(); }
+  function pet(first: boolean) {
+    const at = performance.now();
+    if (at - purred >= PURR_MS) { purred = at; sfx(PURR.id, PURR); }
+    renderer!.pet();
+    if (first && !props.builtBy) petted();
+  }
   /** What the marbles do on their way. */
   function heard(h: Heard) {
     const s = heardSound(h, row);
@@ -225,6 +234,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     input = attachInput(stage, {
       session, renderer: () => renderer!, free, open,
       refuse: (cell) => { sfx(REFUSED.id, REFUSED); renderer!.refuse(cell); },
+      hiss, pet,
       chose: () => sfx(CHOSE.id, CHOSE),
       key: (e) => {
         if (help() || (overlayOpen() && !(win() && onTop('.ui-win')))) return true;

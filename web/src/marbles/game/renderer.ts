@@ -14,13 +14,13 @@ import { MOON } from '../core/board.js';
 import { catCell } from '../core/play.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
 
 type Ctx = CanvasRenderingContext2D;
-const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60, SHAKE_MS = 320, GATE_MS = 340;
+const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, HISS_MS = 620, PET_MS = 900, HEART_MS = 1100, MAX_FPS = 60, SHAKE_MS = 320, GATE_MS = 340;
 const TAU = 2 * Math.PI, MOST_ROWS = 6, LEAST_ROWS = 2;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const ease = (q: number) => 1 - (1 - q) ** 3;
@@ -40,7 +40,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
   let B: Board, S: State, view: View, g: Geometry, run: Run, tile = 40, raf = 0, due = 0, last = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
-  let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null;
+  let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null, hissT0 = -Infinity, petT0 = -Infinity, heartT0 = -Infinity;
   let marks: Marks | null = null, tip = -1, cursor = -1, over = false, rewindT0 = -1e9, spin = 0, done = 0;
   /** Wool whose ball was found: it lies there until the ball arrives. */
   let loosened = new Map<number, number>();
@@ -127,8 +127,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       ctx.restore();
     }
     if (cat >= 0) { // over every box, also one that is shaken under it
-      const k = view.covers[cat]!, a = turning.find((x) => x.cover === cat), q = a ? Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)) : 1, left = a ? a.from + (a.to - a.from) * q : k.left, poked = !!shake && B.over[shake.cell] === B.cat + 1 && catCell(B, S) === shake.cell;
-      ctx.save(); ctx.translate(k.x * t, k.y * t); drawTrail(ctx, k, t); if (poked) ctx.translate(Math.sin(((now - shake!.t0) / SHAKE_MS) * 18) * 0.03 * t, 0); drawCat(ctx, { ...k, left, awake: poked }, t); ctx.restore();
+      const k = view.covers[cat]!, a = turning.find((x) => x.cover === cat), q = a ? Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)) : 1, left = a ? a.from + (a.to - a.from) * q : k.left, hiss = (now - hissT0) / HISS_MS, mood = hiss < 1 ? 'cross' : now - petT0 < PET_MS ? 'happy' : 'asleep';
+      ctx.save(); ctx.translate(k.x * t, k.y * t); drawTrail(ctx, k, t); if (!calm()) ctx.translate(hiss < 1 ? Math.sin(hiss * 34) * (1 - hiss) * 0.035 * t : 0, mood === 'happy' ? Math.sin(now / 75) * 0.006 * t : 0); drawCat(ctx, { ...k, left }, t, mood); ctx.restore();
     }
     drawMachine(ctx, now, t);
     if (marks) drawMarks(ctx, marks, pulse, t);
@@ -257,7 +257,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     turning = turning.filter((p) => now - p.t0 < GATE_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
     draw(now);
-    if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || turning.length || shake) stale = true;
+    if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || turning.length || shake || now - hissT0 < HISS_MS || now - petT0 < PET_MS) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { if (!stale) last = performance.now(); stale = true; next(); }
@@ -305,7 +305,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   const fonts = document.fonts, lettered = () => { forget(); wake(); }; // the numbers, once their font is there
   fonts?.addEventListener?.('loadingdone', lettered);
 
-  const clear = () => { passing = []; bits = []; coming = []; turning = []; loosened = new Map(); shake = null; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
+  const clear = () => { passing = []; bits = []; coming = []; turning = []; loosened = new Map(); shake = null; hissT0 = petT0 = -Infinity; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
   function still(state: State) { S = state; view = viewOf(B, S); run.snap(S); done = run.done(); clear(); }
 
   return {
@@ -375,6 +375,27 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       waiting.push({ f, timer: setTimeout(() => { run.finish(); wake(); }, most) });
     },
     refuse(cell: number) { if (cell >= 0) pim?.refused(middle(cell)); if (!calm() && cell >= 0) shake = { cell, t0: performance.now() }; wake(); },
+    /** The cat hisses at a tap. */
+    hiss() { const c = catCell(B, S); if (c < 0) return; pim?.refused(middle(c)); hissT0 = performance.now(); petT0 = -Infinity; wake(); },
+    /** The cat is being stroked (called again while it goes on): it smiles, and hearts rise. */
+    pet() {
+      const c = catCell(B, S), now = performance.now();
+      if (c < 0) return;
+      petT0 = now; hissT0 = -Infinity;
+      if (!calm() && now - heartT0 > 260) {
+        heartT0 = now;
+        const x = (c % B.W) + 0.25 + Math.random() * 0.5, y = Math.floor(c / B.W) + 0.15, side = Math.random() < 0.5 ? -1 : 1, size = 0.2 + Math.random() * 0.1;
+        pass(HEART_MS, (ctx, q, t) => { ctx.globalAlpha = Math.min(1, 8 * q) * (1 - q * q); ctx.translate((x + side * 0.09 * Math.sin(q * 7)) * t, (y - 0.95 * ease(q)) * t); drawHeart(ctx, size * t); }, { over: true });
+      }
+      wake();
+    },
+    /** Where on the board a point of the window is, in cells, when it is over the cat; else null. */
+    onCat(x: number, y: number): [number, number] | null {
+      const c = run ? catCell(B, S) : -1;
+      if (c < 0) return null;
+      const r = canvas.getBoundingClientRect(), cx = (x - r.left) / tile + g.box.x, cy = (y - r.top) / tile + g.box.y;
+      return Math.floor(cx) === c % B.W && Math.floor(cy) === Math.floor(c / B.W) ? [cx, cy] : null;
+    },
     setTip(b: number) { tip = b; pim?.pointAt(b < 0 ? null : middle(cellOf(b))); wake(); },
     setMood(m: PimMood) { pim?.setMood(m); wake(); },
     cheer() { pim?.cheer(); wake(); },

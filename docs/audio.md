@@ -13,7 +13,7 @@ big eyes, warm amber accents, gentle animations (a tape-rewind for undo, small b
 realistic, gritty or retro-pixel. The sound follows that:
 
 - **Effects are a toy box**: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles,
-  cut stones and glass for Jewels, big blocks on stone for Escape, glass marbles in a wooden machine for Marbles, chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
+  cut stones and glass for Jewels, big blocks on stone for Escape, glass marbles in a wooden machine for Marbles, chimes for what is earned. Short, round, a little playful. No hiss (but the cat's in Marbles), no buzzers, nothing realistic.
 - **Music is calm electronic music for thinking**: a soft synth pulse, a warm pad and a round bass that never stand still, a
   real piano or another recorded instrument with the tune on top, parts that come and go. One style, but every place has a tune, chords, tempo and lead of its own.
 - **The win and loss jingles are short** (about 1 s): the xylophone up to a high note over a low one, and slowly down
@@ -160,6 +160,8 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 | `tray-full` (a tray goes), 2 takes | Its wood claps shut, a round pop with a chime over it, all F: a row climbs the key with `climb` | yes |
 | `belt-warn` (nearly full) | The machine knocks twice, soft and low: no alarm | |
 | `belt-over` (it runs over) | A thud, and marbles fall off and jump on along the floor | |
+| `hiss` (the cat, tapped), 2 takes | A short "kch", breath without an edge: a toy cat's, the one hiss there is | |
+| `purr` (the cat, stroked; again while it goes on), 2 takes | Soft low beats close together, out and in, 1.1 s | |
 
 Locks, chains and a turntable are `click`, plates, bolts and a double floor `gate`, a crate `smash`, a dispenser `push`, a mystery's colour `peel`,
 glass `settle` (with `crumble` when it breaks), a geode `crumble`, a gate that turns `gate` (quiet: it comes with every tap), chameleons `swap`, a parcel `peel` (lower for a roller wound up by a square, higher for wool), the ice of a tray `crumble`, the cat `step` (quiet: with every tap), moons that fly off `tray-full`, a refused tap `bump`.

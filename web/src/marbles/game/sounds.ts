@@ -69,6 +69,11 @@ const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'c
 /** Something that cannot be opened, another box chosen with the keys, a belt with hardly any room left. */
 export const REFUSED: Sound = { id: 'bump' }, CHOSE: Sound = { id: 'marble-tick', rate: 0.8 }, WARN: Sound = { id: 'belt-warn', delay: 0.3 };
 
+/** The cat, tapped and stroked: no move, so they stand beside FEATURE_SOUNDS. */
+export const HISS: Sound = { id: 'hiss' }, PURR: Sound = { id: 'purr' };
+/** How often it purrs anew while it is stroked, ms: once a purr is over. */
+export const PURR_MS = 1050;
+
 /** How little room is left when the belt warns: less than another box brings that no tray takes. */
 export const nearlyFull = (B: Board, S: State) => B.room - load(B, S) <= 1;
 

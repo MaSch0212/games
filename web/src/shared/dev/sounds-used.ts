@@ -74,6 +74,8 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   'tray-full': { group: 'Marbles', what: 'A tray claps shut and pops', uses: [marbles('A tray is full and goes, a note higher with each in a row'), marbles('All the moons are there and fly off', 1.5, 0.9)] },
   'belt-warn': { group: 'Marbles', what: 'The machine knocks twice', uses: [marbles('The belt is nearly full')] },
   'belt-over': { group: 'Marbles', what: 'Marbles spill off', uses: [marbles('The belt runs over')] },
+  hiss: { group: 'Marbles', what: 'The cat hisses', uses: [marbles('The cat tapped')] },
+  purr: { group: 'Marbles', what: 'The cat purrs', uses: [marbles('The cat stroked, again and again while it goes on')] },
 
   star: { group: 'Win screen', what: 'A star', uses: [menus('Win screen: the first star'), menus('The second star', 1.26), menus('The third star', 1.5), bubbles('The power meter is full', 1.2, 0.7), jewels('A time jewel: more time'), jewels('A treasure is dug up', 0.749)] },
   stamp: { group: 'Win screen', what: 'A badge lands', uses: [menus('Win screen: each badge, with the ding of a box on its target')] },
