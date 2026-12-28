@@ -88,6 +88,23 @@ test('the news that Bubbles and Hive are out of beta is for those who have playe
   for (const id of ['2026-12-bubbles', '2026-12-hive']) expect(JSON.stringify(NEWS.find((n) => n.id === id))).not.toMatch(/beta/i);
 });
 
+test('the news of Hive\'s new order is for those who have won a level that moved, and speaks of gaps only where there are some', async () => {
+  const { LEVELS } = await import('../hive/levels');
+  const news = NEWS.find((n) => n.id === '2026-12-hive-order')!;
+  const won = (ids: string[], as = 'best') => localStorage.setItem('games.hive.v1', JSON.stringify({ [as]: Object.fromEntries(ids.map((id) => [id, 0])) }));
+  const first = LEVELS.findIndex((l) => l.chapter === 'main'), ids = LEVELS.map((l) => l.id);
+  const asked = () => [news.when!(), news.note!.when()];
+  expect(asked()).toEqual([false, false]);
+  won(ids.slice(0, first)); // the introduction only: nothing moved there
+  expect(asked()).toEqual([false, false]);
+  won(ids.slice(0, first + 12));
+  expect(asked()).toEqual([true, false]);
+  won([...ids.slice(0, first + 12), ids[first + 14]!], 'assisted');
+  expect(asked()).toEqual([true, true]);
+  won(ids);
+  expect(asked()).toEqual([true, false]);
+});
+
 test('every announcement has a lasting id, a date and its words in both languages', () => {
   expect(new Set(NEWS.map((n) => n.id)).size).toBe(NEWS.length);
   for (const n of NEWS) {

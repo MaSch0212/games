@@ -784,7 +784,9 @@ small lessons that use only its clue and then a few Easy and Medium levels with 
 the basics come the techniques Medium asks for (one inside another, the honey left, counting the rest), two lessons
 each; at its end octagons and blocks, a chapter each. The **main part** starts from Easy again with every clue mixed:
 Hard after a short warm-up, Expert from about 40 % of the campaign, Master only in its last 15 % and about one level
-in eight there, every sixth level a breather, octagons and blocks at every tenth level each and a difficulty lower.
+in eight there, every sixth level a breather, octagons and blocks one level in ten each and a difficulty lower.
+That plan comes round every 30 levels, so the main part is played in an order of its own: within stretches of at most
+12 levels they change places (`mixed`); a slot's key, and so its level and the players' results, stay as they are.
 Two lessons per technique stand right before the first level of the difficulty that asks for it (Hard: shared caps,
 one holds two; Expert: three clues). A lesson's level is picked from generated ones: it asks for its technique, in
 the variation wanted where one is found, and for none taught later (`lessonOff` in `tools/hive/build-levels.mjs`).

@@ -8,8 +8,12 @@
 // The main part: from Easy up again, every clue mixed. Hard after a short warm-up, Expert from about 40 % of the
 // campaign, Master only in its last 15 % and about one level in eight there; every sixth level a breather. Two
 // lessons per technique stand right before the first level of the difficulty that asks for it (Hard: shared caps,
-// one holds two; Expert: three clues). Octagons and blocks come at every tenth level each, a difficulty lower.
+// one holds two; Expert: three clues). Octagons and blocks are one level in ten each, a difficulty lower.
+// The plan goes by turns (difficulty, board size, tiling), and the turns meet every 30 levels: played in that order, the
+// campaign felt as if its levels came again. So the main part is played in an order of its own (mixed): within short
+// stretches the levels change places. A slot keeps its key, so its level and the players' results on it stay.
 import { clueMix } from './features.js';
+import { makeRng, shuffle } from './random.js';
 
 /** How many levels the campaign has (as many as Crates'). */
 export const LENGTH = 710;
@@ -130,10 +134,55 @@ function introSlots() {
   return slots;
 }
 
+/** How many levels in a row change places among each other: a player who won all of a stretch has still won all of it. */
+export const STRETCH = 12;
+/** How a level looks before it is played: its difficulty, board size and tiling. */
+const look = (s) => `${s.tier} ${s.w}x${s.h} ${s.tiling ?? ''}`;
+
+/**
+ * The main part's slots in the order they are played. Lessons, the first level after them (it is the first of the
+ * difficulty they are for) and the last two levels keep their places; what stands between those is cut into stretches. Of
+ * many orders of a stretch the one is taken that looks least like what came before: like the level 20 to 40 or 60 levels
+ * ago, or like its neighbours (the same look, two of a tiling, two Easy ones or two Masters in a row).
+ */
+function mixed(slots) {
+  const out = slots.slice(), rng = makeRng(20261228);
+  const fixed = (i) => i >= slots.length - 2 || !!slots[i].lesson || !!slots[i - 1]?.lesson;
+  const cost = (i) => {
+    const s = out[i], a = out[i - 1], b = out[i - 2];
+    let c = 0;
+    for (let d = 20; d <= 40; d++) if (out[i - d] && look(out[i - d]) === look(s)) c += d === 30 ? 3 : 0.3;
+    if (out[i - 60] && look(out[i - 60]) === look(s)) c += 2;
+    if (!a) return c;
+    if (look(a) === look(s)) c += 4;
+    if (a.tier === s.tier && b?.tier === s.tier) c += 3;
+    if (s.tiling && a.tiling) c += 20;
+    if (s.tiling && b?.tiling === s.tiling) c += 5;
+    if ((s.tier === 5 && a.tier === 5) || (s.tier === 1 && a.tier === 1)) c += 6;
+    return c;
+  };
+  for (let from = 0; from < slots.length;) {
+    if (fixed(from)) { from++; continue; }
+    let to = from;
+    while (to < slots.length && to - from < STRETCH && !fixed(to)) to++;
+    const own = slots.slice(from, to);
+    let best = null, least = Infinity;
+    for (let k = 0; k < 300; k++) {
+      shuffle(rng, own).forEach((s, j) => { out[from + j] = s; });
+      let c = 0;
+      for (let i = from; i < to; i++) c += cost(i);
+      if (c < least) { least = c; best = own.slice(); }
+    }
+    best.forEach((s, j) => { out[from + j] = s; });
+    from = to;
+  }
+  return out;
+}
+
 /**
  * The slots in play order: the introduction, then the main part up to `length` levels in all. w and h are hexagon
  * sizes: a tiling slot's board is the one standing in for it (sizes.js). A slot of the main part on octagons or blocks
- * has the tiling's name after its key.
+ * has the tiling's name after its key; a key's number is its place in the plan, not in play (mixed).
  */
 export function campaignSlots(length = LENGTH) {
   const slots = introSlots();
@@ -157,7 +206,7 @@ export function campaignSlots(length = LENGTH) {
     const key = `main-${i + 1}${tiling ? '-' + tiling : ''}`;
     slots.push({ key, chapter: 'main', tier, w, h, features: clueMix(`main-${i + 1}`), ...(tiling ? { tiling } : {}), ...(long ? { long: true } : {}) });
   }
-  return slots;
+  return [...slots.slice(0, before), ...mixed(slots.slice(before))];
 }
 
 /** Where the introduction ends: the index of the main part's first level. */

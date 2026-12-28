@@ -115,3 +115,11 @@ test('a daily challenge won on its day with a tip stays on time on other devices
   // no result, no mark
   expect(b.absorb({ onTime: { z: true } })).toBe(false);
 });
+
+test('a level won stays open when the one before it is not won (the order of the campaign changed)', () => {
+  const s = createSave(store()), list = ['a', 'b', 'x', 'c', 'd'].map((id) => ({ id }));
+  s.recordWin({ ...lv, id: 'a' }, 0, 50);
+  s.recordWin(lv, 0, 50);
+  expect(list.map((_, i) => s.isPlayable(list, i))).toEqual([true, true, true, true, false]);
+  expect(s.nextUp(list)).toBe(1);
+});

@@ -133,8 +133,8 @@ export function createSave(storage?: Storage) {
     onChange(f: () => void) { listeners.add(f); return () => listeners.delete(f); },
     /** The first level not won yet (the last one when all are). */
     nextUp(list: { id: string }[]) { const i = list.findIndex((l) => !isDone(l)); return i < 0 ? list.length - 1 : i; },
-    /** A level opens once the one before is won. */
-    isPlayable(list: { id: string }[], i: number) { return i === 0 || isDone(list[i - 1]); },
+    /** A level opens once the one before is won, and stays open once won itself (the campaign's order may change). */
+    isPlayable(list: { id: string }[], i: number) { return i === 0 || isDone(list[i - 1]) || isDone(list[i]); },
   };
 }
 

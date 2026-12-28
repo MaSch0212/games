@@ -106,7 +106,7 @@ export function createScoredSave<L extends Scored>({ key: KEY, starsFor, over, q
     },
     /** The first level not solved yet (the last one when all are). */
     nextUp(list: L[]) { const i = list.findIndex((l) => !isDone(l)); return i < 0 ? list.length - 1 : i; },
-    /** A level opens once the one before is solved. */
-    isPlayable(list: L[], i: number) { return i === 0 || isDone(list[i - 1]); },
+    /** A level opens once the one before is solved, and stays open once solved itself. */
+    isPlayable(list: L[], i: number) { return i === 0 || isDone(list[i - 1]!) || isDone(list[i]!); },
   };
 }

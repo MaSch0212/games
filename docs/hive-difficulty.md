@@ -845,6 +845,11 @@ Not judged by play yet: whether new players get it now.
   introduction (the owner, 2026-12-22: "Keep them there").
 - Hive was in Beta then: the campaign could be built anew with new ids. Since its release (the owner, 2026-12-25) it
   keeps its levels and ids; ask the owner before anything that resets results.
+- The main part's order (2026-12-28). A player said the levels come again about every 30. None does (710 different
+  boards), but the plan's turns met every 30 levels: 60 % had the difficulty, board size and tiling of the level 30
+  before. The owner chose to reorder the levels there are. They change places within stretches of at most 12 (`mixed` in
+  `core/campaign.js`): 2 % at a distance of 30 now, 17 % at the worst distance. Ids and results stay; a player in the
+  middle of a stretch finds at most 11 levels to win before the last one won, and won levels stay open.
 
 ## The decisions (all made, 2026-12-22)
 

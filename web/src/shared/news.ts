@@ -9,6 +9,7 @@
 // package.json now.
 
 import { playedZen } from '../bubbles/state/zen-moved';
+import { LEVELS as HIVE_LEVELS } from '../hive/levels';
 import { save as hiveSave } from '../hive/state/save';
 
 export type News = {
@@ -56,6 +57,18 @@ function playedHive(): boolean {
   } catch { return false; }
 }
 
+/** Hive's campaign levels won on this browser: whether each is, in the order they are played. */
+function hiveWon(): boolean[] {
+  try {
+    const s = JSON.parse(localStorage.getItem('games.hive.v1')!);
+    return HIVE_LEVELS.map((l) => s?.best?.[l.id] != null || s?.assisted?.[l.id] != null);
+  } catch { return []; }
+}
+/** Whether a level was won that has changed places: those after the introduction, but for the lessons (hive/core/campaign.js, mixed). */
+const wonMoved = () => hiveWon().some((won, i) => won && HIVE_LEVELS[i]!.chapter === 'main' && !HIVE_LEVELS[i]!.lesson);
+/** Whether a level not won yet comes before one that is. */
+const hiveGaps = () => { const won = hiveWon(); return won.lastIndexOf(true) > won.indexOf(false) && won.includes(false); };
+
 /** Whether Bubbles was played on this browser: a level opened (its first help seen) or won, or a run of Zen or Rush. */
 function playedBubbles(): boolean {
   try {
@@ -67,6 +80,22 @@ function playedBubbles(): boolean {
 }
 
 export const NEWS: News[] = [
+  {
+    id: '2026-12-hive-order',
+    after: '1.12.3',
+    icon: 'hexagon',
+    title: { en: 'Hive: more variety from level to level', de: 'Hive: mehr Abwechslung von Level zu Level' },
+    text: {
+      en: 'Difficulty and board size used to come round again every 30 levels, so we mixed up the order. Some levels have a new number now. All your results are still there.',
+      de: 'Schwierigkeit und Größe haben sich alle 30 Level wiederholt, deshalb haben wir die Reihenfolge gemischt. Manche Level haben jetzt eine neue Nummer. Deine Ergebnisse sind alle noch da.',
+    },
+    note: {
+      lead: { en: 'You have a few gaps now.', de: 'Du hast jetzt ein paar Lücken.' },
+      text: { en: 'Some levels you haven’t solved yet moved in front of your last one. They come up first.', de: 'Ein paar Level, die du noch nicht gelöst hast, liegen jetzt vor deinem letzten. Sie kommen zuerst dran.' },
+      when: hiveGaps,
+    },
+    when: wonMoved,
+  },
   {
     id: '2026-12-new-sound',
     after: '1.12.0',

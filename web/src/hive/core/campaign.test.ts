@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest';
-import { campaignSlots, CHAPTERS, introLength, LENGTH, mainTier, TECH_LESSONS } from './campaign.js';
+import { campaignSlots, CHAPTERS, introLength, LENGTH, mainTier, STRETCH, TECH_LESSONS } from './campaign.js';
 import { VARIANTS } from './tips.js';
 
 type Slot = { key: string; chapter: string; tier: number; w: number; h: number; features: string[]; teach?: string; lesson?: string; variant?: string; allow?: string[]; tiling?: string; long?: boolean };
 const all = campaignSlots() as Slot[];
 const intro = all.slice(0, introLength()), main = all.slice(introLength());
+/** The main part's levels as the plan has them, before they change places (a key's number). */
+const planned = main.filter((x) => !x.lesson).sort((a, b) => parseInt(a.key.slice(5)) - parseInt(b.key.slice(5)));
 const at = (key: string) => all.findIndex((x) => x.key === key);
 
 test('as many levels as Crates (710), keys unique; a shorter build has the same introduction', () => {
@@ -85,9 +87,9 @@ test('octagons and blocks have a chapter each at the end of the introduction, op
   expect(intro[intro.length - 1].chapter).toBe('blocks');
 });
 
-test('the main part: every clue mixed, octagons and blocks at every tenth level each, a difficulty lower', () => {
+test('the main part: every clue mixed, octagons and blocks one level in ten each, a difficulty lower', () => {
   expect(main.every((x) => x.chapter === 'main')).toBe(true);
-  const mixed = main.filter((x) => !x.lesson);
+  const mixed = planned;
   expect(mixed.filter((x) => x.features.length === 9).length / mixed.length).toBeGreaterThan(0.4);
   for (const x of mixed) expect(x.features.length, x.key).toBeGreaterThanOrEqual(7);
   const share = mixed.filter((x) => x.tiling).length / mixed.length;
@@ -113,7 +115,21 @@ test('the main part gets harder: Easy and Medium first, Expert from about 40 %, 
   expect(all[all.length - 1].tier).toBe(5);
 });
 
-test('every sixth level of the main part is a breather, easier than the levels around it', () => {
+test('the main part does not come round again: no distance between levels at which most look alike (difficulty, size, tiling)', () => {
+  const look = (x: Slot) => [x.tier, x.w, x.h, x.tiling].join();
+  const alike = (list: Slot[], d: number) => list.slice(d).filter((x, i) => look(x) === look(list[i])).length / (list.length - d);
+  expect(alike(planned, 30)).toBeGreaterThan(0.5); // the plan's own turns
+  for (let d = 2; d <= 90; d++) expect(alike(main, d), String(d)).toBeLessThan(0.25);
+  for (const [i, x] of main.entries()) if (x.tiling) expect(main[i - 1].tiling, x.key).toBeUndefined();
+});
+
+test('a level is played near its place in the plan, so a player who has come far keeps all but a few levels won in a row', () => {
+  const inPlay = main.filter((x) => !x.lesson);
+  inPlay.forEach((x, i) => expect(Math.abs(planned.indexOf(x) - i), x.key).toBeLessThan(STRETCH));
+  expect(inPlay.slice(-2)).toEqual(planned.slice(-2));
+});
+
+test('every sixth level of the plan is a breather, easier than the levels around it', () => {
   const n = main.filter((x) => !x.lesson).length;
   for (let i = 5; i < n - 2; i += 6) {
     const around = [1, 2, 3, 4].map((d) => mainTier(i - d, n, intro.length));
