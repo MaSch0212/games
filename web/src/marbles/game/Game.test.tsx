@@ -1,4 +1,4 @@
-// The frame round Marbles's board: moves with the keys, Undo, the win and what a lost level offers. The board itself is not
+// The frame round Marbles' board: boxes opened with the keys, Undo, the win and what a lost level offers. The board itself is not
 // drawn here.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
@@ -10,13 +10,13 @@ import { save } from '../state/save';
 import { FEATURES } from '../core/features.js';
 
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
-vi.mock('./renderer', () => ({ createRenderer: () => new Proxy({ blockAt: () => -1, cellAt: () => [0, 0] } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }) }));
+vi.mock('./renderer', () => ({ createRenderer: () => new Proxy({ cellAt: () => -1, settled: (done: () => void) => { done(); } } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }) }));
 const { Game } = await import('./Game');
 
-const level = (more: Partial<MarblesLevel>): MarblesLevel => ({ id: 'test', rows: ['######', '#....1', '######'], blocks: ['......', '.A.B..', '......'], kinds: ['A1', 'B1'], exits: [], par: 2, tier: 2, label: 'Medium', features: [], ...more });
+const level = (more: Partial<MarblesLevel>): MarblesLevel => ({ id: 'test', rows: ['12'], parts: [], covers: [], lanes: ['111', '222'], room: 4, par: 1, tier: 2, label: 'Medium', features: [], ...more });
 const two = level({});
-// B must leave with the first move, or its bomb goes off
-const bomb = level({ id: 'bomb', kinds: ['A1', 'B1f1'], features: ['fuse'] });
+// only the blue box can start: the other two leave more than the belt holds
+const narrow = level({ id: 'narrow', rows: ['132'], lanes: ['222111333'] });
 
 beforeEach(() => {
   localStorage.clear();
@@ -35,67 +35,66 @@ const open = async (def: MarblesLevel) => {
 };
 const keys = (...all: string[]) => { for (const key of all) fireEvent.keyDown(window, { key }); };
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
-const moves = () => document.querySelector('.ui-play')!.textContent!.match(/Moves?\s*(?:99)?(\d+)/)?.[1];
+const belt = () => document.querySelector('.ui-play')!.textContent!.match(/On the belt\s*(?:99)?(\d+)/)?.[1];
+// E: the free box at the lower right, then on to the left
 
-test('a block chosen and pushed with the keys is one move once let go; Undo takes it back', async () => {
-  await open(two);
+test('a box chosen and opened with the keys pours its marbles; Undo takes it back', async () => {
+  await open(narrow);
   expect(button(/^Undo/).disabled).toBe(true);
-  keys('q', 'ArrowRight', 'Enter'); // the last block, a cell to the right
-  expect(moves()).toBe('1');
+  keys('e', 'ArrowLeft', 'Enter'); // yellow, which has no tray yet
+  await waitFor(() => expect(belt()).toBe('9'));
   keys('z');
-  expect(moves()).toBe('0');
+  await waitFor(() => expect(belt()).toBe('0'));
   expect(button(/^Undo/).disabled).toBe(true);
 });
 
-test('both out in two moves: the win has three stars and both badges, and is kept', async () => {
+test('every box open: the win has three stars and both badges, and is kept', async () => {
   await open(two);
-  keys('q', 'ArrowRight', 'ArrowRight', 'q', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  keys('e', 'Enter', 'e', 'Enter');
   const win = await screen.findByRole('dialog', {}, { timeout: 3000 });
   within(win).getByRole('img', { name: 'Flawless' });
-  expect([save.best('test'), save.flawless('test'), save.optimal('test')]).toEqual([2, true, true]);
+  expect([save.isDone(two), save.flawless('test'), save.optimal('test')]).toEqual([true, true, true]);
   fireEvent.click(within(win).getByRole('button', { name: /^Next level/ }));
   expect(next).toHaveBeenCalled();
 });
 
 test('a level left in the middle goes on where it was, unless it was made anew since', async () => {
-  await open(two);
-  keys('q', 'ArrowRight', 'Enter');
+  await open(narrow);
+  keys('e', 'ArrowLeft', 'Enter');
   cleanup();
-  await open(two);
-  expect(moves()).toBe('1');
+  await open(narrow);
+  expect(belt()).toBe('9');
   cleanup();
-  await open(level({ kinds: ['A1', 'B1h'] }));
-  expect(moves()).toBe('0');
+  await open(level({ ...narrow, room: 5 }));
+  expect(belt()).toBe('0');
 });
 
-test('a bomb that goes off loses the level; Undo goes back to where it can be won', async () => {
-  await open(bomb);
-  keys('e', 'ArrowRight', 'Enter'); // the other one first
-  await screen.findByText('Boom!', {}, { timeout: 3000 });
-  expect(save.isDone(bomb)).toBe(false);
+test('a belt that runs over loses the level; Undo goes back to where it can be won', async () => {
+  await open(narrow);
+  keys('e', 'ArrowLeft', 'Enter', 'ArrowLeft', 'e', 'ArrowLeft', 'Enter');
+  await screen.findByText('The belt is full!', {}, { timeout: 3000 });
+  expect(save.isDone(narrow)).toBe(false);
   fireEvent.keyDown(window, { key: 'z' });
-  await waitFor(() => expect(screen.queryByText('Boom!')).toBeNull());
-  expect(moves()).toBe('0');
-  keys('q', 'ArrowRight', 'ArrowRight');
-  expect(moves()).toBe('1');
+  await waitFor(() => expect(screen.queryByText('The belt is full!')).toBeNull());
+  await waitFor(() => expect(Number(belt())).toBeLessThan(18));
 });
 
+// the blue box waits behind the red one: with yellow open first there is no room for red any more
+const stuck = level({ id: 'stuck', rows: ['2#', '13'], lanes: ['222111333'] });
 test('where nothing can be won any more, Stuck takes the place of Tip and leads back', async () => {
-  // the exit takes one block only, and the block that is let out first is the wrong one: the other one's exit is the same
-  const stuck = level({ id: 'stuck', rows: ['######', '#....A', '######'], kinds: ['A1', 'B12'], exits: ['A1x1'], features: ['count'] });
   await open(stuck);
-  keys('q', 'ArrowRight', 'ArrowRight');
+  keys('e', 'Enter');
   await waitFor(() => button(/^Stuck/), { timeout: 3000 });
   fireEvent.click(screen.getAllByRole('button', { name: /^Undo/ })[0]!);
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Stuck/ })).toBeNull());
 });
 
-test('a tip shows the next move of a shortest way; the win after it has no badges', async () => {
+test('a win after a tip has no badges', async () => {
   const tipped = level({ id: 'tipped' });
   await open(tipped);
   fireEvent.click(button(/^Tip/));
-  await screen.findByText(/arrow/i, {}, { timeout: 3000 });
-  keys('q', 'ArrowRight', 'ArrowRight', 'q', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  await screen.findByText('Open the box with the golden ring.', {}, { timeout: 3000 });
+  keys('e', 'Enter', 'e', 'Enter');
   await waitFor(() => expect(save.isDone(tipped)).toBe(true));
   expect([save.flawless('tipped'), save.optimal('tipped')]).toEqual([false, false]);
 });
@@ -105,31 +104,9 @@ test('once won, More opens a copy of the level in the editor', async () => {
   await open(def);
   fireEvent.click(button('More'));
   expect(screen.queryByRole('button', { name: 'Edit a copy' })).toBeNull();
-  save.recordWin(def, 2, false, false, false);
+  save.recordWin(def, 1, false, false, false);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit a copy' }));
   const copy = mine.list()[0]!;
-  expect([copy.name, copy.copied, copy.kinds]).toEqual(['Level 1 (copy)', true, def.kinds]);
+  expect([copy.name, copy.copied, copy.lanes]).toEqual(['Level 1 (copy)', true, def.lanes]);
   await waitFor(() => expect(location.pathname).toBe(`/marbles/editor/${copy.id}`));
-});
-
-test('a bomb that goes off where the level was lost already says only Boom, and Undo shows Stuck again', async () => {
-  // the numbered exit takes one block; B out through it leaves A inside for good, and C's bomb burns on
-  await open(level({ id: 'both', rows: ['######', '#....A', '2....#', '######'], blocks: ['......', '.A.B..', '..C...', '......'], kinds: ['A1', 'B1', 'C3f3'], exits: ['A1x1'], features: ['count', 'fuse'] }));
-  keys('q', 'q', 'ArrowRight', 'ArrowRight');
-  await waitFor(() => button(/^Stuck/), { timeout: 3000 });
-  keys('e', 'ArrowRight', 'Enter');
-  keys('e', 'ArrowLeft', 'Enter');
-  await screen.findByText('Boom!', {}, { timeout: 3000 });
-  expect(screen.queryByRole('button', { name: /^Stuck/ })).toBeNull();
-  fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
-  await waitFor(() => button(/^Stuck/));
-});
-
-test('a tip asked for as the level is lost leaves the message of Stuck, with its ways back', async () => {
-  await open(level({ id: 'race', rows: ['######', '#....A', '2....#', '######'], blocks: ['......', '.A.B..', '......', '......'], kinds: ['A1', 'B1'], exits: ['A1x1'], features: ['count'] }));
-  keys('q', 'ArrowRight', 'ArrowRight', 't');
-  await waitFor(() => button(/^Stuck/), { timeout: 3000 });
-  await new Promise((ok) => setTimeout(ok, 100));
-  expect(screen.queryByText(/No tip from here/)).toBeNull();
-  expect(screen.getAllByRole('button', { name: /^Restart/ }).length).toBeGreaterThan(0);
 });

@@ -7,7 +7,7 @@ import { EditorPage } from './EditorPage';
 
 vi.mock('../../shared/account', async (load) => ({ ...(await load<object>()), signInEnabled: () => true, signedIn: () => true, username: () => 'Ann' }));
 
-const FIELD = { rows: ['######', '#....1', '#....#', '######'], blocks: ['......', '.A....', '......', '......'], kinds: ['A1'], exits: [] };
+const FIELD = { rows: ['12'], parts: [], covers: [], lanes: ['111', '222'], room: 4 };
 const was = [innerWidth, innerHeight];
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -26,24 +26,24 @@ const open = async (id = '') => {
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const more = (name: string | RegExp) => { fireEvent.click(button(/^More/)); fireEvent.click(screen.getByRole('menuitem', { name })); };
 
-test('a new level starts as an empty field: something is missing, nothing to play or share', async () => {
+test('a new level starts as an empty board: something is missing, nothing to play or share', async () => {
   await open();
   await screen.findByRole('button', { name: /missing/ }, { timeout: 3000 });
   expect([button(/^Play/).disabled, button(/^Share/).disabled]).toEqual([true, true]);
 });
 
 test('a level that can be won learns its check, can be played and shows its solution', async () => {
-  const { id } = mine.create('One out', FIELD);
+  const { id } = mine.create('Two boxes', FIELD);
   await open(id);
   await vi.waitFor(() => expect(button(/^Play/).disabled).toBe(false), 4000);
   expect(mine.find(id)!.check).toMatchObject({ status: 'ok', par: 1 });
   more(/^Solution/);
-  await screen.findByText('Move 0 of 1');
+  await screen.findByText('Move 0 of 2');
   fireEvent.click(button(/^Next/));
-  await screen.findByText('Move 1 of 1');
+  await screen.findByText('Move 1 of 2');
 });
 
-test('Clear empties the field, Undo brings it back; the solution of a copied level stays secret', async () => {
+test('Clear empties the board, Undo brings it back; the solution of a copied level stays secret', async () => {
   const { id } = mine.create('Copied', FIELD, { status: 'ok', par: 1, tier: 1, label: 'Easy', features: [] }, true);
   await open(id);
   await vi.waitFor(() => expect(button(/^Play/).disabled).toBe(false), 4000);
@@ -55,9 +55,9 @@ test('Clear empties the field, Undo brings it back; the solution of a copied lev
   await vi.waitFor(() => expect(button(/^Save/).disabled).toBe(true));
 });
 
-test('Generate needs a field of some cells: a smaller one is told so', async () => {
-  const { id } = mine.create('Tiny', { rows: ['#####', '#...1', '#####'], blocks: ['.....', '.A...', '.....'], kinds: ['A1'], exits: [] });
+test('Generate needs a board of some squares: a smaller one is told so', async () => {
+  const { id } = mine.create('Tiny', { rows: ['12'], parts: [], covers: [], lanes: ['111', '222'], room: 4 });
   await open(id);
   more(/^Generate/);
-  expect(await screen.findByText(/Draw at least/)).toBeTruthy();
+  expect(await screen.findByText(/at least 9 squares/)).toBeTruthy();
 });

@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { LABELS } from './core/classify.js';
 import { FEATURES } from './core/features.js';
-import { FIELD, ON_BLOCKS, ON_EXITS } from './editor/tools';
+import { COVERS, FIELD, MIXES, ON_BOXES, TRAYS } from './editor/tools';
 import { STRINGS } from './strings';
 
 const all = STRINGS as Record<string, Record<string, string>>;
@@ -21,6 +21,6 @@ test('every text asked for by name is there', () => {
 });
 
 test('every extra, difficulty and tool has its texts', () => {
-  const keys = [...FEATURES.flatMap((f: string) => [`feat.${f}`, `feat.${f}.title`]), ...LABELS.map((l: string) => `label.${l}`), ...[...FIELD, ...ON_BLOCKS, ...ON_EXITS].flatMap((x) => (x === 'erase' ? [`tool.${x}`] : [`tool.${x}`, `about.${x}`]))];
+  const keys = [...FEATURES.flatMap((f: string) => [`feat.${f}.title`]), ...LABELS.map((l: string) => `label.${l}`), ...MIXES.map((m) => `mix.${m}`), ...TRAYS.flatMap((x) => [`trays.${x}`, `about.trays.${x}`]), ...[...FIELD, ...ON_BOXES, ...COVERS].flatMap((x) => (x === 'erase' ? [`tool.${x}`] : [`tool.${x}`, `about.${x}`]))];
   expect(keys.filter((k) => !(k in all.en!))).toEqual([]);
 });

@@ -29,20 +29,20 @@ designs and the plan behind them: `docs/superpowers/specs/2026-12-23-ui-rework-d
 
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
 `web/src/shared/audio.ts`); give it `data-sfx` when it opens or closes something or is one of several choices (switches go `on` and `off` by
-themselves), or when it plays its own sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, a new field of a Jewels step or a new Escape extra needs its line in
-the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`, `escape/`): the sound it makes, or why it makes none.
+themselves), or when it plays its own sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, a new field of a Jewels step or a new Escape or Marbles extra needs its line in
+the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`, `escape/`, `marbles/`): the sound it makes, or why it makes none.
 A test beside it fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.
 
 ## Every game with levels
 
-Crates, Bubbles, Hive, Jewels and Escape share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+Crates, Bubbles, Hive, Jewels, Escape and Marbles share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
 progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
 others' too.**
 
 **Crates, Bubbles and Hive are released**: their levels, ids and rules and the players' saves stay valid; ask the owner
-before anything that breaks them. **Jewels and Escape are in Beta** (not released): breaking changes are fine there, such
+before anything that breaks them. **Jewels, Escape and Marbles are in Beta** (not released): breaking changes are fine there, such
 as new rules, every level generated anew (`--fresh`, new ids) or a save format that starts over.
 
 ## Crates (`web/src/crates/`)
@@ -99,6 +99,15 @@ How it fits together: the Escape section of `README.md`; the rules and the ideas
 `docs/superpowers/specs/2026-12-25-escape-design.md`. After changing `core/`, run `pnpm exec vitest run web/src/escape`,
 `node tools/escape/build-levels.mjs` when levels are missing (`--rerate` after a change to `classify.js`; never `--fresh`
 unasked), `node tools/escape/build-seeds.mjs` when a rule or the score changed and `seeded.test.ts` fails and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/escape.js` is current).
+
+## Marbles (`web/src/marbles/`)
+
+Marbles is in Beta (see above). `core/` stays plain JavaScript (`tools/marbles/*.mjs` imports it).
+How it fits together: the Marbles section of `README.md`; the rules and the ideas left out:
+`docs/superpowers/specs/2026-12-28-marbles-design.md`. It is a game of its own in its genre: no other game's name, levels or
+words, in text, code or data; no lives, boosters or coins. After changing `core/`, run `pnpm exec vitest run web/src/marbles`,
+`node tools/marbles/build-levels.mjs` when levels are missing (`--rerate` after a change to `classify.js`; never `--fresh`
+unasked) and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/marbles.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
 

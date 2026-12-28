@@ -11,6 +11,7 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 | Hive | `web/src/hive/` |
 | Jewels | `web/src/jewels/` |
 | Escape | `web/src/escape/` |
+| Marbles | `web/src/marbles/` |
 
 Crates had another name before, a trademark that is not ours to use. The old name is kept only where it leads to the
 new one: the redirect from its former addresses (`FormerAddress` in `web/src/App.tsx`), the move of the data saved on
@@ -304,12 +305,12 @@ outside the campaign (not one of the player's own) that brings three new things 
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
-`hive/game/HelpDialog.tsx` with `help-topics.tsx`, `jewels/game/HelpDialog.tsx`, `escape/game/HelpDialog.tsx`. (The editors' few tips are cards of their
+`hive/game/HelpDialog.tsx` with `help-topics.tsx`, `jewels/game/HelpDialog.tsx`, `escape/game/HelpDialog.tsx`, `marbles/game/HelpDialog.tsx`. (The editors' few tips are cards of their
 own: `shared/edit/HowTo.tsx`.)
 
 The words are for someone who has never played such a game: short everyday sentences, one thought each, the same word for
 the same thing everywhere, and only what the scene beside them shows at that moment. What is good to know but not needed
-stands in small print under them. Where a rule says that something does not work, the scene shows it (a red cross in Crates, Jewels and Escape,
+stands in small print under them. Where a rule says that something does not work, the scene shows it (a red cross in Crates, Jewels, Escape and Marbles,
 the red rim in Hive).
 
 ## What's new and the release notes
@@ -361,7 +362,7 @@ go into another's.
 
 ## Adding a game
 
-A game with levels follows the frame Crates, Bubbles, Hive, Jewels and Escape share (campaign, Challenges tab with daily and holiday levels
+A game with levels follows the frame Crates, Bubbles, Hive, Jewels, Escape and Marbles share (campaign, Challenges tab with daily and holiday levels
 made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
@@ -379,7 +380,7 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
      the light one), calm in the upper left, where the Beta ribbon lies. What's new and the cards of the modes show them too.
 
    The covers are drawn with the games' own art by a script each, on what `scripts/cover-kit.cjs` gives them all (the ground, dark
-   edges, sparkles). With `pnpm dev` running, for `crates`, `bubbles`, `hive`, `jewels` and `escape`:
+   edges, sparkles). With `pnpm dev` running, for `crates`, `bubbles`, `hive`, `jewels`, `escape` and `marbles`:
    ```
    node scripts/<name>-cover.cjs web/public/covers/<name>.webp
    node scripts/<name>-cover.cjs web/public/covers/<name>-light.webp light
@@ -566,7 +567,7 @@ included, is `web/src/crates/core/holidays.js`, which the server uses for the ho
 | Halloween | 20 October - 2 November | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
 
 Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
-is. The board's holiday art is in `web/src/crates/game/holiday-paint.js` (Bubbles, Hive, Jewels and Escape: their `game/festive.js`, Escape's `festive.ts`;
+is. The board's holiday art is in `web/src/crates/game/holiday-paint.js` (Bubbles, Hive, Jewels and Escape: their `game/festive.js`, Escape's and Marbles' `festive.ts`;
 Jewels dresses up only the board's frame and Pim's ledge, never a jewel), the pages' in `web/src/shared/Festive.tsx`
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
@@ -576,7 +577,7 @@ Hive's swapped mouse buttons (`clicksSwapped` in `web/src/shared/prefs.ts`; also
 Honey/Empty switch beside a mouse where the screen can be touched too (`touchSwitch`, on at first).
 
 The settings also have "Shapes on colours" (off at first, `colourShapes` in `web/src/shared/prefs.ts`): a shape on every
-colour of Bubbles and Escape, for players who cannot tell the colours apart. A new game that needs colours follows it.
+colour of Bubbles, Escape and Marbles, for players who cannot tell the colours apart. A new game that needs colours follows it.
 
 - **Holiday levels**: the big holidays (at least 14 days each) get 24 levels, Valentine's Day and April Fools' Day 4, a
   quarter each Medium, Hard, Expert and Master in that order (so everyone can solve at least half; the Advent calendar
@@ -926,6 +927,49 @@ extra, or plain blocks; days, tiers and holidays are Crates'.
 carpets and paint with drags and puts the extras on with taps, or generates a level into the field drawn. A level that
 can be won gets its par and difficulty and can be played and shared for good (`/api/escape/levels/…`, collection
 `escape-community`).
+
+## Marbles
+
+A sorting puzzle: tap a box, and its nine marbles roll through the funnel onto the belt. The first tray of each lane below takes three
+marbles of its colour, then makes room for the next one. What finds no tray stays on the belt, and when more is left than it
+has room for, the level is lost. A box can only be opened once its way down is free. There is no clock, and undo is
+free and unlimited. A level's result is the most marbles that lay on the belt after a tap; par is the fewest the solver found, and stars
+and badges are given for it as Crates gives them for moves (`starLimits`). The rules of every extra and why the game is as it is:
+`docs/superpowers/specs/2026-12-28-marbles-design.md`.
+
+`core/` is plain JavaScript like the other games' (`tools/marbles/*.mjs` import it without a build):
+
+| File | What it does |
+|---|---|
+| `board.js` | The level format (in its header), what makes a level broken, a level made ready for play and search |
+| `play.js` | The rules: which boxes can be opened, what opening one does. The game, the solver and the generator all use these |
+| `solver.js` | A way through with as few marbles on the belt as possible |
+| `classify.js` | The difficulty as one score |
+| `generator.js` | One level: a board with its extras, opened once from below, its trays dealt in that order and then mixed until the score is right |
+| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra, then waves that rise |
+| `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |
+| `check.js`, `tips.js` | The editor's check and its Generate, and the next box to open (in web workers) |
+
+`node tools/marbles/build-levels.mjs` builds `server/internal/catalog/data/marbles.json`: a generated level per slot, kept by its
+key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew, `--rerate` rates the kept ones
+after a change to the difficulty, `--fresh` starts over and changes every level and its id).
+
+The machine is drawn on a canvas (`game/paint.ts` what things look like, `game/renderer.ts` the board in play). A tap counts at once;
+the marbles that roll, the belt that turns and the trays that fill only show it afterwards (`game/run.ts`), so a player never has
+to wait for them. The win or the lost level is said when they have come to rest. After every tap a worker looks whether the level can still
+be won (`game/stuck.ts`). Pim turns the crank of the belt beside the funnel, and worries when it fills up.
+
+The help (`game/HelpDialog.tsx`) tells everything on little boards that play (`game/help-scenes.ts`): each step is one sentence and what
+it speaks of is framed; `help-scenes.test.ts` checks that a scene does what its words say. A new extra needs a scene there.
+
+The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by `node
+tools/build-daily.mjs` into `server/internal/daily/marbles.js`; `server/internal/daily/marbles.go`). A week's theme is one
+extra, or just marbles; days, tiers and holidays are Crates'.
+
+**Workshop** (as the other games'): the editor (`/marbles/editor`, `web/src/marbles/editor/`) draws boxes and covers with drags and puts
+the extras on with taps, or generates a level onto the board drawn. The trays are dealt by the app so that they always fit the boxes; the player
+chooses the lanes, how mixed they are and the room on the belt. A level that can be won gets its par and difficulty and can be played and
+shared for good (`/api/marbles/levels/…`, collection `marbles-community`).
 
 ## Icons
 

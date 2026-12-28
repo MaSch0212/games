@@ -2,8 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { Layout } from '../core/types';
 import type { MarblesCheck, MyMarblesLevel } from './mine';
 
-const field: Layout = { rows: ['#####', '#...1', '#####'], blocks: ['.....', '.A...', '.....'], kinds: ['A1'], exits: [] };
-const ok: MarblesCheck = { status: 'ok', tier: 2, label: 'Medium', par: 9, features: ['ice'] };
+const field: Layout = { rows: ['12'], parts: [], covers: [], lanes: ['111', '222'], room: 4 };
+const ok: MarblesCheck = { status: 'ok', tier: 2, label: 'Medium', par: 9, features: ['plate'] };
 
 let account: typeof import('../../shared/account');
 let mod: typeof import('./mine');
@@ -34,10 +34,10 @@ function server(levels: MyMarblesLevel[]) {
   }));
 }
 
-test('levels are kept on the device, a changed field drops its check, deletion leaves a marker', () => {
+test('levels are kept on the device, a changed board drops its check, deletion leaves a marker', () => {
   const l = mod.mine.create('One', field, ok);
-  expect(mod.playable(mod.mine.find(l.id)!)).toMatchObject({ id: l.id, rows: field.rows, tier: 2, label: 'Medium', par: 9, name: 'One', features: ['ice'] });
-  const changed = { ...field, kinds: ['A2'] };
+  expect(mod.playable(mod.mine.find(l.id)!)).toMatchObject({ id: l.id, rows: field.rows, tier: 2, label: 'Medium', par: 9, name: 'One', features: ['plate'] });
+  const changed = { ...field, room: 5 };
   mod.mine.update(l.id, 'One', changed);
   expect(mod.mine.find(l.id)!.check).toBeUndefined();
   expect(mod.playable(mod.mine.find(l.id)!)).toBeNull();

@@ -1,6 +1,6 @@
 /* The field of a level in its play area; everything round it is shared (shared/play). */
 .marbles-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
-.marbles-stage > canvas { display: block; touch-action: none; cursor: grab; }
+.marbles-stage > canvas { display: block; touch-action: none; cursor: default; }
 .marbles-stage > .marbles-pim { position: absolute; left: 0; top: 0; pointer-events: none; }
 .marbles-pim[hidden] { display: none; }
 .marbles-stage[data-held] > canvas { cursor: grabbing; }

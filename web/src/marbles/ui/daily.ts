@@ -1,4 +1,4 @@
-// Marbles' daily challenges in the shared overview: an extra for each week, seven blocks that leave, moves as the result.
+// Marbles' daily challenges in the shared overview: an extra for each week, seven marbles that roll off, the most on the belt as the result.
 import { sfx } from '../../shared/audio';
 import { now } from '../../shared/holiday';
 import type { DailyGame } from '../../shared/hub/Daily';
@@ -17,5 +17,5 @@ export const daily = (): DailyGame => ({
   week: MarblesWeek,
   players: (date) => `/api/marbles/daily/${date}/players`,
   result: (r, long) => (long ? (r.moves === 1 ? t('marbles1') : t('marblesN', { n: r.moves ?? 0 })) : String(r.moves ?? 0)),
-  solved: () => sfx('leave', { delay: 0.72 }),
+  solved: () => sfx('tray-full', { delay: 0.72 }),
 });

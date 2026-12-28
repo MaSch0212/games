@@ -47,7 +47,9 @@ function tidy(l: Layout): Layout {
   const text = l.rows.join('');
   let parts = l.parts.filter((p) => text.includes(p[0]!));
   parts = parts.map((s) => { const p = readPart(s) as Part; return !isGiver(p) && p.tie && !parts.some((x) => x[0] === p.tie && x.endsWith(`=${p.letter}`)) ? writePart({ ...p, tie: '' }) : s; });
-  const next = { ...l, parts };
+  // a box that lost its last extra is a digit again
+  const bare = parts.filter((p) => /^[A-Za-z][1-9]$/.test(p)), rows = bare.length ? l.rows.map((r) => r.replace(/[A-Za-z]/g, (ch) => bare.find((p) => p[0] === ch)?.[1] ?? ch)) : l.rows;
+  const next = { ...l, rows, parts: bare.length ? parts.filter((p) => !bare.includes(p)) : parts };
   return { ...next, covers: coversOf(l).filter((k) => cellsOf(k).every((c) => (k.kind === 's' ? !!boxAt(next, c) : at(next, c) !== '#'))).map(writeCover) };
 }
 /** Puts a box or a dispenser into its cell: a plain box is a digit, everything else has an entry. Null: no letter left. */
