@@ -61,6 +61,19 @@ Its later versions (store notes and two fan sites, read on 2026-12-28) have more
   knitted trays, ropes: near Locked and Coupled trays); a picture whose pieces lie in boxes; a box that comes back until its counter is at zero (toaster: near Dispenser).
 - **Not for this game**: a fan and bomb marbles act on how marbles roll, which decides nothing here.
 
+### Seen in its videos of levels 567 to 599, not here yet
+
+Worked out from stills in motion (2026-12-28), none of them built:
+
+- **Three colours**: a box with three marbles each of three colours.
+- **Collected marbles**: a box with six marbles of its colour and three cream ones. No tray takes cream; it lies on the belt until the cream of all such boxes
+  (three in the levels seen) is there, then all of it goes at once. A bar in the belt's middle shows how much is.
+- **Roller**: a striped cover along a line, wound up by one cell from its far end with every box opened beside any part of it.
+- **Wool**: a knitted cover over one or more trays of a lane; goes with the box that carries the ball of its colour (as Locked tray, but by colour, and several trays at once).
+- **Icy tray**: thaws after two trays were filled in the lanes beside it (Glass, for trays).
+- **The same as ours**: a shutter on a box that turns with every tap (Gate, on one box); a dial that counts filled trays (Plate); ice (Glass).
+- **Not wanted**: a sack that shows its colour only once it is opened (guessing, see above).
+
 ## Approaches
 
 - **Real physics decides** (as in the original): lively, but a level could not be solved, rated or undone reliably, and speed would matter. Out.
