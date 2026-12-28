@@ -171,7 +171,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const full = run.over || (run.resting && run.ring.every(Boolean));
     if (full) { c.strokeStyle = `rgba(255,86,86,${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
     // the lanes, the trays behind the foot out of sight
-    if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3);
+    if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3, stars ? 0.11 : 0);
     if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars, !!B.moons);
     c.save(); c.beginPath(); c.rect(g.box.x * t, (g.trays - 0.5) * t, g.box.w * t, (g.foot + 0.02 - g.trays + 0.5) * t); c.clip();
     const seen: [number, number, number][] = [];

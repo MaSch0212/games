@@ -629,8 +629,8 @@ function knit(ctx: Ctx, wool: number, t: number, y: number, h: number) {
   ctx.restore();
 }
 /** How many of the moons lie on the belt already: a place for each on the island in its middle. */
-export function drawMoons(ctx: Ctx, g: Geometry, t: number, n: number, all: number) {
-  const y = ((g.top + g.low) / 2) * t, gap = Math.min(0.27, (g.straight + 0.1) / all) * t, r = Math.min(0.115 * t, gap * 0.46);
+export function drawMoons(ctx: Ctx, g: Geometry, t: number, n: number, all: number, up = 0) {
+  const y = ((g.top + g.low) / 2 - up) * t, gap = Math.min(0.27, (g.straight + 0.1) / all) * t, r = Math.min(0.115 * t, gap * 0.46);
   for (let i = 0; i < all; i++) {
     const x = g.cx * t + (i - (all - 1) / 2) * gap;
     if (i < n) { drawMarble(ctx, MOON, x, y, r); continue; }
