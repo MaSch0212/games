@@ -571,6 +571,9 @@ Jewels dresses up only the board's frame and Pim's ledge, never a jewel), the pa
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
+What only one game has stands in the settings' card "Game settings" (`web/src/settings/General.tsx`): Crates' arrow buttons
+and Hive's swapped mouse buttons (`clicksSwapped` in `web/src/shared/prefs.ts`; also in Hive's help, with a mouse).
+
 The settings also have "Shapes on colours" (off at first, `colourShapes` in `web/src/shared/prefs.ts`): a shape on every
 colour of Bubbles and Escape, for players who cannot tell the colours apart. A new game that needs colours follows it.
 

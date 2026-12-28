@@ -8,6 +8,7 @@ import { techniquesOf } from '../core/tips.js';
 import { LEVELS } from '../levels';
 import { featuresOn } from './features-on';
 import { exampleKey, examplesFor } from './guide-scenes.js';
+import { setClicksSwapped } from '../../shared/prefs';
 import { setTesting } from '../../crates/state/testing';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
@@ -175,6 +176,22 @@ test('the win: mistakes, what 3 stars take, the time against the target, and the
   win.getByText('time / target');
   fireEvent.click(win.getByRole('button', { name: 'Next level' }));
   expect(next).toHaveBeenCalled();
+});
+
+test('with the mouse buttons swapped the right one says honey and the left one empty; a finger keeps to the switch', async () => {
+  setClicksSwapped(true);
+  try {
+    await open();
+    for (const c of caps()) say(c, !board.honey[c]); // `say` presses the left button for true
+    await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 3000 });
+    expect(save.best(def.id)).toBe(0);
+    cleanup();
+    await open();
+    drawn.hit = { kind: 'cell', c: caps().find((c) => board.honey[c]) };
+    const canvas = document.querySelector('canvas')!, at = { pointerId: 1, pointerType: 'touch', button: 0, clientX: 5, clientY: 5, isPrimary: true, bubbles: true };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', at)); canvas.dispatchEvent(new PointerEvent('pointerup', at));
+    expect(progress.load(def)!.mistakes).toBe(0); // honey, as the switch says
+  } finally { setClicksSwapped(false); }
 });
 
 test('signed in, the win goes to the server before the results of others are asked for', async () => {

@@ -6,7 +6,9 @@ export const { t, lang } = createI18n({
 
     sound: 'Sound', sfx: 'Sound effects', music: 'Music',
     controls: 'Touch controls', hand: 'The hand you play with', left: 'Left', right: 'Right', handText: 'The buttons you use most are on that side.',
-    arrows: 'Arrow buttons in Crates', arrowsText: 'Move Pim with buttons. Swiping still works.',
+    games: 'Game settings',
+    arrows: 'Crates: arrow buttons', arrowsText: 'Move Pim with buttons on a touch screen. Swiping still works.',
+    clicks: 'Hive: swap mouse buttons', clicksOff: 'Now: left click for honey, right click for empty.', clicksOn: 'Now: left click for empty, right click for honey.',
     look: 'Look', device: 'Device', light: 'Light', dark: 'Dark',
     shapes: 'Shapes on colours', shapesText: 'Every colour in Bubbles and Escape gets a shape too. Helps when colours look alike to you.',
     holidays: 'Holiday decorations', holidaysText: 'Snow at Christmas, eggs at Easter. The levels never change.',
@@ -45,7 +47,9 @@ export const { t, lang } = createI18n({
 
     sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik',
     controls: 'Touch-Steuerung', hand: 'Die Hand, mit der du spielst', left: 'Links', right: 'Rechts', handText: 'Die Knöpfe, die du am meisten brauchst, sind auf dieser Seite.',
-    arrows: 'Pfeilknöpfe in Crates', arrowsText: 'Bewege Pim mit Knöpfen. Wischen geht weiterhin.',
+    games: 'Spieleinstellungen',
+    arrows: 'Crates: Pfeilknöpfe', arrowsText: 'Bewege Pim auf dem Touchscreen mit Knöpfen. Wischen geht weiterhin.',
+    clicks: 'Hive: Maustasten tauschen', clicksOff: 'Jetzt: Linksklick für Honig, Rechtsklick für leer.', clicksOn: 'Jetzt: Linksklick für leer, Rechtsklick für Honig.',
     look: 'Aussehen', device: 'Gerät', light: 'Hell', dark: 'Dunkel',
     shapes: 'Formen auf Farben', shapesText: 'Jede Farbe in Bubbles und Escape bekommt auch eine Form. Hilft, wenn Farben für dich ähnlich aussehen.',
     holidays: 'Feiertagsschmuck', holidaysText: 'Schnee an Weihnachten, Eier an Ostern. Die Level ändern sich nie.',

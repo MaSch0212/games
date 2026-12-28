@@ -3,7 +3,7 @@
 import { For, Show } from 'solid-js';
 import { type HelpCard, type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
-import { leftHanded, setLeftHanded } from '../../shared/prefs';
+import { clicksSwapped, leftHanded, setClicksSwapped, setLeftHanded } from '../../shared/prefs';
 import { TIERS } from '../core/classify.js';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
@@ -46,7 +46,7 @@ const controlCard = (id: string, short = false): HelpCard => ({
   scene: () => <ControlScene id={id} touch={touchScreen()} active={on} />,
   body: () => (
     <>
-      <p>{t(`ctl.${id}.${hand()}`)}</p>
+      <p>{t(`ctl.${id}.${hand()}${id === 'open' && !touchScreen() && clicksSwapped() ? '.swapped' : ''}`)}</p>
       <Show when={!short}>
         {id === 'open' && !touchScreen() ? (
           <>
@@ -56,6 +56,7 @@ const controlCard = (id: string, short = false): HelpCard => ({
               <dt><kbd>H</kbd></dt><dd>{t('keys.honey')}</dd>
               <dt><kbd>E</kbd></dt><dd>{t('keys.empty')}</dd>
             </dl>
+            <HelpSwitch label={t('swapClicks')} on={clicksSwapped()} onChange={setClicksSwapped} />
           </>
         ) : <p class="hive-help-more">{t(`ctl.${id}.more.${hand()}`)}</p>}
         {id === 'pause' && <p class="hive-help-more">{t('swiftHelp')}</p>}

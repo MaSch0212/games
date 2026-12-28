@@ -7,7 +7,7 @@ import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { playLayout } from '../../shared/layout';
 import { mine } from '../state/mine';
-import { leftHanded } from '../../shared/prefs';
+import { clicksSwapped, leftHanded } from '../../shared/prefs';
 import { wardrobe } from '../../crates/state/outfit';
 import { testing } from '../../crates/state/testing';
 import { signInEnabled } from '../../shared/account';
@@ -370,7 +370,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         const key = hintKey(h);
         if (key) { const shown = renderer!.toggleHint(key); setLit(lit() + (shown ? 1 : -1)); if (shown) heard('hint'); else heard('hintOff'); peeked = true; return; }
         if (h?.kind !== 'cell') return;
-        act(h.c, type === 'mouse' ? button === 0 : mode() === 'honey');
+        act(h.c, type === 'mouse' ? (button === 0) !== clicksSwapped() : mode() === 'honey');
       },
       pan: (dx, dy) => { if (!paused()) { renderer!.pan(dx, dy); moved(); } },
       pinch: (x, y, f) => { if (!paused()) { renderer!.zoomAt(x, y, f); moved(); } },

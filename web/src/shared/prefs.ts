@@ -5,16 +5,16 @@ import { createSignal } from 'solid-js';
 const KEY = 'games.crates.prefs';
 /**
  * dpad: the arrow buttons shown; leftHanded: the most used buttons and the arrows on the left (else the right); shapes: each
- * colour has a shape as well.
+ * colour has a shape as well; swapClicks: Hive's left and right mouse button trade places.
  */
-type Prefs = { dpad: boolean; leftHanded: boolean; shapes: boolean };
+type Prefs = { dpad: boolean; leftHanded: boolean; shapes: boolean; swapClicks: boolean };
 
 const read = (): Prefs => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)!);
-    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true, shapes: s.shapes === true };
+    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true, shapes: s.shapes === true, swapClicks: s.swapClicks === true };
   } catch { /* ignore */ }
-  return { dpad: false, leftHanded: false, shapes: false };
+  return { dpad: false, leftHanded: false, shapes: false, swapClicks: false };
 };
 const [prefs, setPrefs] = createSignal<Prefs>(read());
 
@@ -34,6 +34,9 @@ export const setLeftHanded = (on: boolean) => set({ leftHanded: on });
 /** For players who cannot tell the colours apart: a shape on each colour of Bubbles and Escape. Off until it is wanted. */
 export const colourShapes = () => prefs().shapes;
 export const setColourShapes = (on: boolean) => set({ shapes: on });
+/** Hive with a mouse: the left button says empty and the right one honey (else the other way round). Set in the settings and in Hive's help. */
+export const clicksSwapped = () => prefs().swapClicks;
+export const setClicksSwapped = (on: boolean) => set({ swapClicks: on });
 
 /** A touch screen is the main way to play: swipes instead of keys, and the arrow buttons can be shown. */
 export const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

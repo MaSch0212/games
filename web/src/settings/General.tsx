@@ -1,10 +1,10 @@
-// What everyone sets once: sound, the controls on a touch screen, the look and the language.
+// What everyone sets once: sound, the controls on a touch screen, what only one game has, the look and the language.
 import { For, Show } from 'solid-js';
 import { tr } from '../crates/i18n';
 import { testing } from '../crates/state/testing';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
 import { chosenLang, LANGUAGES, setLang } from '../shared/i18n';
-import { colourShapes, dpadShown, leftHanded, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { clicksSwapped, colourShapes, dpadShown, leftHanded, setClicksSwapped, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { Choice } from '../shared/ui/Choice';
 import { Toggle } from '../shared/ui/Toggle';
@@ -40,7 +40,10 @@ export function General(props: { sure: () => Promise<boolean> }) {
           <strong>{t('hand')}</strong>
           <div class="set-hands" role="radiogroup" aria-label={t('hand')} onKeyDown={pickByKey}><Hand side="left" /><Hand side="right" /></div>
           <p>{t('handText')}</p>
+        </Part>
+        <Part icon="layout-grid" title={t('games')}>
           <Row title={t('arrows')} text={t('arrowsText')}><Toggle label={t('arrows')} on={dpadShown()} onChange={setDpadShown} /></Row>
+          <Row title={t('clicks')} text={t(clicksSwapped() ? 'clicksOn' : 'clicksOff')}><Toggle label={t('clicks')} on={clicksSwapped()} onChange={setClicksSwapped} /></Row>
         </Part>
       </>}
       right={<>

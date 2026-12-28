@@ -5,7 +5,7 @@ import * as account from '../shared/account';
 import { save } from '../crates/state/save';
 import { setVolume } from '../shared/audio';
 import { previewHoliday } from '../shared/holiday';
-import { colourShapes, dpadShown, leftHanded, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { clicksSwapped, colourShapes, dpadShown, leftHanded, setClicksSwapped, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
 import { addTime } from '../shared/playtime';
 import { QuestionHost } from '../shared/ui/Question';
 
@@ -76,7 +76,7 @@ test('sound effects and music can be muted and their volume set', () => {
   setVolume('music', 0.25);
 });
 
-test('the hand, also by the arrow keys, and the arrow buttons', () => {
+test('the hand, also by the arrow keys', () => {
   open();
   const hand = group('The hand you play with');
   expect(hand.getByRole('radio', { name: 'Right' }).getAttribute('aria-checked')).toBe('true');
@@ -86,9 +86,20 @@ test('the hand, also by the arrow keys, and the arrow buttons', () => {
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
   expect(leftHanded()).toBe(false);
   expect(document.activeElement).toBe(hand.getByRole('radio', { name: 'Right' }));
-  fireEvent.click(screen.getByRole('switch', { name: 'Arrow buttons in Crates' }));
+  setLeftHanded(false);
+});
+
+test('what only one game has is in a card of its own: Crates\' arrow buttons and Hive\'s mouse buttons', () => {
+  open();
+  const games = within(screen.getByRole('heading', { name: 'Game settings' }).closest<HTMLElement>('.set-card')!);
+  fireEvent.click(games.getByRole('switch', { name: 'Crates: arrow buttons' }));
   expect(dpadShown()).toBe(true);
-  setDpadShown(false); setLeftHanded(false);
+  games.getByText('Now: left click for honey, right click for empty.');
+  fireEvent.click(games.getByRole('switch', { name: 'Hive: swap mouse buttons' }));
+  expect(clicksSwapped()).toBe(true);
+  games.getByText('Now: left click for empty, right click for honey.');
+  expect(JSON.parse(localStorage.getItem('games.crates.prefs')!)).toMatchObject({ dpad: true, swapClicks: true });
+  setDpadShown(false); setClicksSwapped(false);
 });
 
 test('the shapes on colours are off until they are turned on, and are kept', () => {

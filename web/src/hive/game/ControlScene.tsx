@@ -4,6 +4,7 @@
 // motion: the board as the control leaves it, no pointer.
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
+import { clicksSwapped } from '../../shared/prefs';
 import { guess, newPlay } from '../core/game.js';
 import { RADIUS, parse } from '../core/rules.js';
 import { t } from '../i18n';
@@ -78,7 +79,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       }
       setSaid(honey ? 'honey' : 'empty');
       if (!(await moveTo(r!.pointOf(c), my))) return false;
-      if (!(await click(honey ? 'left' : 'right', my))) return false;
+      if (!(await click(honey !== clicksSwapped() || props.touch ? 'left' : 'right', my))) return false;
       guess(board, play, c, honey); r!.reveal(c);
       return wait(350, my);
     };
@@ -200,7 +201,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         </span>
       </Show>
       <Show when={withWords() && said()}>
-        {(kind) => <span class="hive-ctl-said"><i class={`hive-chip ${kind()}`} />{t(`ctl.said.${kind()}`)}</span>}
+        {(kind) => <span class="hive-ctl-said"><i class={`hive-chip ${kind()}`} />{t(`ctl.said.${kind()}${clicksSwapped() ? '.swapped' : ''}`)}</span>}
       </Show>
       <Show when={at()}>
         {(p) => (
