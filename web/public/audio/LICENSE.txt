@@ -3,7 +3,7 @@ Sounds and music in this folder
 The sound effects and jingles (sfx/, tools/audio/made.mjs) and the music (music/, tools/audio/music/) were made from
 scratch for this app and are under its own licence.
 
-The recorded instruments heard in the music (piano, electric piano, marimba, vibraphone, hand chimes, harp, ocarina and small
+The recorded instruments heard in the music (piano, electric piano, marimba, vibraphone, hand chimes, harp, ocarina, strumstick, psaltery and small
 percussion) are from the Versilian Community Sample Library, released under CC0 1.0 Universal (public domain dedication):
 https://github.com/sgossner/VCSL
 https://creativecommons.org/publicdomain/zero/1.0/

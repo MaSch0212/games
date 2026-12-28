@@ -13,7 +13,7 @@ big eyes, warm amber accents, gentle animations (a tape-rewind for undo, small b
 realistic, gritty or retro-pixel. The sound follows that:
 
 - **Effects are a toy box**: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles,
-  cut stones and glass for Jewels, big blocks on stone for Escape, chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
+  cut stones and glass for Jewels, big blocks on stone for Escape, glass marbles in a wooden machine for Marbles, chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
 - **Music is calm electronic music for thinking**: a soft synth pulse, a warm pad and a round bass that never stand still, a
   real piano or another recorded instrument with the tune on top, parts that come and go. One style, but every place has a tune, chords, tempo and lead of its own.
 - **The win and loss jingles are short** (about 1 s): the xylophone up to a high note over a low one, and slowly down
@@ -68,7 +68,7 @@ history (`tools/audio/drafts/menu-sets.mjs`).
 | `found` (achievement, new outfit) | Up the chord to a high note that rings on | C5 F5 A5 C6, F6 |
 
 **In tune with the music.** Every score is written with the notes of F major and moved as a whole (`shift`): menus and Escape 0
-semitones, Crates +1, Bubbles +2, Hive −2, Jewels −1. Every note of an effect is written in F major too, and
+semitones, Crates +1, Bubbles +2, Hive −2, Jewels −1, Marbles −3. Every note of an effect is written in F major too, and
 `audio.ts` moves it by the same step as the track playing (`KEY_OF`). The sounds that are notes (`TUNED`) do not get
 the random change of pitch the others have (up to half a semitone, out of tune); takes and a little loudness vary instead.
 Played at another `rate`, a note must land on another of F, G, A, C, D: 1.122 (2 semitones up), 1.26 (4), 1.335 (5), 1.5 (7),
@@ -150,6 +150,20 @@ An Ember is `blast`, frost `melt`, a stone `crumble`, a chain `click`, a key at 
 
 Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 
+### Marbles (glass balls in a wooden machine)
+
+| Id | Heard | In key |
+|---|---|---|
+| `box-open` (a box; higher and softer: the one tied to it; lower: a chest), 3 takes | The catch, a hollow pop, the lid against its hinge | |
+| `marble-pour` (a boxful onto the belt), 3 takes | Marbles rattle through the wooden funnel, the last few on their own; 0.7 s | |
+| `marble-tick` (one into its tray), 4 takes | A small dry click, glass on wood; quiet, as it comes many times fast | |
+| `tray-full` (a tray goes), 2 takes | Its wood claps shut, a round pop with a chime over it, all F: a row climbs the key with `climb` | yes |
+| `belt-warn` (nearly full) | The machine knocks twice, soft and low: no alarm | |
+| `belt-over` (it runs over) | A thud, and marbles fall off and jump on along the floor | |
+
+Locks, chains and a turntable are `click`, plates, bolts and a double floor `gate`, a crate `smash`, a dispenser `push`, a mystery's colour `peel`,
+glass `settle` (with `crumble` when it breaks), a geode `crumble`, a refused tap `bump`.
+
 ### The win screen
 
 | Id | Heard | In key |
@@ -167,6 +181,7 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 | Crates | `night-shift` | 96 | 3:40 | Wooden, steady, three–three–two like pushing something: marimba, low piano, soft knocks |
 | Hive | `six-sides` | 105 (6/8) | 3:53 | Patterns of six, a hum of two low voices, harp, a dancing piano |
 | Escape | `way-out` | 112 | 3:43 | Shut in on two notes, opening part by part; notes that slip into place, an ocarina from outside. No ticking clock |
+| Marbles | `round-and-round` | 100 | 3:50 | A small machine that turns by itself: two gears of three and five teeth against the bar, a tune that begins with three notes alike; strumstick, answered by the grand piano |
 | Bubbles, Zen, Rush | `up-they-go`, `-zen`, `-rush` | 108, 72, 140 | 3:51, 4:00, 3:39 | Bouncing in threes: vibraphone, small sounds that rise and burst. Zen: no drums, few notes. Rush: a driving beat, runs |
 | Jewels, Zen, Rush | `facets`, `-zen`, `-rush` | 120, 76, 144 | 3:44, 3:47, 3:33 | Cool and clear: hand chimes falling from note to note, wide echoes. Zen and Rush as in Bubbles; the other modes play `facets` |
 
@@ -184,7 +199,7 @@ track plays as an `<audio>`, gap and all. The MP3's silence before and after the
 ## Why these work together
 
 - **One set of parts.** The same blocks, chimes, drops and knocks make every effect, so a door in Crates and a dialog
-  open alike, and each game keeps its own material: wood in Crates, drops in Bubbles, glass in Jewels, heavy blocks in Escape.
+  open alike, and each game keeps its own material: wood in Crates, drops in Bubbles, glass in Jewels, heavy blocks in Escape, marbles in Marbles.
 - **No bare gliding tones**: a tone that slides up or down by itself sounds like a machine (the owner's ear, 2026-12-24:
   seven effects were made anew for it). A real sound is something touched (`contact`), a body that answers (`strike`, `knock`,
   `skin`) and air (`air`: noise through a hollow, which may glide). A glide is fine as the weight under those, as in `shoot`.
@@ -223,6 +238,7 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 - **Jewels**: `web/src/jewels/game/sounds.ts` lists every field of a move's step and the moves themselves; the renderer
   plays them, each as it is seen.
 - **Escape**: `web/src/escape/game/sounds.ts` lists everything a move can do and every extra; `moveSounds` plays them.
+- **Marbles**: `web/src/marbles/game/sounds.ts`, in the same way.
 - The `sounds.test.ts` next to each reads the engine and fails for anything new without an entry.
 - New mechanics take a sound the app already has where one fits, at another pitch or level (a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style. It fits when it is
   the same thing that happens, not only a similar moment: a wooden landing is no bubble, a rubber ball is no ice.

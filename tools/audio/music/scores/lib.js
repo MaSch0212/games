@@ -39,7 +39,7 @@ const human = (x) => x.nudge(rand.range(0, 0.009))
 const echo = (x, time, much = .3) => x.delay(much).delaytime(time).delayfeedback(.45)
 const hall = (x, much = .5, size = 5) => x.room(much).roomsize(size)
 
-// recorded; these five sound an octave above the note they are given, so they get it an octave lower
+// recorded; the seven with octave() sound an octave above the note they are given, so they get it an octave lower
 const octave = (x) => x.sub(note(12))
 const grand = (x, bright = 3000) => hall(human(x).s("steinway").clip(1.3).release(.5).lpf(bright).postgain(.6))
 const upright = (x) => hall(human(x).s("kawai").clip(1.2).release(.4).lpf(2000).pan(.38), .4, 4)
@@ -49,6 +49,8 @@ const chimes = (x) => hall(human(octave(x)).s("handchimes").clip(1.6).release(.9
 const woods = (x) => hall(human(octave(x)).s("marimba").postgain(8).clip(3).release(.4), .35, 3)
 const harp = (x) => hall(human(octave(x)).s("folkharp").clip(3).release(.6).lpf(4800), .45, 4)
 const flute = (x) => hall(octave(x).s("ocarina").clip(1).attack(.05).release(.18).lpf(2600).postgain(.6), .6, 6)
+const strum = (x) => hall(human(octave(x)).s("strumstick").clip(1.8).release(.5).lpf(3000).postgain(.8), .4, 4)
+const psaltery = (x) => hall(human(octave(x)).s("psaltery_pluck").clip(1.5).release(.5).lpf(4200).postgain(.8), .5, 5)
 // electronic
 const saws = (x, open) => x.s("sawtooth").attack(.004).decay(.16).sustain(.08).release(.1).lpf(open).lpenv(1.6).lpdecay(.11).lpq(3)
 const glass = (x, ring = .5) => x.s("sine").fm(1.4).fmh(3).fmdecay(.13).fmsustain(.1).attack(.004).decay(ring).sustain(0)

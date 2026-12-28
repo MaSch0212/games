@@ -35,7 +35,7 @@ Six to nine parts, each with one job:
 | kit | soft kick, off-beat hats, a snap on 2 and 4; quiet, silent in the first section | `kick`, `hats`, `snap`, times `per(beat)` |
 | lead | the tune, on the place's own instrument | `echo(vibes(sing(plan)))` |
 | second voice | answers the lead, mostly in other sections | `grand(sing(plan))` |
-| colour | one small thing that belongs to the place | Bubbles' `blips`, Hive's `hum`, Escape's `slides` |
+| colour | one small thing that belongs to the place | Bubbles' `blips`, Hive's `hum`, Escape's `slides`, Marbles' `gears` |
 
 **Form**: 11 to 17 sections of 8 bars over two to four chord plans (A returns, B and C contrast). The first section has pulse and pad,
 the tune comes in the second, one or two valleys in the middle, the fullest part at two thirds or later, and the last section thins
@@ -76,8 +76,8 @@ Starting levels: lead and second −21.5, pad −25, low −24 (Rush −23), pul
 ## Instruments
 
 - Use the **VCSL** library only (`samples(…/vcsl.json)`, CC0) and Strudel's own synths. The `gm_…` sounds have unclear licences.
-- Ready in `lib.js`: `grand`, `upright`, `epiano`, `vibes`, `chimes`, `woods` (marimba), `harp`, `flute` (ocarina); `saws`, `glass`, `round`, `pad`, `low`.
-- **Before a new one: `node tools/audio/music/tuning.mjs <name>`** (seconds). Vibraphone, marimba, hand chimes, harp and ocarina sound an
+- Ready in `lib.js`: `grand`, `upright`, `epiano`, `vibes`, `chimes`, `woods` (marimba), `harp`, `flute` (ocarina), `strum` (strumstick), `psaltery`; `saws`, `glass`, `round`, `pad`, `low`.
+- **Before a new one: `node tools/audio/music/tuning.mjs <name>`** (seconds). Vibraphone, marimba, hand chimes, harp, ocarina, strumstick and psaltery sound an
   octave above the note they are given; `octave()` in `lib.js` makes up for it. A whole row of 12.00 means that; a single 12.00 among zeros is
   only a loud overtone. More than ±0.10 from a whole number is out of tune: the kalimbas are, do not use them.
 - The marimba is recorded very quietly (`postgain(8)`).

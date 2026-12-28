@@ -2,7 +2,7 @@
 // node tools/audio/made.mjs web/public/audio/sfx   writes them as MP3, levelled like every other effect (docs/audio.md).
 //
 // The app is a toy box: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles, cut
-// stones and glass for Jewels, big blocks on stone for Escape, chimes for what is earned. What has a note is in F major, the key of the menu music (shared/audio.ts moves it to the key of
+// stones and glass for Jewels, big blocks on stone for Escape, glass marbles in a wooden machine for Marbles, chimes for what is earned. What has a note is in F major, the key of the menu music (shared/audio.ts moves it to the key of
 // the music that plays); what has none (steps, knocks, pops) varies its pitch instead. A run's notes stand 0.05 or 0.075 s apart: 0.075 s is a
 // 32nd of the menu music (100 BPM). What is heard all the time has three takes, so it never repeats exactly.
 import { execFile } from 'node:child_process';
@@ -35,6 +35,8 @@ const LATCH = [[880, 1, 0.05], [1490, 0.6, 0.035], [2650, 0.35, 0.02]];
 const STONE = [[930, 1, 0.022], [1540, 0.7, 0.016], [2480, 0.4, 0.011]];
 /** A cut stone on another: small and hard, with a short glassy edge. */
 const GEM = [[1240, 1, 0.034], [1985, 0.55, 0.026], [3320, 0.28, 0.018]];
+/** A glass marble against another or on wood: rounder than a cut stone, and gone as fast. */
+const MARBLE = [[1050, 1, 0.032], [1690, 0.42, 0.022], [2730, 0.16, 0.013]];
 /** A big wooden block on a stone floor. */
 const LOG = [[188, 0.8, 0.1], [322, 1, 0.085], [545, 0.75, 0.06], [910, 0.42, 0.035]];
 /** Something without a note, struck: a body, higher or lower, with the touch that struck it. */
@@ -320,6 +322,57 @@ function games() {
       knock(x, r, 0.142, BOX, { amp: 1, pitch: 0.82 * p, touch: 0.45, at: 1200, ms: 5 });
       knock(x, r, 0.172, BOX, { amp: 0.25, pitch: 1.05 * p, touch: 0.2 });
     }, { top: 4500 }); }),
+    // ---- Marbles: glass balls in a wooden machine ----
+    // a boxful runs through the funnel: they rattle against each other and the wood, thickest in the middle, the last few on their own
+    'marble-pour': () => takes(3, (k) => { const r = random(340 + k); return played(0.8, (x) => {
+      const n = 26 + 2 * k;
+      for (let j = 0; j < n; j++) {
+        const u = j / (n - 1), t = 0.66 * (u < 0.8 ? u * 0.86 : 0.688 + (u - 0.8) * 1.56) + r() * 0.012;
+        knock(x, r, t, MARBLE, { amp: (0.35 + r() * 0.55) * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.85))), pitch: (0.72 + r() * 0.5) * (1.08 - 0.16 * u), touch: 0.18, at: 1700, ms: 1.6 });
+        if (j % 3 === 0) knock(x, r, t + 0.004, BOX, { amp: 0.3 * (1 - 0.5 * u), pitch: 1.25 + r() * 0.35, touch: 0.2, at: 1200, ms: 3 }); // the funnel's wood
+      }
+      air(x, { t: 0, from: 620, to: 880, bend: 0.4, q: 1.8, attack: 0.09, hold: 0.25, t60: 0.25, amp: 0.12, rnd: r }); // they roll
+    }, { wet: 0.08, t60: 0.25, top: 4600 }); }),
+    // one marble into its hollow in a tray: a small click with a round end. Heard many times fast, so short, dark and dry
+    'marble-tick': () => takes(4, (k) => { const r = random(350 + k), p = [1, 1.05, 0.96, 1.02][k]; return played(0.2, (x) => {
+      knock(x, r, 0, MARBLE, { amp: 1, pitch: 0.95 * p, touch: 0.15, at: 1600, ms: 1.5 });
+      knock(x, r, 0.001, BOX, { amp: 0.32, pitch: 1.7 * p, touch: 0.12, at: 1100, ms: 2.5, soft: 0.0015 });
+    }, { top: 4000 }); }),
+    // a tray is full: its wood claps shut, and a round pop with a chime over it. Only F, so it stays in key on every step of a row
+    'tray-full': () => takes(2, (k) => { const r = random(360 + k); return played(0.5, (x) => {
+      knock(x, r, 0, BOX, { amp: 0.75, pitch: 1.15, touch: 0.4, at: 1400, ms: 3.5 });
+      knock(x, r, 0.03 + 0.003 * k, BOX, { amp: 0.4, pitch: 1.4, touch: 0.3, at: 1400, ms: 3 });
+      strike(x, { t: 0.05, f: hz('F5'), modes: [[1, 0.8, 0.13], [2, 0.12, 0.06]], soft: 0.002 });
+      chime(x, r, 0.052, 'F6', 0.5, 0.65);
+    }, { wet: 0.1, t60: 0.3 }); }),
+    // a wooden lid lets go and springs open: the catch, a hollow pop, and the lid against its hinge
+    'box-open': () => takes(3, (k) => { const r = random(370 + k), p = [1, 1.06, 0.95][k]; return played(0.3, (x) => {
+      contact(x, { t: 0, f: 1700 * p, amp: 0.45, ms: 2, rnd: r });
+      air(x, { t: 0.004, from: 420 * p, to: 900 * p, bend: 0.035, q: 4, attack: 0.003, hold: 0.005, t60: 0.06, amp: 0.55, rnd: r });
+      knock(x, r, 0.004, BOX, { amp: 0.9, pitch: 1.05 * p, touch: 0.3 });
+      knock(x, r, 0.088, BOX, { amp: 0.42, pitch: 1.5 * p, touch: 0.3 });
+      knock(x, r, 0.122, BOX, { amp: 0.14, pitch: 1.62 * p, touch: 0.2 });
+    }, { top: 4500 }); }),
+    // the belt is nearly full: the machine knocks twice, soft and low, the second a little lower
+    'belt-warn': () => [played(0.45, (x) => { const r = random(380);
+      for (const [t, a, p] of [[0, 0.85, 1.08], [0.17, 1, 0.96]]) {
+        knock(x, r, t, LOG, { amp: a, pitch: 1.3 * p, touch: 0.25, at: 800, ms: 7, soft: 0.003 });
+        knock(x, r, t + 0.002, BOX, { amp: 0.3 * a, pitch: 0.95 * p, touch: 0.1, soft: 0.003 });
+      }
+    }, { wet: 0.12, t60: 0.3, top: 2600 })],
+    // the belt runs over: it stops with a thud, marbles fall off, hit the floor, and each jumps on, lower and faster
+    'belt-over': () => [played(1.25, (x) => { const r = random(390);
+      knock(x, r, 0, LOG, { amp: 1, pitch: 0.95, touch: 0.6, at: 800, ms: 10 });
+      for (let j = 0; j < 11; j++) {
+        let t = 0.05 + j * 0.045 + r() * 0.03, gap = 0.13 + r() * 0.06, a = (0.5 + r() * 0.4) * (1 - j / 18);
+        const p = (0.95 - 0.025 * j) * (0.85 + r() * 0.3);
+        for (let h = 0; h < 5 && t < 1.1; h++) {
+          knock(x, r, t, MARBLE, { amp: a, pitch: p, touch: 0.2, at: 1600, ms: 2 });
+          knock(x, r, t, BOX, { amp: 0.45 * a, pitch: 0.9 + r() * 0.3, touch: 0.2, at: 1000, ms: 4 }); // the floor
+          t += gap; gap *= 0.66; a *= 0.55;
+        }
+      }
+    }, { wet: 0.1, t60: 0.3, top: 4400 })],
     // ---- the win screen ----
     star: (r) => [played(0.6, (x) => { block(x, r, 0, 'F5', 0.6, 0.8); chime(x, r, 0, 'F6', 0.8, 1); chime(x, r, 0.0375, 'C7', 0.25, 0.7); }, { wet: 0.16 })],
     stamp: () => takes(3, (k) => {

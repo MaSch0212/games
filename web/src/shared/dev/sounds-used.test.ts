@@ -17,8 +17,8 @@ test('every sound the code names exists', () => {
   for (const [file, text] of Object.entries(code)) {
     if (/\.test\.|dev\/|^\.\//.test(file)) continue;
     // data-sfx="x", sfx="x", sfx: 'x', sfx('x'), sfx={a() ? 'x' : 'y'} (a name compared with is no sound; a label, 'Soundeffekte', has a capital)
-    for (const m of text.matchAll(/\bsfx(?:="(\w+)"|: '([a-z]\w*)'|\('(\w+)'|=\{([^}]*)\})/g)) {
-      const names = m[4] === undefined ? [m[1] ?? m[2] ?? m[3]] : [...m[4].replace(/[!=]==? '\w+'/g, '').matchAll(/'(\w+)'/g)].map((n) => n[1]);
+    for (const m of text.matchAll(/\bsfx(?:="([\w-]+)"|: '([a-z][\w-]*)'|\('([\w-]+)'|=\{([^}]*)\})/g)) {
+      const names = m[4] === undefined ? [m[1] ?? m[2] ?? m[3]] : [...m[4].replace(/[!=]==? '[\w-]+'/g, '').matchAll(/'([\w-]+)'/g)].map((n) => n[1]);
       for (const n of names) if (!known.has(n)) unknown.push(`${file}: ${n}`);
     }
   }
@@ -31,5 +31,6 @@ test('finds the sound in each way the code names one', () => {
   expect(at("sfx(playing() ? 'on' : 'off');")).toEqual(['on', 'off']);
   expect(at("<Tool sfx={note() === 'tip' ? 'close' : 'open'} />")).toEqual(['close', 'open']);
   expect(at('<a data-sfx="close">')).toEqual(['close']);
+  expect(at("sfx('box-open');")).toEqual(['box-open']);
   expect(at("// sfx('tap')")).toEqual([]);
 });
