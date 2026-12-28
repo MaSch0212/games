@@ -67,7 +67,7 @@ game hands them, and no component asks which game it is in. A new game brings:
   play offline.
 - **Progress**: `GET`/`POST /api/<game>/progress` (Crates: `/api/progress`), the same JSON shape for every game:
   `{ best, flawless, optimal, onTime, seen }` (Crates, Escape and Marbles add `assisted`; Hive sends `swift` for `optimal` and adds
-  `assisted` and `time`, its fastest wins in seconds; Jewels' `optimal` is its Gem Cutter badge); `best` is moves, points or marbles as the game counts. `seen` only
+  `assisted` and `time`, its fastest wins in seconds; Jewels' `optimal` is its Gem Cutter badge, Marbles' its Swift); `best` is moves, points or marbles as the game counts. `seen` only
   grows (every device adds its own); Hive can forget its cards all the same, with a mark in the list that starts a new
   round on every device (`forgetSeen` in `web/src/hive/state/save.ts`).
   The app syncs with `web/src/shared/sync.ts`; the game's save offers `snapshot`, `absorb` and `onChange`.

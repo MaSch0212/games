@@ -105,9 +105,10 @@ export function createSave(storage?: Storage, key = KEY) {
     /**
      * A win with a tip is kept only while the level has no win without one, and never earns a badge. Optimal also
      * needs a win without undo: it comes only with Flawless.
+     * second: whether the game's own second badge is earned, if it is not Optimal (Marbles' Swift, in its place).
      * newBest compares with the result shown before. onTime: a daily challenge won on its own day.
      */
-    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
+    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false, second?: boolean) {
       const stars: number = starsFor(moves, def.par);
       if (onTime) setData('onTime', def.id, true);
       if (usedTip) {
@@ -120,7 +121,7 @@ export function createSave(storage?: Storage, key = KEY) {
       const prev = data.best[def.id];
       const isBest = prev == null || moves < prev;
       const flawless = !usedUndo && stars === 3;
-      const optimal = flawless && def.par > 0 && moves <= def.par;
+      const optimal = flawless && (second ?? (def.par > 0 && moves <= def.par));
       if (isBest) setData('best', def.id, moves);
       if (flawless) setData('flawless', def.id, true);
       if (optimal) setData('optimal', def.id, true);

@@ -110,3 +110,22 @@ test('once won, More opens a copy of the level in the editor', async () => {
   expect([copy.name, copy.copied, copy.lanes]).toEqual(['Level 1 (copy)', true, def.lanes]);
   await waitFor(() => expect(location.pathname).toBe(`/marbles/editor/${copy.id}`));
 });
+
+test('too slow for the target time: three stars and Flawless, but not Swift; the clock stands still while More is open', async () => {
+  const clock = vi.spyOn(performance, 'now');
+  let at = 1000;
+  clock.mockImplementation(() => at);
+  const slow = level({ id: 'slow' });
+  await open(slow);
+  expect(document.querySelector('.ui-play')!.textContent).toContain('0:15'); // the target: 5 s and 3 s a box, in steps of 5
+  keys('e', 'Enter');
+  fireEvent.click(button('More'));
+  at += 60000;
+  fireEvent.click(button('More'));
+  at += 16000;
+  keys('e', 'Enter');
+  await waitFor(() => expect(save.isDone(slow)).toBe(true));
+  expect([save.starsOf(slow), save.flawless('slow'), save.optimal('slow')]).toEqual([3, true, false]);
+  await screen.findByText('0:16 / 0:15', {}, { timeout: 3000 });
+  clock.mockRestore();
+});

@@ -45,7 +45,7 @@ describe('the help', () => {
   it('shows the belt as the sentences count it', () => {
     expect(belt('open')).toEqual([0, 0, 0, 0]);
     expect(belt('wait')).toEqual([0, 0, 9, 0]);
-    expect(belt('stars')).toEqual([0, 0, 9, 0]);
+    expect(belt('stars')).toEqual([0, 0, 9, 0, 0, 0]);
     expect(belt('full')).toEqual([0, 0, 0, 0, 0]);
     expect(belt('front')).toEqual([0, 0, 0, 0, 0]);
     expect(belt('behind')).toEqual([0, 0, 0, 0, 0]);

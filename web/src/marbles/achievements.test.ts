@@ -18,7 +18,7 @@ test('wins count for the campaign and the extras, with a tip too; stars, Master 
     { best: { a: 4, d: 9 }, assisted: { b: 9, e: 5 }, flawless: { a: true, d: true }, optimal: { d: true } },
   ));
   expect(v).toMatchObject({
-    'marbles.campaign': 3, 'marbles.starry': 1, 'marbles.master': 1, 'marbles.flawless': 1, 'marbles.optimal': 1,
+    'marbles.campaign': 3, 'marbles.starry': 1, 'marbles.master': 1, 'marbles.flawless': 1, 'marbles.swift': 1,
     'marbles.x-plate': 2, 'marbles.x-chain': 1, 'marbles.x-geode': 1, 'marbles.x-tube': 0, 'marbles.all-extras': 3,
     'marbles.endless': 1, 'marbles.endless-master': 1, 'marbles.first-box': 4, 'marbles.favourite': 4, 'marbles.rethink': 7,
   });

@@ -36,6 +36,9 @@ import { load } from '../core/play.js';
 import { layoutKey as keyOf } from '../state/server-level';
 import { save } from '../state/save';
 import { sync } from '../state/sync';
+import { clock } from '../../hive/clock';
+import { targetSeconds } from '../core/swift.js';
+import { Icon } from '../../shared/Icon';
 import { HelpDialog } from './HelpDialog';
 import { attachInput } from './input';
 import { createRenderer, type Renderer } from './renderer';
@@ -47,7 +50,7 @@ import { createTipFinder } from './tips';
 import './play.css';
 
 /** The levels left in the middle, by id. `layout`: a level that was changed since starts over. */
-type Kept = { taps: Tap[]; undone: boolean; tips: number; layout: string };
+type Kept = { taps: Tap[]; undone: boolean; tips: number; layout: string; ms?: number };
 const play = kept('marbles');
 
 const LEVELS_BACK = (): BackTo => ({ href: `/marbles${filterQuery()}`, label: t('tabLevels') }); // the filter it was opened with
@@ -73,7 +76,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const toggleNote = (n: 'tip' | 'stuck') => setNote((v) => (v === n ? null : n));
   const [tipBtn, setTipBtn] = createSignal<HTMLButtonElement>(), [stuckBtn, setStuckBtn] = createSignal<HTMLButtonElement>();
   const others = signInEnabled() && !props.builtBy && !props.onDevice
-    ? useOthers(() => `/api/marbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => marblesText(r.moves ?? 0), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
+    ? useOthers(() => `/api/marbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => marblesText(r.moves ?? 0), badges: [t('flawless'), t('swift')] }, sync) : undefined;
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pim!: HTMLCanvasElement, renderer: Renderer | undefined, input: ReturnType<typeof attachInput> | undefined;
   let winTimer: ReturnType<typeof setTimeout> | undefined, lostTimer: ReturnType<typeof setTimeout> | undefined;
   /** trays filled in what is seen since the belt last rested; which attempt this is, for what waits until the marbles have settled */
@@ -134,11 +137,29 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   // ---- what was played so far, for the next visit; nothing before the first tap and after the last ----
   const layoutKey = keyOf(def);
   const keep = () => {
-    if (session.taps() && !session.won()) play.store(def.id, { ...session.steps(), tips: tipsTaken(), layout: layoutKey } as Kept);
+    if (session.taps() && !session.won()) play.store(def.id, { ...session.steps(), tips: tipsTaken(), layout: layoutKey, ms: elapsed() } as Kept);
     else play.clear(def.id);
   };
   const back = play.load(def.id, (data) => { const k = data as Kept; return k.layout === layoutKey && session.resume(k) ? k : null; });
   if (back) setTipsTaken(Number(back.tips) || 0);
+
+  // ---- the clock (the Swift badge): from the first tap to the last, and it stands still while something covers the board ----
+  const target = targetSeconds(def);
+  let ms = Math.max(0, Number(back?.ms) || 0), since = -1, ticks: ReturnType<typeof setInterval> | undefined;
+  const elapsed = () => ms + (since >= 0 ? performance.now() - since : 0);
+  const [seconds, setSeconds] = createSignal(Math.floor(ms / 1000)), [away, setAway] = createSignal(false);
+  const ticking = () => session.taps() > 0 && !session.won() && !lost() && !session.lost() && !menu() && !help() && !over() && !away();
+  createEffect(on(ticking, (run) => {
+    if (run === since >= 0) return;
+    if (run) { since = performance.now(); ticks = setInterval(() => setSeconds(Math.floor(elapsed() / 1000)), 250); return; }
+    ms = elapsed(); since = -1;
+    clearInterval(ticks);
+    setSeconds(Math.floor(ms / 1000));
+    keep(); // the time so far (a closed tab runs no cleanup)
+  }));
+  const seen = () => setAway(document.visibilityState === 'hidden');
+  document.addEventListener('visibilitychange', seen);
+  onCleanup(() => { document.removeEventListener('visibilitychange', seen); clearInterval(ticks); keep(); });
 
   // ---- taps ----
   const free = () => !session.won() && !session.lost() && !lost() && !help() && !overlayOpen();
@@ -180,6 +201,8 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     attempt++; row = 0;
     setWin(null); setLost(false); setNote(null);
     noTip();
+    ms = 0; if (since >= 0) since = performance.now();
+    setSeconds(0);
     setTipsTaken(0); // a fresh attempt: the tips come back, and a win without one counts in full
     session.restart();
     play.clear(def.id);
@@ -195,24 +218,22 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
 
   function won() {
     setNote(null);
-    const made = session.made(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), hadOptimal = save.optimal(def.id), { par } = def, three = starLimits(par).three;
-    const r = save.recordWin(def, made, session.usedUndo(), tipped, !!props.daily && props.daily === localToday(now()));
+    const made = session.made(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), three = starLimits(def.par).three, took = Math.floor(elapsed() / 1000);
+    const r = save.recordWin(def, made, session.usedUndo(), tipped, !!props.daily && props.daily === localToday(now()), took <= target);
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
     if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
-    const { stars, flawless, optimal } = r, clean = stars === 3 && !tipped;
+    const { stars, flawless, optimal: swift } = r, clean = stars === 3 && !tipped;
     const text = tipped ? t('win.textTip')
-      : optimal ? t('win.textBoth')
-      : flawless ? t('win.textFlawless')
-      : made <= par && !hadOptimal ? t('win.textOptimal')
+      : swift ? t('win.textBoth')
+      : flawless ? t('win.textFlawless', { t: clock(target) })
       : clean && !hadBadge ? t('win.textBadge')
-      : clean && !hadOptimal ? t('win.textOptimalHint', { n: par })
       : !clean ? t('win.textStars', { n: three }) : '';
     const card = {
-      title: t(optimal ? 'win.optimal' : flawless ? 'win.flawless' : 'win.' + stars), stars, tip: tipped, text, best: r.isBest && r.hadBest,
-      badges: { first: flawless ? t('flawless') : undefined, second: optimal ? t('optimal') : undefined },
-      badgeRules: [{ name: t('flawless'), text: t('flawlessRule') }, { name: t('optimal'), text: t('optimalRule') }],
-      numbers: [{ value: String(made), name: t('winMade'), good: clean, count: { to: made, text: String } }, { value: String(par), name: t('winBest') }, { value: `≤ ${three}`, name: t('winFor3'), good: clean }],
+      title: t(swift ? 'win.swift' : flawless ? 'win.flawless' : 'win.' + stars), stars, tip: tipped, text, best: r.isBest && r.hadBest,
+      badges: { first: flawless ? t('flawless') : undefined, second: swift ? t('swift') : undefined },
+      badgeRules: [{ name: t('flawless'), text: t('flawlessRule') }, { name: t('swift'), text: t('swiftRule') }],
+      numbers: [{ value: String(made), name: t('winMade'), good: clean, count: { to: made, text: String } }, { value: `≤ ${three}`, name: t('winFor3'), good: clean }, { value: `${clock(took)} / ${clock(target)}`, name: t('winTime'), good: took <= target }],
     };
     // the last marbles run into their trays first
     afterwards(() => { jingle('win'); renderer!.cheer(); winTimer = setTimeout(() => setWin(card), calm() ? 0 : 700); });
@@ -264,13 +285,15 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     navigate(`/marbles/editor/${copy.id}`);
   }
   const way = props.back ?? LEVELS_BACK();
+  const narrow = () => playLayout().startsWith('phone'); // three numbers in a phone's bar: shorter, the time to beat is in More
   const undoName = () => (backBy() > 1 ? t('undoN', { n: backBy() }) : t('undoMove'));
 
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={<>
-        <Value name={t('onBelt')} value={String(session.belt())} usual="99" sub={`/${def.room * 3}`} alert={nearlyFull(B, session.state())} />
-        <Value name={t('most')} value={String(session.taps() ? session.made() : 0)} usual="99" />
+        <Value name={t(narrow() ? 'onBeltShort' : 'onBelt')} value={String(session.belt())} usual="99" sub={`/${def.room * 3}`} alert={nearlyFull(B, session.state())} />
+        <Value name={t(narrow() ? 'mostShort' : 'most')} value={String(session.taps() ? session.made() : 0)} usual="99" />
+        <Value icon={narrow() ? undefined : <Icon name="clock" class="ui-i" />} label={t('timeOf', { t: clock(seconds()), p: clock(target) })} value={clock(seconds())} usual={seconds() < 600 ? '9:59' : '59:59'} sub={narrow() ? undefined : `/ ${clock(target)}`} />
       </>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       tools={<>
@@ -282,9 +305,9 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
       </>}
       menuOpen={menu()} onMenu={(on) => { if (on) setNote(null); setMenu(on); }}
       menu={{
-        goals: [{ icon: <Stars n={3} size={18} />, text: t('upTo', { n: starLimits(def.par).three }) }],
+        goals: [{ icon: <Stars n={3} size={18} />, text: t('upTo', { n: starLimits(def.par).three }) }, { icon: <Icon name="clock" class="ui-i" />, text: t('swift'), value: t('swiftGoal', { t: clock(target) }) }],
         best: save.best(def.id) == null ? null : {
-          stars: <><Stars n={save.starsOf(def)} tip={save.assisted(def.id)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
+          stars: <><Stars n={save.starsOf(def)} tip={save.assisted(def.id)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('swift') : undefined} /></>,
           text: marblesText(save.best(def.id)!),
         },
         others, restart: { onRestart: restart, sure: () => session.taps() > 0 && !session.won() }, help: () => setHelp({ basics: true, feats: def.features, review: true }),

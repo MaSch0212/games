@@ -1,7 +1,7 @@
 # Marbles: design
 
 A sorting puzzle: open boxes of marbles in the right order, so the belt under them never runs over. Inspired by Marble Sort;
-rules and extras were taken from watching it played (levels 1 to 60 and every twelfth or so up to 624). The owner asked for the whole game
+rules and extras were taken from watching it played (pictures of the videos of levels 1 to 60 and about a hundred of those up to 624). The owner asked for the whole game
 in one go (2026-12-28), on the branch `feat/marbles`, and for the game only: **no lives, power-ups, coins, or anything else
 that is sold there.** No level is copied: all are made by our own generator. It follows `docs/game-frame.md` in everything not said here.
 
@@ -11,11 +11,13 @@ that is sold there.** No level is copied: all are made by our own generator. It 
   bottom row, or beside an empty cell from which empty cells lead down to the bottom row. Its marbles run through the funnel onto the **belt**.
 - Below the belt, **trays** wait in lanes. The front tray of each lane takes three marbles of its colour from the belt, goes, and the next one moves up.
 - When everything has come to rest and more marbles are left than the belt has room for, the level is lost (undo helps). It is won when all boxes are open.
-- **Nothing depends on speed.** A tap is worked out at once and to its end (`core/play.js`); the marbles only show it. Where two front trays
+- **Nothing but the Swift badge depends on speed.** A tap is worked out at once and to its end (`core/play.js`); the marbles only show it. Where two front trays
   want the same three marbles, the lane further left gets them, as the belt passes it first. Fast tapping is safe.
 - **The result is how full the belt ever was** (marbles left on it after a tap, the most of the whole game): every level takes the same
   number of taps, so taps say nothing. Par is the lowest the solver knows. Stars and badges are Crates' by that number: three
-  stars within 20 % of par, two within 60 %; Flawless for three stars without undo, Optimal for par without undo or a tip. A lower number is better, so the server treats it as Crates' moves.
+  stars within 20 % of par, two within 60 %; Flawless for three stars without undo, Swift for Flawless within a target time
+  (`core/swift.js`: from the first tap to the last, the clock stands while something covers the board). There was an Optimal badge for par at first: marbles stay on the belt in threes, so on 566 of the 710 levels three stars
+  already meant par, and it said the same as Flawless. The target times are a first fit; nobody's have been measured. A lower number is better, so the server treats it as Crates' moves.
 - Undo is free and unlimited.
 
 | Extra | id | Rule |
@@ -33,12 +35,22 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Crate (n) | `crate` | Covers four cells; loses a board with every box opened beside it |
 | Locked tray | `lock` | Takes nothing until a silver key was found in a box. A key fits any lock |
 | Bolt | `bolt` | Covers cells in a line; slides out once the cell its ring points at is empty |
-| Double floor | `stack` | Once all its cells are empty, the next boxes come up |
+| Double floor | `stack` | Its places have one frame. Once all of them are empty, the next boxes come up together; until then a place that is empty shows the box waiting below, which cannot be opened yet |
 | Turntable (n) | `gear` | A dispenser that fills every empty cell beside it |
 | Glass | `glass` | A box behind glass: two boxes beside it have to be opened first |
 | Geode | `geode` | Bursts by itself as soon as it is free: nine more marbles, asked for or not |
 
 Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose colour is only seen after opening them (guessing, unfair where the belt counts for the stars).
+
+### In the original, not here
+
+Its later versions (store notes and two fan sites, read on 2026-12-28) have more than the videos show. Nothing here is decided; how some of them work is only known from one line.
+
+- **New decisions**: a gate that opens and shuts with every tap (laser, swap box); boxes that swap colours with each tap (chameleon); a box of two places
+  with eighteen marbles (tall box); a box of three colours (trio); a crate that only boxes of its colour open (package, colour panel); a tap that uncovers a whole area (zip).
+- **More of what is here**: covers that go with boxes opened beside them (ice, candy, bush, rock, fridge, pillar: as Crate and Glass); trays that open with their neighbours (chocolate, ice, rock and
+  knitted trays, ropes: near Locked and Coupled trays); a picture whose pieces lie in boxes; a box that comes back until its counter is at zero (toaster: near Dispenser).
+- **Not for this game**: a fan and bomb marbles act on how marbles roll, which decides nothing here.
 
 ## Approaches
 
@@ -60,7 +72,7 @@ box, cheers at a win.
 ## Parts
 
 `web/src/marbles/` like `web/src/escape/`, `tools/marbles/`, the server's `daily/marbles.go`, `community/marbles.go`. Campaign of 710 levels: a chapter
-per extra (three lessons, nine levels), then waves. The Workshop's editor draws the board; the trays are dealt by the app. Beta at first.
+per extra (three lessons, nine levels), then waves. The Workshop's editor draws the board; the app deals the trays, and the player can drag them and choose their kind. Beta at first.
 
 ## Format
 

@@ -1,4 +1,4 @@
-// Marbles' saved progress, keyed by level id: the same as Crates' (fewest marbles on the belt with and without a tip, Flawless, Optimal,
+// Marbles' saved progress, keyed by level id: the same as Crates' (fewest marbles on the belt with and without a tip, Flawless, Swift (kept as `optimal`),
 // daily challenges won on their day, help cards seen), under a key of its own.
 import { createSave } from '../../crates/state/save';
 
