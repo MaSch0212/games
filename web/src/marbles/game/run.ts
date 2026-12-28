@@ -13,8 +13,12 @@ export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number 
 /** A box whose marbles run: where from (`half`: the second nine of a big one), `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
 export type Pour = { color: number; cell: number; half?: number; n: number; way: Point[]; wait: number };
 
-/** Places of the belt that pass the funnel in a second, slow enough to follow one box (more marbles than one box has, or a long way to go: faster, `move`); how long a marble jumps into its tray; how long the next tray moves up. */
-const PACE = 9, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
+/** Places of the belt that pass the funnel in a second, slow enough to follow every marble (faster: `hurry`); how long a marble jumps into its tray; how long the next tray moves up. */
+const PACE = 7.5, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
+
+/** How much faster the belt runs: a third at most for a few boxes at once; well more only when a heap waits (`waiting` marbles above the belt) or it has run for long (`since` seconds), so nobody has to wait for it. */
+const upTo = (most: number, x: number) => Math.min(most, Math.max(0, x));
+export const hurry = (waiting: number, since: number) => (1 + upTo(0.35, (waiting - 9) / 75) + upTo(4, (waiting - 36) / 15)) * (1 + upTo(0.6, (since - 5) / 6));
 
 export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () => {}, random: () => number = Math.random) {
   const n = g.n, L = B.L;
@@ -85,11 +89,11 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     }
   }
 
-  /** Everything goes on by `dt` seconds; faster while many marbles wait, for a player who taps fast. */
-  function step(dt: number) { for (let k = Math.min(4, 1 + Math.floor(loose.length / 40)); k > 0; k--) move(dt); }
+  /** Everything goes on by `dt` seconds; several times as fast with half a level in the funnel, for a player who taps as fast as they can. */
+  function step(dt: number) { for (let k = Math.min(4, 1 + Math.floor(loose.length / 60)); k > 0; k--) move(dt); }
   function move(dt: number) {
     if (resting && !spilt.length) return;
-    const rolling = loose.filter((m) => !m.way), pace = PACE * (1 + Math.min(1.8, Math.max(0, loose.length - 9) / 14)) * (1 + Math.min(1.2, Math.max(0, since - 1.5) / 2)), moving = loose.length > 0 || behind();
+    const rolling = loose.filter((m) => !m.way), pace = PACE * hurry(loose.length, since), moving = loose.length > 0 || behind();
     since += dt;
     for (const m of loose) {
       if (m.wait > 0) { m.wait -= dt; continue; }

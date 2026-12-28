@@ -6,7 +6,7 @@ import type { Board, Layout, State } from '../core/types';
 import { LEVELS } from '../levels';
 import { SCENES } from './help-scenes';
 import { geometryOf } from './paint';
-import { createRun, type Heard, type Pour } from './run';
+import { createRun, hurry, type Heard, type Pour } from './run';
 import { pathOf } from './way';
 
 const counted = (ring: number[]) => { const n = Array(10).fill(0); for (const c of ring) if (c) n[c]++; return n; };
@@ -44,7 +44,7 @@ test('a level played to its end, each tap awaited: the belt and the trays end up
       expect(s.run.going, `${l.id}: a full tray stopped halfway out`).toEqual([]);
     }
   }
-  expect(longest).toBeLessThan(9);
+  expect(longest).toBeLessThan(13); // most take four; the belt is as slow as one can follow
 }, 30000);
 
 test('tapped as fast as one can, it ends the same way', () => {
@@ -77,4 +77,12 @@ test('finish skips to the end, snap shows a state at once', () => {
   expect([s.run.resting, s.run.shown, counted(s.run.ring)]).toEqual([true, lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
   s.run.snap(start(s.B));
   expect(counted(s.run.ring)).toEqual(wanted(s.B, start(s.B)));
+});
+
+test('the belt keeps its pace for a box or two, hurries a little for a few and much only for a heap or after a long time', () => {
+  expect([hurry(9, 0), hurry(9, 5)]).toEqual([1, 1]);
+  expect(hurry(18, 3)).toBeLessThan(1.15);
+  expect(hurry(36, 3)).toBeCloseTo(1.35, 1);
+  expect(hurry(80, 3)).toBeGreaterThan(3);
+  expect(hurry(0, 60)).toBeCloseTo(1.6);
 });

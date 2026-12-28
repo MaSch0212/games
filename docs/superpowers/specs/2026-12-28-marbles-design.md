@@ -13,6 +13,9 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 - When everything has come to rest and more marbles are left than the belt has room for, the level is lost (undo helps). It is won when all boxes are open.
 - **Nothing but the Swift badge depends on speed.** A tap is worked out at once and to its end (`core/play.js`); the marbles only show it. Where two front trays
   want the same three marbles, the lane further left gets them, as the belt passes it first. Fast tapping is safe.
+  So the solver opens one box at a time, each to its end, and never counts on marbles of several boxes mixing in the funnel: tapping fast can neither help nor hurt.
+- **The belt's pace** (`PACE` and `hurry` in `game/run.ts`) is the original's, measured in its videos frame by frame: 7.5 places a second, 10 at most with
+  several boxes at once, some four seconds a round. Beyond that ours hurries only for a heap of four boxes or more and after five seconds, so nobody waits for it: a tap rests after 4 s (half of them), 7 s (nine of ten).
 - **The result is how full the belt ever was** (marbles left on it after a tap, the most of the whole game): every level takes the same
   number of taps, so taps say nothing. Par is the lowest the solver knows. Stars and badges are Crates' by that number: three
   stars within 20 % of par, two within 60 %; Flawless for three stars without undo, Swift for Flawless within a target time

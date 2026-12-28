@@ -337,7 +337,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     /** An undo or a restart: shows a state through the tape's rewind (`quiet`: without). */
     rewind(state: State, quiet = false) { still(state); if (!calm() && !quiet) rewindT0 = performance.now(); wake(); },
     /** Calls `f` once the marbles have come to rest, after `most` ms at the latest (they are where they belong then). */
-    settled(f: () => void, most = 6000) {
+    settled(f: () => void, most = 9000) {
       if (!run || run.resting) { f(); return; }
       waiting.push({ f, timer: setTimeout(() => { run.finish(); wake(); }, most) });
     },
