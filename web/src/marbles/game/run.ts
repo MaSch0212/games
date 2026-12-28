@@ -13,15 +13,15 @@ export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number 
 /** A box whose marbles run: where from, `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
 export type Pour = { color: number; cell: number; n: number; way: Point[]; wait: number };
 
-/** Places of the belt that pass the funnel in a second; how long a marble jumps into its tray; how long the next tray moves up. */
-const PACE = 14, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
+/** Places of the belt that pass the funnel in a second, slow enough to follow one box (more marbles than one box has, or a long way to go: faster, `move`); how long a marble jumps into its tray; how long the next tray moves up. */
+const PACE = 9, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
 
 export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () => {}, random: () => number = Math.random) {
   const n = g.n, L = B.L;
   let ring: number[] = Array(n).fill(0), phase = 0, loose: Loose[] = [], hops: Hop[] = [], spilt: Loose[] = [], entering = new Map<number, { from: Point; q: number }>();
   /** The tray of each lane that is seen at the front, the one that takes marbles, what lies in each, and where the rules say it ends. */
   let shown: number[] = [], pos: number[] = [], has: Uint8Array[] = [], goal: number[] = [], slide: number[] = [], going: { lane: number; tray: number; q: number }[] = [];
-  let S: State, still = 0, resting = true, over = false;
+  let S: State, still = 0, since = 0, resting = true, over = false;
 
   const ready = (l: number) => {
     const t = B.lanes[l]![pos[l]!];
@@ -89,7 +89,8 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   function step(dt: number) { for (let k = Math.min(4, 1 + Math.floor(loose.length / 40)); k > 0; k--) move(dt); }
   function move(dt: number) {
     if (resting && !spilt.length) return;
-    const rolling = loose.filter((m) => !m.way), pace = PACE * (1 + Math.min(1.8, loose.length / 16)), moving = loose.length > 0 || behind();
+    const rolling = loose.filter((m) => !m.way), pace = PACE * (1 + Math.min(1.8, Math.max(0, loose.length - 9) / 14)) * (1 + Math.min(1.2, Math.max(0, since - 1.5) / 2)), moving = loose.length > 0 || behind();
+    since += dt;
     for (const m of loose) {
       if (m.wait > 0) { m.wait -= dt; continue; }
       if (!m.way) continue;
@@ -169,6 +170,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
         const [dx, dy] = NINE[8 - (i % 9)]!, jitter = (random() - 0.5) * 0.3;
         loose.push({ color: p.color, x: (p.cell % B.W) + dx, y: Math.floor(p.cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
       }
+      if (resting) since = 0;
       resting = false; still = 0;
     },
     step,
