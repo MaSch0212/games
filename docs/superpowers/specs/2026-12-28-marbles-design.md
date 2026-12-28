@@ -71,6 +71,7 @@ Its later versions (store notes and two fan sites, read on 2026-12-28) have more
 Worked out from stills in motion (2026-12-28). Mixed boxes, moons (cream marbles there), rollers, wool and frozen trays are built; two-colour trays are our own idea.
 
 - **The same as ours**: a shutter on a box that turns with every tap (Gate, on one box); a dial that counts filled trays (Plate); ice (Glass).
+- **Nothing new after them** (checked 2026-12-28): the videos up to level 634, and a second still from the middle of each of the 483 last downloaded.
 - **Not wanted**: a sack that shows its colour only once it is opened (guessing, see above).
 
 ## Approaches
