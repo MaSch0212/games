@@ -43,6 +43,12 @@ export const SCENES: Record<string, Scene> = {
   chameleon: { level: level(['AB3'], ['333', '1112', '22'], { parts: ['A1~', 'B2~'] }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[2, 0]] }, { trays: [[1, 0]], open: [[1, 0]] }, { open: [[0, 0]], end: true }] },
   big: { level: level(['2-', '#1'], ['1222', '11222'], { room: 8 }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[1, 1]] }, { open: [[0, 0]], end: true }] },
   parcel: { level: level(['1232'], ['222111', '222333'], { covers: ['k0011:22'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { cells: [[1, 0], [3, 0]] }, { open: [[1, 0]] }, { open: [[3, 0]] }] },
+  mixed: { level: level(['A4'], ['144', '24', '3'], { parts: ['A1+23'] }), steps: [{ cells: [[0, 0]] }, { trays: [[0, 0], [1, 0], [2, 0]] }, { open: [[0, 0]] }] },
+  moon: { level: level(['A2B'], ['112', '22', '33'], { parts: ['A1o', 'B3o'] }), steps: [{ cells: [[0, 0], [2, 0]] }, { open: [[0, 0]], belt: true }, { open: [[2, 0]] }, { cells: [[1, 0]] }] },
+  roller: { level: level(['12', '3.'], ['3331', '122', '12'], { covers: ['r0021:<'] }), steps: [{ cells: [[0, 0], [1, 0]], miss: [1, 0] }, { cells: [[0, 1]] }, { open: [[0, 1]] }, { open: [[1, 0]] }] },
+  wool: { level: level(['1A'], ['A1A12', '221'], { parts: ['A2ka'] }), steps: [{ trays: [[0, 0], [0, 1]] }, { cells: [[1, 0]] }, { open: [[1, 0]] }, { open: [[0, 0]], end: true }] },
+  icy: { level: level(['123'], ['12', '*311', '2233']), steps: [{ trays: [[1, 0]] }, { trays: [[0, 0], [2, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]] }, { open: [[2, 0]], end: true }] },
+  duo: { level: level(['12'], ['1/2', '1122']), steps: [{ trays: [[0, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]], end: true }] },
   geode: { level: level(['A', '1'], ['112', '122'], { parts: ['A2*'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { open: [[0, 1]], end: true }, { belt: true }] },
 
   // ---- good to know ----

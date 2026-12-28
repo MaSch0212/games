@@ -5,7 +5,7 @@
 // shaken the more has to wait on the belt. Simulated games (classify.js) tell how often a player would win with a belt of each size; the
 // size that comes nearest to the wanted score is taken (and the trays are shaken more or less until that is one of a good size), and trays move and trade colours, and boxes too, until it is near enough. At last the
 // solver has to find a way that leaves some room.
-import { compile, LETTERS, MAX_BOXES, readLane, ROOM, SETS, step, writeCover, writeLane, writePart } from './board.js';
+import { compile, LETTERS, MAX_BOXES, MOON, readLane, ROOM, SETS, step, writeCover, writeLane, writePart } from './board.js';
 import { AIM, scoreAt, think, tierOf } from './classify.js';
 import { featuresOf } from './features.js';
 import { apply, happened, isWon, start, taps } from './play.js';
@@ -48,9 +48,9 @@ function joined(at, w, h) {
   return seen.size === at.reduce((a, b) => a + b, 0);
 }
 
-const box = (color) => ({ kind: 'box', color, hidden: false, arrow: -1, key: 0, geode: false, tie: -1, swap: false, half: -1 });
+const box = (color) => ({ kind: 'box', color, mix: null, moon: false, hidden: false, arrow: -1, key: 0, geode: false, tie: -1, swap: false, half: -1 });
 /** Whether a box says more than its colour, and so needs a letter. */
-const special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap;
+const special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap || !!b.mix || b.moon;
 const plain = (b) => b.kind === 'box' && !special(b) && b.half < 0;
 const coverAt = (D, c) => D.covers.find((k) => c % D.W >= k.x && c % D.W < k.x + k.w && Math.floor(c / D.W) >= k.y && Math.floor(c / D.W) < k.y + k.h);
 const cellsOf = (D, k) => { const out = []; for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) out.push(y * D.W + x); return out; };
@@ -217,6 +217,24 @@ const PUT = {
     }
     return k > 0;
   },
+  mixed(D, rng, n) {
+    if (D.colors.length < 3) return false;
+    const l = shuffle(rng, plains(D)).slice(0, 1 + n + Math.floor(D.n / 14));
+    l.forEach((c) => { D.at[c].mix = shuffle(rng, D.colors.filter((k) => k !== D.at[c].color)).slice(0, 2); });
+    return l.length > 0;
+  },
+  moon(D, rng, n) { const l = shuffle(rng, plains(D)).slice(0, Math.min(3, n + 1)); l.forEach((c) => { D.at[c].moon = true; }); return l.length > 1; },
+  roller(D, rng, n) {
+    let k = 0;
+    for (let i = 0; i < Math.min(2, n); i++) {
+      const flat = rng() < 0.5, sizes = D.n < 14 ? [2, 3] : [3, 3, 4], r = rect(D, rng, sizes.map((s) => (flat ? [s, 1] : [1, s])));
+      if (r) k += +put(D, 'r', r, { dir: flat ? pick(rng, [1, 3]) : pick(rng, [0, 2]) });
+    }
+    return k > 0;
+  },
+  wool(D, rng, n) { const l = shuffle(rng, plains(D)).slice(0, Math.min(n, 3)); l.forEach((c, i) => { D.at[c].key = 4 + i; }); return l.length > 0; },
+  icy(D, _, n) { D.icy = n; return D.lanes > 1; },
+  duo(D, _, n) { D.duo = n; return D.colors.length > 1; },
   geode(D, rng, n) { const l = shuffle(rng, plains(D).filter((c) => !low(D, c))).slice(0, n + 1); l.forEach((c) => { D.at[c].geode = true; }); return l.length > 0; },
 };
 
@@ -238,7 +256,7 @@ function draft(rng, plan, features, shape) {
   // the extras bring boxes of their own
   const more = features.reduce((n, f) => n + ({ feeder: 2 * plan.amount, gear: 3, chest: 2, stack: 3 }[f] ?? 0), 0);
   const at = shape?.at ?? drawShape(rng, W, H, Math.max(Math.min(4, plan.boxes[1]), boxes - Math.min(more, boxes >> 1)));
-  const D = { W, H, n: boxes, covers: [], lanes: randInt(rng, ...plan.lanes), veiled: false, coupled: 0, uneven: rng() < 0.35 ? randInt(rng, 2, 6) : 0, colors: shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, randInt(rng, ...plan.colors)) };
+  const D = { W, H, n: boxes, covers: [], lanes: randInt(rng, ...plan.lanes), veiled: false, coupled: 0, icy: 0, duo: 0, uneven: rng() < 0.35 ? randInt(rng, 2, 6) : 0, colors: shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, randInt(rng, ...plan.colors)) };
   // colours lie together more or less
   const near = rng() * 0.45;
   D.at = [];
@@ -256,7 +274,7 @@ function draft(rng, plan, features, shape) {
   return D;
 }
 
-/** The boxes in an order they can be opened in when no tray is ever missing ([colour, threes, silver key]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
+/** The boxes in an order they can be opened in when no tray is ever missing ([what it pours, what it carries]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
 function rollout(B, rng, any = false) {
   let S = start(B);
   if (!any && (B.covers.some((k, i) => k.kind !== 's' && k.kind !== 'd' && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === 'chest' && S.a[B.giv + i]))) return null;
@@ -266,7 +284,7 @@ function rollout(B, rng, any = false) {
     if (!l.length) return null;
     const ev = happened();
     S = apply(B, S, pick(rng, l), ev);
-    for (const o of ev.opened) out.push([o.color, o.sets, B.boxes[o.box].key === 3]);
+    for (const o of ev.opened) out.push([o.pours.filter(([color]) => color !== MOON), B.boxes[o.box].key]);
   }
   return out;
 }
@@ -277,12 +295,23 @@ function opens(D) {
 }
 
 /** The trays for a board: in the order `order` needs them, shaken. `uneven`: how many trays more than another a lane may have at any time. */
-export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, uneven = 0 }) {
-  const list = [], locks = [];
-  order.forEach(([color, sets, silver], i) => { for (let k = 0; k < sets; k++) list.push({ color, at: i + rng() * shake + 0.01 * k }); if (silver) locks.push(i); });
+export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, uneven = 0, icy = 0, duo = 0 }) {
+  const list = [], locks = [], balls = [];
+  order.forEach(([pours, key], i) => { let k = 0; for (const [color, sets] of pours) for (let j = 0; j < sets; j++) list.push({ color, two: 0, at: i + rng() * shake + 0.01 * k++ }); if (key === 3) locks.push(i); else if (key > 3) balls.push([i, key - 3]); });
   list.sort((a, b) => a.at - b.at);
+  // two that are needed at about the same time become one for both
+  if (duo) {
+    let k = 0;
+    for (let i = 0; i < 40 && k < duo + Math.floor(list.length / 30); i++) {
+      const a = randInt(rng, 0, list.length - 2), b = list.findIndex((t, j) => j > a && j < a + 6 && !t.two && t.color !== list[a].color);
+      if (list[a].two || b < 0) continue;
+      list[b].two = list[a].color; list.splice(a, 1); k++;
+    }
+    if (!k) return null;
+  }
   const out = Array.from({ length: lanes }, () => []);
-  for (const t of list) { const least = Math.min(...out.map((l) => l.length)); pick(rng, out.filter((l) => l.length <= least + (uneven ? randInt(rng, 0, uneven) : rng() < 0.15 ? 1 : 0))).push({ color: t.color, at: t.at, hidden: false, lock: false, link: '' }); }
+  for (const t of list) { const least = Math.min(...out.map((l) => l.length)); pick(rng, out.filter((l) => l.length <= least + (uneven ? randInt(rng, 0, uneven) : rng() < 0.15 ? 1 : 0))).push({ color: t.color, two: t.two, at: t.at, hidden: false, lock: false, ice: false, wool: 0, link: '' }); }
+  const bare = (t) => !!t && !t.lock && !t.ice && !t.wool && !t.link;
   // a lock comes to the front after its key could be there
   for (const i of locks) {
     const l = out.flat().filter((t) => !t.lock && t.at > i + 0.5), all = l.length ? l : out.map((x) => x.at(-1)).filter((t) => t && !t.lock);
@@ -290,12 +319,25 @@ export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, un
     all.sort((a, b) => a.at - b.at);
     all[Math.floor(rng() * Math.min(all.length, 8))].lock = true;
   }
+  // wool over one to three in a row, that a player gets to when its ball could be there
+  for (const [i, wool] of balls) {
+    const all = out.flatMap((l) => l.flatMap((t, j) => (bare(t) ? [[l, j]] : []))), later = all.filter(([l, j]) => l[j].at > i + 0.5).sort((p, q) => p[0][p[1]].at - q[0][q[1]].at);
+    if (!all.length) return null;
+    const [l, j] = later.length ? later[Math.floor(rng() * Math.min(later.length, 6))] : all.sort((p, q) => q[1] - p[1])[0];
+    for (let k = j, n = randInt(rng, 1, 3); k < j + n && bare(l[k]); k++) l[k].wool = wool;
+  }
+  if (icy) {
+    // where lanes beside it still have what thaws it
+    const l = shuffle(rng, out.flatMap((x, i) => x.flatMap((t, j) => (j > 0 && bare(t) && [i - 1, i + 1].some((o) => out[o]?.length > j + 2) ? [t] : [])))).slice(0, icy + 1 + Math.floor(list.length / 40));
+    if (!l.length) return null;
+    l.forEach((t) => { t.ice = true; });
+  }
   if (coupled) {
     const last = new Array(lanes).fill([-1, -1]);
     let k = 0;
     for (let i = 0; i < 40 && k < Math.min(8, coupled + Math.floor(list.length / 40)); i++) {
       const l = randInt(rng, 0, lanes - 2), a = randInt(rng, 1, 1 + Math.floor((out[l].length - 1) * 0.8)), b = a + randInt(rng, -1, 1), p = out[l][a], q = out[l + 1][b];
-      if (!p || !q || b < 1 || p.link || q.link || p.lock || q.lock) continue;
+      if (!bare(p) || !bare(q) || b < 1) continue;
       // two pairs between the same lanes may not cross, or neither could ever be filled
       if (last.some(([x, y, z]) => x === l && (a - y) * (b - z) <= 0)) continue;
       p.link = q.link = String.fromCharCode(97 + k++);
@@ -303,7 +345,7 @@ export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, un
     }
     if (!k) return null;
   }
-  if (veiled) { const l = shuffle(rng, out.flatMap((x) => x.slice(1)).filter((t) => !t.lock)).slice(0, Math.max(2, Math.ceil(list.length * (0.12 + 0.25 * rng())))); if (!l.length) return null; l.forEach((t) => { t.hidden = true; }); }
+  if (veiled) { const l = shuffle(rng, out.flatMap((x) => x.slice(1)).filter((t) => !t.lock && !t.ice && !t.wool)).slice(0, Math.max(2, Math.ceil(list.length * (0.12 + 0.25 * rng())))); if (!l.length) return null; l.forEach((t) => { t.hidden = true; }); }
   return out.map(writeLane);
 }
 
@@ -319,9 +361,9 @@ export function dealTo(level, { lanes = 4, shake = 4, veiled = false, coupled = 
   return { errors: ['closed'] };
 }
 
-/** A plain tray somewhere else, in its lane or another one, as an author may drag it (joined and locked ones stay: their places belong to others). */
+/** A plain tray somewhere else, in its lane or another one, as an author may drag it (joined and locked ones and those under wool stay: their places belong to others). */
 function moveTray(level, rng) {
-  const lanes = level.lanes.map(readLane), from = pick(rng, lanes.flatMap((x, i) => (x.length > 1 ? x.flatMap((t, j) => (t.lock || t.link ? [] : [[i, j]])) : [])).concat([[-1, -1]]));
+  const lanes = level.lanes.map(readLane), from = pick(rng, lanes.flatMap((x, i) => (x.length > 1 ? x.flatMap((t, j) => (t.lock || t.link || t.wool ? [] : [[i, j]])) : [])).concat([[-1, -1]]));
   if (from[0] < 0) return null;
   const [t] = lanes[from[0]].splice(from[1], 1), to = lanes[randInt(rng, 0, lanes.length - 1)];
   to.splice(Math.max(0, Math.min(to.length, from[1] + randInt(rng, -5, 5))), 0, t);
@@ -379,7 +421,7 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, aim = 
     // shaken so much that a belt of this size gives the score
     const size = randInt(rng, ...plan.room);
     for (let i = 0, shake = 1 + D.n / 10, by = 1.7; i < 9 && !over(); i++) {
-      const order = rollout(F, rng), lanes = order && deal(rng, order, { lanes: D.lanes, shake, veiled: D.veiled, coupled: D.coupled, uneven: D.uneven });
+      const order = rollout(F, rng), lanes = order && deal(rng, order, { lanes: D.lanes, shake, veiled: D.veiled, coupled: D.coupled, icy: D.icy, duo: D.duo, uneven: D.uneven });
       const n = lanes && look({ ...board, lanes }, size);
       if (!n) continue;
       if (!cur || n.off < cur.off) cur = n;

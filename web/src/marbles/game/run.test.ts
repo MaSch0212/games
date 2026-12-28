@@ -1,16 +1,17 @@
 import { expect, test } from 'vitest';
 import { compile } from '../core/board.js';
+import { generate } from '../core/generator.js';
 import { apply, happened, isOver, openable, start } from '../core/play.js';
 import { solve } from '../core/solver.js';
 import type { Board, Layout, State } from '../core/types';
 import { LEVELS } from '../levels';
 import { SCENES } from './help-scenes';
-import { geometryOf } from './paint';
+import { geometryOf, nineOf } from './paint';
 import { createRun, hurry, type Heard, type Pour } from './run';
 import { pathOf } from './way';
 
-const counted = (ring: number[]) => { const n = Array(10).fill(0); for (const c of ring) if (c) n[c]++; return n; };
-const wanted = (B: Board, S: State) => Array.from({ length: 10 }, (_, k) => (k ? S.a[B.belt + k]! * 3 : 0));
+const counted = (ring: number[]) => { const n = Array(11).fill(0); for (const c of ring) if (c) n[c]++; return n; };
+const wanted = (B: Board, S: State) => Array.from({ length: 11 }, (_, k) => (k ? S.a[B.belt + k]! * 3 : 0));
 const lanesOf = (B: Board, S: State) => B.lanes.map((_, l) => S.a[B.pos + l]!);
 
 function stage(level: Layout) {
@@ -24,14 +25,16 @@ function stage(level: Layout) {
     tap(b: number) {
       const ev = happened(), before = S;
       S = apply(B, S, b, ev);
-      run.pour(S, ev.opened.map((o, i): Pour => ({ color: o.color, cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.1 })));
+      run.pour(S, ev.opened.map((o, i): Pour => ({ nine: nineOf({ ...B.boxes[o.box]!, color: o.color }), cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.1 })), ev);
     },
     /** Runs until it rests: how many seconds that took. */
     rest() { let t = 0; while (!run.resting && t < 60) { run.step(1 / 60); t += 1 / 60; } return t; },
   };
 }
 // levels from all over the campaign, and those of the extras it does not have yet
-const some: (Layout & { id: string })[] = [...LEVELS.filter((_, i) => i % 47 === 0 || i > 704), ...['gate', 'chameleon', 'big', 'parcel'].map((id) => ({ ...SCENES[id]!.level, id }))];
+const some: (Layout & { id: string })[] = [...LEVELS.filter((_, i) => i % 47 === 0 || i > 704), ...['gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo'].map((id) => ({ ...SCENES[id]!.level, id })),
+  // and larger ones, where a lot goes on at once
+  ...['mixed', 'moon', 'roller', 'wool', 'icy', 'duo'].map((id, i, all) => ({ ...generate({ tier: 3, features: [id, all[(i + 2) % 6]!], seed: 5 + i, timeMs: 6000 })!.level, id: `${id}+` }))];
 
 test('a level played to its end, each tap awaited: the belt and the trays end up where the rules are, in a few seconds', () => {
   let longest = 0;

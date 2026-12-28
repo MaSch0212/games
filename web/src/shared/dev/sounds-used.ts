@@ -32,11 +32,11 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   zap: { group: 'Crates', what: 'A laser in the way', uses: [crates('A move into a beam')] },
   target: { group: 'Crates', what: 'A box on its target', uses: [crates('A box on its target'), crates('The daily challenge solved: on its picture'), menus('Win screen: with the stamp of a badge', 1.5, 0.5), menus('Win screen: with the Optimal badge', 2, 0.5), jewels('The goal of a level reached'), escape('A block has left, a note higher each time', undefined, 0.8)] },
   pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.749), hive('All honey found: its card'), jewels('A special jewel is made: Ember', 1.122, 0.8), jewels('Thunder', 1.26, 0.8), jewels('Prism', 1.5, 0.8), jewels('Aurora', 2, 0.8), jewels('A key has reached the bottom')] },
-  click: { group: 'Crates', what: 'A mechanism', uses: [crates('A lock opens'), crates('A latch', 0.9), crates('A box sticks', 0.7, 0.8), crates('A belt carries', 0.6, 0.5), bubbles('A power-up taken in hand'), bubbles('Locks open', 1.1), hive('An empty cell opened', 0.85), jewels('A chain opens'), jewels('Rush: each of the last seconds', 1.3), escape('A block\'s lock springs open'), escape('An exit\'s lock springs open', 0.9), marbles('A key opens a lock'), marbles('A chain falls off', 0.8), marbles('A turntable turns', 0.6, 0.7)] },
+  click: { group: 'Crates', what: 'A mechanism', uses: [crates('A lock opens'), crates('A latch', 0.9), crates('A box sticks', 0.7, 0.8), crates('A belt carries', 0.6, 0.5), bubbles('A power-up taken in hand'), bubbles('Locks open', 1.1), hive('An empty cell opened', 0.85), jewels('A chain opens'), jewels('Rush: each of the last seconds', 1.3), escape('A block\'s lock springs open'), escape('An exit\'s lock springs open', 0.9), marbles('A key opens a lock'), marbles('A chain falls off', 0.8), marbles('A turntable turns', 0.6, 0.7), marbles('A roller is wound up to its end', 0.9, 0.8)] },
   teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.2)] },
 
   glide: { group: 'Crates', what: 'Over the ice', uses: [crates('Sliding on ice')] },
-  crumble: { group: 'Crates', what: 'Small stones break away', uses: [crates('Crumbling floor gives way'), jewels('A stone cracks'), marbles('A geode bursts', 0.85), marbles('Glass breaks: with the clink', 1.5, 0.6)] },
+  crumble: { group: 'Crates', what: 'Small stones break away', uses: [crates('Crumbling floor gives way'), jewels('A stone cracks'), marbles('A geode bursts', 0.85), marbles('Glass breaks: with the clink', 1.5, 0.6), marbles('The ice of a tray cracks', 1.6, 0.55)] },
   paint: { group: 'Crates', what: 'A wet brush', uses: [crates('A box painted'), bubbles('A bubble takes a colour'), escape('A block takes a colour')] },
 
   shoot: { group: 'Bubbles', what: 'A shot', uses: [bubbles('A bubble or power-up leaves the cannon'), bubbles('A bomb flies to a new place', 0.8, 0.7)] },
@@ -64,14 +64,14 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   block: { group: 'Escape', what: 'A big block on the floor', uses: [escape('A block put down'), escape('A block taken hold of', 1.45, 0.4)] },
   rub: { group: 'Escape', what: 'Along the floor', uses: [escape('The held block comes a cell further')] },
   leave: { group: 'Escape', what: 'Out through the gate', uses: [escape('A block leaves, or goes through and loses a layer'), escape('The daily challenge solved: on its picture')] },
-  peel: { group: 'Escape', what: 'A shell splits', uses: [escape('A block loses its outer colour'), marbles('The colour of a mystery box or tray shows', 1.3, 0.5), marbles('A parcel is unwrapped', 0.9)] },
+  peel: { group: 'Escape', what: 'A shell splits', uses: [escape('A block loses its outer colour'), marbles('The colour of a mystery box or tray shows', 1.3, 0.5), marbles('A parcel is unwrapped', 0.9), marbles('A roller is wound up by a square', 0.75, 0.7), marbles('Wool comes off its trays', 1.1)] },
   smash: { group: 'Escape', what: 'Boards clatter', uses: [escape('A crate falls apart'), marbles('A board of a crate breaks', 1.3, 0.5), marbles('The last board: the crate is gone')] },
   gate: { group: 'Escape', what: 'A shutter closes', uses: [escape('An exit has taken its last block', 0.85), escape('Shutters go up and down, with every move', undefined, 0.35), escape('An exit turns to its other colour', 1.35, 0.45), marbles('A steel plate lifts', 1.2, 0.7), marbles('A bolt slides out', 1.4, 0.6), marbles('A double floor comes up', 0.75, 0.8), marbles('A gate opens or shuts, with every box', 1.5, 0.45)] },
 
   'box-open': { group: 'Marbles', what: 'A lid springs open', uses: [marbles('A box opened'), marbles('The box tied to it opens too', 1.12, 0.7), marbles('A chest bursts open', 0.8)] },
   'marble-pour': { group: 'Marbles', what: 'A boxful through the funnel', uses: [marbles('The marbles of a box run onto the belt')] },
   'marble-tick': { group: 'Marbles', what: 'A marble in its hollow', uses: [marbles('Each marble a tray takes')] },
-  'tray-full': { group: 'Marbles', what: 'A tray claps shut and pops', uses: [marbles('A tray is full and goes, a note higher with each in a row')] },
+  'tray-full': { group: 'Marbles', what: 'A tray claps shut and pops', uses: [marbles('A tray is full and goes, a note higher with each in a row'), marbles('All the moons are there and fly off', 1.5, 0.9)] },
   'belt-warn': { group: 'Marbles', what: 'The machine knocks twice', uses: [marbles('The belt is nearly full')] },
   'belt-over': { group: 'Marbles', what: 'Marbles spill off', uses: [marbles('The belt runs over')] },
 

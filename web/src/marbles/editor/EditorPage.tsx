@@ -192,10 +192,11 @@ function Board(props: BoardProps) {
   function paintTrays(g: CanvasRenderingContext2D, t1: number) {
     const k = geo(), h = held(), up = h?.moved ? h : null, over = under(), at = (lane: number, i: number): [number, number] => [k.laneX(lane) * t1, (TOP + (i - first()) * STEP) * t1];
     const seen = (i: number) => i >= first() && i < first() + TRAY_ROWS;
-    trays().forEach((lane, l) => lane.forEach((tr, i) => {
+    // (from behind, so wool lies over the next tray)
+    trays().forEach((lane, l) => lane.map((tr, i) => [tr, i] as const).reverse().forEach(([tr, i]) => {
       if (!seen(i)) return;
       const [x, y] = at(l, i);
-      g.save(); g.translate(x, y); if (up?.from.lane === l && up.from.i === i) g.globalAlpha = 0.25; drawTray(g, tr, t1, i === 0, 0, true); g.restore();
+      g.save(); g.translate(x, y); if (up?.from.lane === l && up.from.i === i) g.globalAlpha = 0.25; drawTray(g, tr, t1, i === 0, 0, true, 0, !!tr.wool && seen(i + 1) && lane[i + 1]?.wool === tr.wool); g.restore();
     }));
     const joined = new Map<string, Spot>();
     props.sheet.lanes.forEach((x, lane) => (readLane(x) ?? []).forEach((tr: { link: string }, i: number) => {

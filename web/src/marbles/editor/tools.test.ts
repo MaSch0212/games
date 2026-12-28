@@ -107,6 +107,23 @@ describe('taps', () => {
     expect(cropped(k).covers).toEqual(['k0311:13']);
     expect(cropped(stroke(k, 'parcel', 2, [at(0, 3)])).covers).toEqual(['k0311:23']);
   });
+  it('mixed boxes, moons, balls of wool and rollers', () => {
+    let l = tap(two, 'mixed', 4, at(0, 3)) as Layout;
+    expect(l.parts).toEqual(['A1+54']);
+    l = tap(l, 'mixed', 2, at(0, 3)) as Layout;
+    expect([l.parts, faults(cropped(dealt(l, PLAIN)))]).toEqual([['A1+42'], []]);
+    expect(stroke(l, 'box', 4, [at(0, 3)]).parts).toEqual(['A4+12']);
+    expect(tap(l, 'mixed', 2, at(0, 3))).toEqual(two);
+    expect((tap(two, 'mixed', 1, at(0, 3)) as Layout).parts[0]).toMatch(/^A1\+[2-9]{2}$/);
+    const moons = tap(tap(two, 'moon', 1, at(0, 3)) as Layout, 'moon', 1, at(1, 3)) as Layout;
+    expect([moons.parts, faults(cropped(dealt(moons, PLAIN)))]).toEqual([['A1o', 'B1o'], []]);
+    const ball = tap(two, 'ball', 1, at(0, 3)) as Layout, trays = dealt(ball, PLAIN);
+    expect([ball.parts, faults(cropped(trays)), /A/.test(trays.lanes.join())]).toEqual([['A1ka'], [], true]);
+    let r = stroke(two, 'roller', 1, [at(0, 3), at(1, 3)]);
+    expect(cropped(r).covers).toEqual(['r0321:<']);
+    r = stroke(r, 'roller', 1, [at(1, 3)]);
+    expect(cropped(r).covers).toEqual(['r0321:>']);
+  });
   it('fill a dispenser and turn it; an extra needs a box', () => {
     let l = tap(blank(), 'feeder', 2, at(1, 1)) as Layout;
     l = tap(l, 'feeder', 3, at(1, 1)) as Layout;

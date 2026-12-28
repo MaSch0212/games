@@ -10,9 +10,10 @@ import { holiday } from '../../shared/holiday';
 import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
+import { MOON } from '../core/board.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { bigOf, DEPTH, drawBelt, drawBox, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawPieces, drawTray, geometryOf, GOLD, STEEL, STEP, TONES, viewOf, WOOD, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
@@ -40,6 +41,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
   let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null;
   let marks: Marks | null = null, tip = -1, cursor = -1, over = false, rewindT0 = -1e9, spin = 0, done = 0;
+  /** Wool whose ball was found: it lies there until the ball arrives. */
+  let loosened = new Map<number, number>();
   let waiting: { f: () => void; timer: ReturnType<typeof setTimeout> }[] = [];
   /** the silver keys that are found and not used yet, as they are seen */
   const silver = () => S.a[B.silver]!;
@@ -97,7 +100,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (resting?.view !== view || resting.key !== key) resting = { pic: layer((c) => drawPieces(c, view, t, new Set([...apart, ...gates])), resting?.pic), view, key };
     ctx.drawImage(resting.pic, 0, 0);
     place(ctx);
-    for (const a of turning) { // a gate on its way; one that shut and opened again goes there and back
+    for (const a of turning) { // a gate or a roller on its way; a gate that shut and opened again goes there and back
       const k = view.covers[a.cover], q = Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)), e = q * q * (3 - 2 * q);
       if (k) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, { ...k, left: a.from === a.to ? Math.abs(a.from - Math.sin(Math.PI * q)) : a.from + (a.to - a.from) * e }, t); ctx.restore(); }
     }
@@ -160,6 +163,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const full = run.over || (run.resting && run.ring.every(Boolean));
     if (full) { c.strokeStyle = `rgba(255,86,86,${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
     // the lanes, the trays behind the foot out of sight
+    if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3);
     c.save(); c.beginPath(); c.rect(g.box.x * t, (g.trays - 0.5) * t, g.box.w * t, (g.foot + 0.02 - g.trays + 0.5) * t); c.clip();
     const seen: [number, number, number][] = [];
     B.lanes.forEach((lane, l) => {
@@ -167,9 +171,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       for (let i = g.rows; i >= 0; i--) {
         const tr = lane[at + i];
         if (!tr) continue;
-        const y = g.trays + (i + up * up) * STEP, open = at + i <= run.pos[l]! && i < 2 && (i === 0 || run.pos[l]! > at), has = Math.min(3, run.has[l]![at + i]! - run.hops.filter((h) => h.lane === l && h.tray === at + i).length), lock = tr.lock && locked(l, at + i);
-        const id = `t${tr.color}${tr.hidden && !open ? '?' : ''}${lock ? '!' : ''}${open ? `o${has}` : ''}`;
-        stamp(c, id, g.laneX(l), y, 1.04, 0.74, 0.52, 0.29, (to) => drawTray(to, { ...tr, lock }, t, open, has));
+        const y = g.trays + (i + up * up) * STEP, open = at + i <= run.pos[l]! && i < 2 && (i === 0 || run.pos[l]! > at), [has, more] = run.lying(l, at + i), lock = tr.lock && locked(l, at + i), ice = run.iceOn(l, at + i), wool = woolOn(tr.wool, now), on = !!wool && lane[at + i + 1]?.wool === wool;
+        const id = `t${tr.color}/${tr.two}${tr.hidden && !open ? '?' : ''}${lock ? '!' : ''}*${ice}w${wool}${on}${open ? `o${has} ${more}` : ''}`;
+        stamp(c, id, g.laneX(l), y, 1.04, on ? 1 : 0.8, 0.52, 0.32, (to) => drawTray(to, { ...tr, lock, ice, wool }, t, open, has, false, more, on));
         if (tr.lane > l) seen.push([l, at + i, y]);
       }
     });
@@ -184,12 +188,16 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     });
     for (const m of run.loose) if (m.wait <= 0) marble(c, m.color, m.x, m.y, m.r);
     for (const h of run.hops) {
-      const j = h.tray - run.shown[h.lane]!, tx = g.laneX(h.lane) + (h.hole - 1) * 0.3, ty = g.trays + Math.max(0, j) * STEP - 0.015, q = h.q;
-      marble(c, h.color, h.from[0] + (tx - h.from[0]) * q, h.from[1] + (ty - h.from[1]) * q - Math.sin(Math.PI * q) * 0.2, g.r + (0.13 - g.r) * q);
+      const j = h.tray - run.shown[h.lane]!, two = !!B.lanes[h.lane]![h.tray]!.two, tx = g.laneX(h.lane) + ((h.hole % 3) - 1) * (two ? 0.28 : 0.3), ty = g.trays + Math.max(0, j) * STEP + (two ? (h.hole > 2 ? 0.115 : -0.135) : -0.015), q = h.q;
+      marble(c, h.color, h.from[0] + (tx - h.from[0]) * q, h.from[1] + (ty - h.from[1]) * q - Math.sin(Math.PI * q) * 0.2, g.r + ((two ? 0.1 : 0.13) - g.r) * q);
     }
     for (const f of run.going) { // a full tray jumps up and is gone
       const q = f.q, tr = B.lanes[f.lane]![f.tray]!, k = 1 + 0.22 * Math.sin(Math.PI * Math.min(1, q * 1.2));
-      c.save(); c.globalAlpha = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45; c.translate(g.laneX(f.lane) * t, (g.trays - 0.34 * ease(q)) * t); c.scale(k * (1 - 0.35 * q * q), k * (1 - 0.35 * q * q)); drawTray(c, { ...tr, hidden: false, lock: false }, t, true, 3); c.restore();
+      c.save(); c.globalAlpha = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45; c.translate(g.laneX(f.lane) * t, (g.trays - 0.34 * ease(q)) * t); c.scale(k * (1 - 0.35 * q * q), k * (1 - 0.35 * q * q)); drawTray(c, { ...tr, hidden: false, lock: false, ice: 0, wool: 0 }, t, true, 3, false, 3); c.restore();
+    }
+    for (const f of run.flying) { // the moons rise from the belt, one after the other, and fade
+      const q = Math.max(0, f.q), x = f.from[0] + (g.cx - f.from[0]) * 0.55 * q, y = f.from[1] - 1.5 * q * q - 0.25 * Math.sin(Math.PI * q);
+      c.save(); c.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4; marble(c, MOON, x, y, g.r * (1 + 0.5 * q)); c.restore();
     }
     for (const m of run.spilt) if (m.wait <= 0) marble(c, m.color, m.x, m.y, m.r);
 
@@ -206,7 +214,14 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     for (let i = 0; i < keys; i++) { const [kx, ky] = keySpot(i); drawKey(c, kx * t, ky * t, 0.4 * t, 3); }
   }
   /** Whether a tray still has its lock: the rules open it when it is at the front and a key was found. */
-  const locked = (l: number, i: number) => { const at = S.a[B.pos + l]!; return i > at || (i === at && !S.a[B.open + l]); };
+  const locked = (l: number, i: number) => { const at = S.a[B.pos + l]!; return i > at || (i === at && !(S.a[B.open + l]! & 1)); };
+  const woolOn = (wool: number, now: number) => (wool && (!(S.a[B.keys]! & (4 << wool)) || now < (loosened.get(wool) ?? 0)) ? wool : 0);
+  /** The first tray under a wool that is seen, else the foot. */
+  const woolSpot = (wool: number): [number, number] => {
+    let best: [number, number] = [g.cx, g.foot];
+    B.lanes.forEach((lane, l) => { const r = lane.findIndex((tr, j) => tr.wool === wool && j >= run.shown[l]!) - run.shown[l]!; if (r >= 0 && r < g.rows && g.trays + r * STEP < best[1]) best = [g.laneX(l), g.trays + r * STEP]; });
+    return best;
+  };
   const keySpot = (i: number): [number, number] => [g.cx - (g.pim.x - g.cx) + 0.2 + i * 0.3, g.pim.y - 0.02 + 0.14];
 
   function frame(now: number) {
@@ -253,9 +268,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const same = (a: ViewCover) => view.covers.find((b) => a.kind === b.kind && a.x === b.x && a.y === b.y);
     for (const k of was.covers) {
       const now = same(k);
-      if (now) { if (now.left !== k.left && k.kind !== 'p' && k.kind !== 'd') burst(k.x, k.y, k.w, k.h, k.kind === 'k' ? TONES[k.color]! : k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
+      if (now) { if (now.left !== k.left && k.kind !== 'p' && k.kind !== 'd' && k.kind !== 'r') burst(k.x, k.y, k.w, k.h, k.kind === 'k' ? TONES[k.color]! : k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
       const at = (f: (c: Ctx, q: number, t: number) => void) => (c: Ctx, q: number, t: number) => { c.globalAlpha = 1 - q * q; c.translate(k.x * t, k.y * t); f(c, q, t); drawCover(c, { ...k, left: k.kind === 'p' ? 0 : 1 }, t); };
-      if (k.kind === 'p') pass(420, at((c, q, t) => c.translate(0, -ease(q) * 0.9 * t)), { over: true });
+      if (k.kind === 'r') { pass(260, (c, q, t) => { c.translate(k.x * t, k.y * t); c.globalAlpha = 1 - q * q; c.translate((k.w * t) / 2, (k.h * t) / 2); c.scale(1 + 0.1 * q, 1 + 0.1 * q); c.translate((-k.w * t) / 2, (-k.h * t) / 2); drawCover(c, { ...k, left: 1 }, t); }); burst(k.x + (k.dir === 1 ? k.w - 0.8 : 0.2), k.y + (k.dir === 2 ? k.h - 0.8 : 0.2), 0.6, 0.6, ['#f2694a', '#fff4e0', GOLD[1]], 12); }
+      else if (k.kind === 'p') pass(420, at((c, q, t) => c.translate(0, -ease(q) * 0.9 * t)), { over: true });
       else if (k.kind === 'c' || k.kind === 'k') { burst(k.x, k.y, k.w, k.h, k.kind === 'c' ? WOOD : ['#ead2ac', '#cfa877', TONES[k.color]![1]], 12 * k.w * k.h); pass(200, at((c, q, t) => { c.translate((k.w * t) / 2, (k.h * t) / 2); c.scale(1 + 0.12 * q, 1 + 0.12 * q); c.translate((-k.w * t) / 2, (-k.h * t) / 2); })); }
       else if (k.kind === 'g') { burst(k.x, k.y, k.w, k.h, ['#ffffff', '#cfeeff', '#9ed2f0'], 16 * k.w * k.h); }
       else if (k.kind === 'l') pass(480, at((c, q, t) => c.translate(0, q * q * 1.3 * t)), { wait: 300, over: true });
@@ -270,7 +286,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       // a plate counts what is seen to be full
       done = run.done();
       if (view.covers.some((k) => k.kind === 'p')) { const was = view; view = viewOf(B, S, done); uncover(was); }
-    } else if (h.kind === 'over') pim?.startle();
+    } else if (h.kind === 'crack') burst(g.laneX(h.lane) - 0.4, g.trays - 0.25, 0.8, 0.4, ['#ffffff', '#cfeeff', '#9ed2f0'], h.left ? 8 : 18);
+    else if (h.kind === 'moons') { pim?.glad(); burst(g.cx - g.straight / 2, (g.top + g.low) / 2 - 0.1, g.straight, 0.2, ['#ffd85e', '#fff6c8', '#8b97cf'], 16); }
+    else if (h.kind === 'over') pim?.startle();
     else if (h.kind === 'rest') { const all = waiting; waiting = []; for (const w of all) { clearTimeout(w.timer); w.f(); } }
     hear(h);
   }
@@ -282,7 +300,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   const fonts = document.fonts, lettered = () => { forget(); wake(); }; // the numbers, once their font is there
   fonts?.addEventListener?.('loadingdone', lettered);
 
-  const clear = () => { passing = []; bits = []; coming = []; turning = []; shake = null; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
+  const clear = () => { passing = []; bits = []; coming = []; turning = []; loosened = new Map(); shake = null; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
   function still(state: State) { S = state; view = viewOf(B, S); run.snap(S); done = run.done(); clear(); }
 
   return {
@@ -296,20 +314,29 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (!ev || calm()) { still(state); if (ev) { hear({ kind: 'rest' }); } wake(); return; }
       S = state;
       view = viewOf(B, S, done);
-      const pours = ev.opened.map((o, i) => ({ color: o.color, cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.12 }));
+      const pours = ev.opened.map((o, i) => ({ nine: nineOf({ ...B.boxes[o.box]!, color: o.color }), cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.12 }));
       ev.opened.forEach((o, i) => { // the empty box shrinks away; a key in it flies to where it is needed
         const box = { ...B.boxes[o.box]!, color: o.color }, big = bigOf(B, o.box), mx = big === 1 ? 1 : 0.5, my = big === 2 ? 1 : 0.5, x = o.cell % B.W, y = Math.floor(o.cell / B.W);
         if (ev.burst.includes(o.box)) burst(x, y, 1, 1, ['#6b6874', '#8d8a94', TONES[box.color]![1]], 18, i * 120);
         else pass(200, (c, q, t) => { c.globalAlpha = 1 - q; c.translate((x + mx) * t, (y + my) * t); c.scale(1 - 0.3 * q, 1 - 0.3 * q); c.translate(-mx * t, -my * t); drawBox(c, { ...box, big, swap: false, hidden: false, free: true, key: 0 }, t); });
         if (box.key) {
-          const k = box.key === 3 ? null : was.covers.find((v) => v.key === box.key), to: [number, number] = k ? [k.x + k.w / 2, k.y + k.h / 2] : ev.unlocked.length ? [g.laneX(ev.unlocked[0]!), g.trays] : keySpot(silver() - 1);
-          pass(380, (c, q, t) => { const e = q * q * (3 - 2 * q); drawKey(c, (x + 0.7 + (to[0] - x - 0.7) * e) * t, (y + 0.66 + (to[1] - y - 0.66) * e - Math.sin(Math.PI * e) * 0.5) * t, (0.3 + 0.25 * Math.sin(Math.PI * e)) * t, box.key); }, { over: true });
+          const k = box.key >= 3 ? null : was.covers.find((v) => v.key === box.key), to: [number, number] = k ? [k.x + k.w / 2, k.y + k.h / 2] : box.key > 3 ? woolSpot(box.key - 3) : ev.unlocked.length ? [g.laneX(ev.unlocked[0]!), g.trays] : keySpot(silver() - 1);
+          pass(380, (c, q, t) => { const e = q * q * (3 - 2 * q); drawCarried(c, (x + 0.7 + (to[0] - x - 0.7) * e) * t, (y + 0.66 + (to[1] - y - 0.66) * e - Math.sin(Math.PI * e) * 0.5) * t, (0.3 + 0.25 * Math.sin(Math.PI * e)) * t, box.key); }, { over: true });
+          if (box.key > 3) { // the wool comes off as its ball gets there
+            const wool = box.key - 3;
+            loosened.set(wool, now + 380);
+            B.lanes.forEach((lane, l) => lane.forEach((tr, j) => { const r = j - run.shown[l]!; if (tr.wool === wool && r >= 0 && r < g.rows) burst(g.laneX(l) - 0.34, g.trays + r * STEP - 0.25, 0.68, 0.45, WOOL[wool]!.slice(0, 3), 9, 380); }));
+          }
         }
       });
       uncover(was);
       for (const gv of ev.given) coming.push({ cell: gv.cell, from: gv.from, t0: now + 60, ms: 260, arc: B.rows[Math.floor(gv.from / B.W)] && was.givers.find((k) => k.cell === gv.from)?.kind === 'chest' ? 0.8 : 0 });
       for (const i of ev.raised) for (const cell of B.covers[i]!.cells) coming.push({ cell, from: null, t0: now + 80, ms: 300, arc: 0 });
       const first = new Map(was.boxes.map((b) => [b.box, b]));
+      for (const i of new Set(ev.rolled)) {
+        const g0 = B.covers[i]!, own = (v: ViewCover) => v.kind === 'r' && v.x === g0.x && v.y === g0.y, at = view.covers.findIndex(own), old = was.covers.find(own);
+        if (at >= 0 && old) turning.push({ cover: at, t0: now + 40, from: old.left, to: view.covers[at]!.left });
+      }
       // gates that turn, boxes that change their colour: the old one fades from the new one
       for (const i of new Set(ev.turned)) {
         const g0 = B.covers[i]!, own = (v: ViewCover) => v.kind === 'd' && v.x === g0.x && v.y === g0.y, at = view.covers.findIndex(own), old = was.covers.find(own);
@@ -331,7 +358,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       }
       const o = ev.opened[0];
       if (o) pim?.watch(middle(o.cell));
-      run.pour(S, pours);
+      run.pour(S, pours, ev);
       wake();
     },
     /** An undo or a restart: shows a state through the tape's rewind (`quiet`: without). */

@@ -37,6 +37,24 @@ test('each kind is set with a tap', () => {
   expect(tapTray(keyed, 'trayHidden', { lane: 0, i: 2 })).toBe('locked');
 });
 
+test('ice, wool and two colours are set with a tap, too, and wool stays with its ball', () => {
+  const ice = tapTray(two, 'trayIce', { lane: 0, i: 1 }) as Layout;
+  expect([ice.lanes, lanes(tapTray(ice, 'trayIce', { lane: 0, i: 1 }))]).toEqual([['1*12', '221'], two.lanes]);
+  const duo = tapTray(two, 'trayDuo', { lane: 0, i: 0 }) as Layout;
+  expect([duo.lanes, compile(duo).errors, lanes(tapTray(duo, 'trayDuo', { lane: 0, i: 0 }))]).toEqual([['1/21', '221'], undefined, ['121', '221']]);
+  expect(tapTray(two, 'trayDuo', { lane: 0, i: 2 })).toBe('noDuo');
+  expect(tapTray(two, 'trayWool', { lane: 0, i: 0 })).toBe('noBall');
+  const ball = layout(['A2'], ['11B2', '221'], { parts: ['A1kb'] });
+  expect(tapTray(ball, 'trayPlain', { lane: 0, i: 2 })).toBe('lastWool');
+  const more = tapTray(ball, 'trayWool', { lane: 0, i: 1 }) as Layout;
+  expect([more.lanes, lanes(tapTray(more, 'trayWool', { lane: 0, i: 2 }))]).toEqual([['1B1B2', '221'], ['1B12', '221']]);
+  // without its ball the wool is gone, with another one it lies somewhere
+  expect(mended(sheetOf({ ...ball, parts: [], rows: ['12'] })).lanes).toEqual(['112', '221']);
+  expect(compile(cropped(mended(sheetOf({ ...ball, parts: ['A1kc'] })))).errors).toBeUndefined();
+  // a tray for two loses the half nobody fills any more
+  expect(compile(cropped(mended(sheetOf({ ...duo, rows: ['13'] })))).errors).toBeUndefined();
+});
+
 test('after a change of the boxes the order stays, and the trays fit again', () => {
   const own = sheetOf(two), more = sheetOf({ ...two, rows: ['123'] }), other = sheetOf({ ...two, rows: ['13'] });
   expect(mended(own)).toBe(own);

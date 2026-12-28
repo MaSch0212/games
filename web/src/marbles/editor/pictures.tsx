@@ -22,18 +22,20 @@ const OF: Record<DrawnTool, (c: number) => Part> = {
   tied: () => [{ rows: ['....', '.AB.', '....'], parts: ['A1=B', 'B2=A'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   plate: () => cover('p1111:9'), crate: () => cover('c1111:3'), glass: () => cover('g1111:2'), chain: () => [{ rows: ['....', '.22.', '4444'], covers: ['l1121:1'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   bolt: () => [{ rows: ['....', '.22.', '4444'], covers: ['b1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }], chameleon: () => [{ rows: ['....', '.AB.', '....'], parts: ['A1~', 'B2~'] }, ONE], big: () => [{ rows: ['....', '.2-.', '....'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
+  mixed: (c) => shut(`${c}+${(c % 9) + 1}${((c + 2) % 9) + 1}`), moon: () => one('2o'), ball: () => one('1ka'),
+  roller: () => [{ rows: ['....', '.22.', '4444'], covers: ['r1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   gate: () => cover('d1111:x'), parcel: (c) => cover(`k1111:${c}2`), stack: (c) => [{ rows: ['...', '.2.', '...'], covers: [`s1111:${c}`] }, ONE],
 };
 const NOTHING: Layout = { rows: [], parts: [], covers: [], lanes: [], room: 9 };
 export const toolPicture = (id: DrawnTool, color: number) => { const [l, box] = OF[id](color); return levelPicture({ ...NOTHING, ...l }, 52, 52, box); };
-const TRAY = { trayPlain: 'plain', trayHidden: 'veiled', trayLock: 'lock', trayJoin: 'coupled' } as const;
+const TRAY = { trayPlain: 'plain', trayHidden: 'veiled', trayLock: 'lock', trayJoin: 'coupled', trayIce: 'ice', trayWool: 'wool', trayDuo: 'duo' } as const;
 export const toolSign = (id: ToolId, color: number): string | JSX.Element => (isTrayTool(id) ? trayPicture(TRAY[id]) : id === 'erase' ? <Icon name="eraser" class="ui-i" /> : toolPicture(id, color));
 
 /** One tray, plain, veiled or with a lock; two that are joined. */
-export function trayPicture(kind: Dealing['trays'] | 'lock', size = 52): string {
+export function trayPicture(kind: Dealing['trays'] | 'lock' | 'ice' | 'wool' | 'duo', size = 52): string {
   const two = kind === 'coupled' || kind === 'both';
   return pictureOf({ x: two ? -0.62 : -0.6, y: two ? -1.1 : -0.56, w: two ? 2.3 : 1.2, h: two ? 2.3 : 1.2 }, size, size, (g, t) => {
-    drawTray(g, { color: 1, hidden: kind === 'veiled' || kind === 'both', lock: kind === 'lock' }, t, false);
+    drawTray(g, { color: 1, hidden: kind === 'veiled' || kind === 'both', lock: kind === 'lock', two: kind === 'duo' ? 2 : 0, ice: kind === 'ice' ? 2 : 0, wool: kind === 'wool' ? 1 : 0 }, t, false);
     if (!two) return;
     g.save(); g.translate(1.06 * t, 0); drawTray(g, { color: 2, hidden: kind === 'both', lock: false }, t, false); g.restore();
     drawCoupling(g, 0.33 * t, 0.02 * t, 0.73 * t, 0.02 * t, t);

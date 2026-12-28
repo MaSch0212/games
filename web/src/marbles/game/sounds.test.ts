@@ -17,7 +17,7 @@ const plain = ['box-open', 'marble-pour'];
 describe('marbles sounds', () => {
   it('has a sound, or a reason for none, for everything that happens and every extra', () => {
     expect(Object.keys(happened()).filter((k) => !(k in EVENT_SOUNDS))).toEqual([]);
-    expect(['in', 'full', 'over', 'rest'].filter((k) => !(k in HEARD_SOUNDS))).toEqual([]);
+    expect(['in', 'full', 'crack', 'moons', 'over', 'rest'].filter((k) => !(k in HEARD_SOUNDS))).toEqual([]);
     expect(FEATURES.filter((f: string) => !(f in FEATURE_SOUNDS)), 'add these to FEATURE_SOUNDS in sounds.ts (see docs/audio.md)').toEqual([]);
   });
   it('a box; a plate that lifts off; a crate that is hit and falls apart; a chain', () => {
@@ -31,6 +31,10 @@ describe('marbles sounds', () => {
     expect(heard({ rows: ['AB3'], parts: ['A1~', 'B2~'], lanes: ['111', '222', '333'] }, [2])).toEqual([[...plain, 'swap']]);
     expect(heard({ rows: ['1-'], lanes: ['111', '111'] }, [0])).toEqual([[...plain, 'marble-pour']]);
     expect(heard({ rows: ['122'], covers: ['k0011:22'], lanes: ['111', '222', '222'] }, [1, 2])).toEqual([[...plain, 'peel'], [...plain, 'peel']]);
+  });
+  it('a roller that is wound up and gone, wool that comes off', () => {
+    expect(heard({ rows: ['11', '23'], covers: ['r0021:<'], lanes: ['222', '333', '111111'] }, [3, 2])).toEqual([[...plain, 'peel'], [...plain, 'peel', 'click']]);
+    expect(heard({ rows: ['A'], parts: ['A1ka'], lanes: ['A111'] }, [0])).toEqual([[...plain, 'peel']]);
   });
   it('a dispenser, two tied boxes, a mystery box, a belt that gets full', () => {
     expect(heard({ rows: ['F', '1'], parts: ['FFv2'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'push']]);

@@ -35,6 +35,11 @@ func TestMarblesLayouts(t *testing.T) {
 	if !validMarbles(big.Rows, big.Parts, big.Covers, big.Lanes, 9) || !big.playable() {
 		t.Fatal("refused two big boxes, a gate and a parcel")
 	}
+	more := MarblesLevel{Rows: []string{"AB1", "C==", "D.."}, Parts: []string{"A1+23?", "B2o", "C3oka", "D4k1"}, Covers: []string{"r0012:^", "l2011:1"},
+		Lanes: []string{"A1*2/3?1a", "2222/33", "4441a1111"}}
+	if !validMarbles(more.Rows, more.Parts, more.Covers, more.Lanes, 9) || !more.playable() {
+		t.Fatal("refused a mixed box, moons, wool, a roller, ice and a tray for two")
+	}
 	for name, change := range map[string]func(l *MarblesLevel){
 		"no rows":              func(l *MarblesLevel) { l.Rows = nil },
 		"empty rows":           func(l *MarblesLevel) { l.Rows = []string{"", ""} },
@@ -54,6 +59,10 @@ func TestMarblesLayouts(t *testing.T) {
 		"a bolt sideways":      func(l *MarblesLevel) { l.Covers = []string{"b0021:^"} },
 		"a floor too small":    func(l *MarblesLevel) { l.Covers = []string{"s0021:12/1"} },
 		"five floors":          func(l *MarblesLevel) { l.Covers = []string{"s0011:1/1/1/1/1"} },
+		"a roller askew":       func(l *MarblesLevel) { l.Covers = []string{"r0022:^"} },
+		"two colours in all":   func(l *MarblesLevel) { l.Parts = []string{"A1+2"} },
+		"a fourth wool":        func(l *MarblesLevel) { l.Lanes[0] = "D1" },
+		"half a colour":        func(l *MarblesLevel) { l.Lanes[0] = "1/" },
 		"a tray it can't":      func(l *MarblesLevel) { l.Lanes[0] = "1?" },
 		"six lanes":            func(l *MarblesLevel) { l.Lanes = slices.Repeat([]string{"1"}, 6) },
 		"too many trays":       func(l *MarblesLevel) { l.Lanes[0] = strings.Repeat("1", 721) },
@@ -82,7 +91,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			t.Errorf("refused %s", l.ID)
 		}
 	}
-	// and it knows every extra (four came after the campaign was made)
+	// and it knows every extra (ten came after the campaign was made)
 	var extras []struct{ Features []string }
 	json.Unmarshal(raw, &extras)
 	used := map[string]bool{}
@@ -94,7 +103,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			}
 		}
 	}
-	if len(used) != len(marblesFeatures)-4 {
+	if len(used) != len(marblesFeatures)-10 {
 		t.Errorf("%d of %d extras in the campaign", len(used), len(marblesFeatures))
 	}
 }

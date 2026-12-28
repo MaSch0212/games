@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { compile } from './board.js';
+import { compile, readLane, writeLane } from './board.js';
 import { apply, cellOf, colorOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
 import type { Layout } from './types';
 
@@ -175,6 +175,85 @@ test('a big box has eighteen marbles, is free with one half, and leaves both its
   expect(cells(board({ rows: ['1', '|'], lanes: ['111111'] }), start(board({ rows: ['1', '|'], lanes: ['111111'] })))).toEqual([0]);
   for (const rows of [['-1'], ['1--'], ['|']]) expect(errs({ rows, lanes: ['111111'] })).toContain('big');
   expect(errs({ rows: ['1-'], covers: ['c0011:1'], lanes: ['111111'] })).toEqual(['big']);
+});
+
+test('a mixed box pours three marbles of each of its colours', () => {
+  const B = board({ rows: ['A4'], parts: ['A1+23'], lanes: ['144', '24', '3'] });
+  const ev = happened(), S = tap(B, start(B), 0, ev);
+  expect([ev.opened[0]!.pours, load(B, S)]).toEqual([[[1, 1], [2, 1], [3, 1]], 0]);
+  expect(isWon(B, tap(B, S, 1))).toBe(true);
+  for (const part of ['A1+22', 'A1+12', 'A1+23*', 'A1+23~']) expect(errs({ rows: ['A4'], parts: [part], lanes: ['144', '24', '3'] }), part).toContain('mixed');
+  expect(errs({ rows: ['A4'], parts: ['A1+23'], lanes: ['144411'] })).toEqual(['trays']);
+});
+
+test('moons lie on the belt until all of them are there, then all go at once', () => {
+  const B = board({ rows: ['A2B'], parts: ['A1o', 'B3o'], lanes: ['11222', '33'] });
+  let S = tap(B, start(B), 0);
+  expect(load(B, S)).toBe(1);
+  S = tap(B, S, 1);
+  expect(load(B, S)).toBe(1);
+  const ev = happened();
+  S = tap(B, S, 2, ev);
+  expect([ev.collected, load(B, S), isWon(B, S)]).toEqual([2, 0, true]);
+  expect(errs({ rows: ['A'], parts: ['A1o'], lanes: ['11'] })).toEqual(['moon']);
+  // through a doubler they count twice, too
+  const D = board({ rows: ['AB', '=='], parts: ['A1o', 'B2o'], lanes: ['1111', '2222'] });
+  expect(load(D, tap(D, start(D), 0))).toBe(2);
+  expect(load(D, tap(D, tap(D, start(D), 0), 1))).toBe(0);
+});
+
+test('a roller is wound up from its far end by every box opened beside what is left of it', () => {
+  const B = board({ rows: ['123', '456', '...'], covers: ['r0031:<'], lanes: ['444555666', '111222333'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([3, 4, 5]);
+  const ev = happened();
+  S = tap(B, S, 5, ev); // below its far end
+  expect([ev.rolled, S.a[B.cov], cells(B, S)]).toEqual([[0], 2, [2, 3, 4]]);
+  S = tap(B, S, 2); // what came free is beside the rest of it
+  expect([S.a[B.cov], cells(B, S)]).toEqual([1, [1, 3, 4]]);
+  S = tap(B, S, 4); // (below a cell that is free already)
+  expect(S.a[B.cov]).toBe(1);
+  S = tap(B, S, 3);
+  expect([S.a[B.cov], cells(B, S)]).toEqual([0, [0, 1]]);
+  expect(errs({ rows: ['11', '11'], covers: ['r0022:>'], lanes: ['111111111111'] })).toEqual(['covers']);
+});
+
+test('wool keeps trays shut until the box with its ball was opened', () => {
+  const B = board({ rows: ['1A'], parts: ['A2ka'], lanes: ['A1A11', '222'] });
+  const S = tap(B, start(B), 0);
+  expect(load(B, S)).toBe(3);
+  const ev = happened();
+  expect(load(B, tap(B, S, 1, ev))).toBe(0);
+  expect(ev.unwound).toEqual([1]);
+  expect(load(B, tap(B, start(B), 1))).toBe(0);
+  expect(errs({ rows: ['A'], parts: ['A1ka'], lanes: ['111'] })).toEqual(['wool']);
+  expect(errs({ rows: ['A'], parts: ['A1ka'], lanes: ['A1B11'] })).toEqual(['wool']);
+});
+
+test('a frozen tray at the front thaws after two trays filled beside it, or when nothing is left there', () => {
+  const B = board({ rows: ['123'], lanes: ['*133', '222', '113'] });
+  let S = tap(B, start(B), 0);
+  expect([load(B, S), S.a[B.open]]).toEqual([1, 0]); // (the lane after the next does not count)
+  const ev = happened();
+  S = tap(B, S, 1, ev);
+  expect([load(B, S), ev.iced]).toEqual([0, [{ lane: 0, tray: 0, beside: [0, 1] }, { lane: 0, tray: 0, beside: [0, 2] }]]);
+  expect(isWon(B, tap(B, S, 2))).toBe(true);
+  const alone = board({ rows: ['1'], lanes: ['*111'] });
+  expect(load(alone, tap(alone, start(alone), 0))).toBe(0);
+  // two that wait for each other let go once every box is open
+  const both = board({ rows: ['12'], lanes: ['*111', '*222'] });
+  expect(load(both, tap(both, tap(both, start(both), 0), 1))).toBe(0);
+});
+
+test('a tray for two colours takes each when it comes, and goes when both are there', () => {
+  const B = board({ rows: ['12'], lanes: ['1/2', '1122'] });
+  let S = tap(B, start(B), 1);
+  expect([load(B, S), S.a[B.pos], S.a[B.open]]).toEqual([2, 0, 4]);
+  S = tap(B, S, 0);
+  expect([load(B, S), S.a[B.pos]]).toEqual([0, 1]);
+  expect(errs({ rows: ['1'], lanes: ['1/111'] })).toEqual(['lanes']);
+  const text = ['?1/2a', '*3', 'A4B5C6/7b', '!8'];
+  expect(text.map((l) => writeLane(readLane(l)!))).toEqual(text);
 });
 
 test('a parcel asks for boxes of its colour, wherever they stand', () => {

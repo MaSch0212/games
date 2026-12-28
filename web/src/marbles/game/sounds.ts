@@ -18,11 +18,17 @@ export const EVENT_SOUNDS: Record<keyof Happened, Rule> = {
   burst: { id: 'crumble', rate: 0.85 }, // a geode bursts
   turned: { silent: 'heard as `gate`' },
   changed: { silent: 'heard as `chameleon`' },
+  rolled: { id: 'peel', rate: 0.75, gain: 0.7, delay: 0.08 }, // the cloth runs onto its drum
+  unwound: { silent: 'heard as `wool`' },
+  iced: { silent: 'heard when it is seen to crack (HEARD_SOUNDS.crack)' },
+  collected: { silent: 'heard when they fly off (HEARD_SOUNDS.moons)' },
 };
 export const POUR: Sound = { id: 'marble-pour', delay: 0.06 };
 export const HEARD_SOUNDS: Record<Heard['kind'], Rule> = {
   in: { id: 'marble-tick' }, // a marble drops into its tray
   full: { id: 'tray-full' }, // a note higher with every tray in a row
+  crack: { id: 'crumble', rate: 1.6, gain: 0.55 }, // the ice of a tray
+  moons: { id: 'tray-full', rate: 1.5, gain: 0.9 }, // all are there, and rise
   over: { id: 'belt-over' },
   rest: { silent: 'the belt just stops' },
 };
@@ -48,10 +54,16 @@ export const FEATURE_SOUNDS: Record<string, Rule> = {
   chameleon: { id: 'swap', gain: 0.5, delay: 0.12 },
   big: { id: 'marble-pour', rate: 0.88, delay: 0.16 }, // twice the marbles: a second pour
   parcel: { id: 'peel', rate: 0.9, delay: 0.1 }, // its paper tears off; one box less to go: CRACK
+  mixed: { silent: 'opens like any box' },
+  moon: { silent: 'heard as `moons`' },
+  roller: { id: 'click', rate: 0.9, gain: 0.8, delay: 0.22 }, // its drum clicks shut and is gone
+  wool: { id: 'peel', rate: 1.1, delay: 0.36 }, // it comes off as the ball gets there
+  icy: { silent: 'heard as `crack`' },
+  duo: { silent: 'fills like any tray' },
 };
 /** A board of a crate breaks, glass gets a crack. */
 const CRACK: Record<string, Sound> = { c: { id: 'smash', rate: 1.3, gain: 0.5, delay: 0.08 }, g: { id: 'settle', rate: 0.75, delay: 0.08 }, k: { id: 'peel', rate: 1.5, gain: 0.5, delay: 0.1 } };
-const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'chain', b: 'bolt', k: 'parcel' };
+const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'chain', b: 'bolt', k: 'parcel', r: 'roller' };
 /** Something that cannot be opened, another box chosen with the keys, a belt with hardly any room left. */
 export const REFUSED: Sound = { id: 'bump' }, CHOSE: Sound = { id: 'marble-tick', rate: 0.8 }, WARN: Sound = { id: 'belt-warn', delay: 0.3 };
 
@@ -70,6 +82,8 @@ export function tapSounds(B: Board, before: State, after: State, ev: Happened): 
   if (ev.turned.length) add(FEATURE_SOUNDS.gate!);
   if (ev.changed.length) add(FEATURE_SOUNDS.chameleon!);
   if (ev.burst.length) { add(EVENT_SOUNDS.burst); out.push({ ...POUR, delay: 0.2 }); }
+  if (ev.rolled.length) add(EVENT_SOUNDS.rolled);
+  if (ev.unwound.length) add(FEATURE_SOUNDS.wool!);
   if (ev.unlocked.length) add(EVENT_SOUNDS.unlocked);
   if (ev.raised.length) add(EVENT_SOUNDS.raised);
   for (const kind of ['feeder', 'gear', 'chest'] as const) if (ev.given.some((g) => B.givers.some((x) => x.cell === g.from && x.kind === kind))) add(FEATURE_SOUNDS[kind]!);

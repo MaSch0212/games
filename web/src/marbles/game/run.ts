@@ -2,16 +2,17 @@
 // out to its end already (core/play.js); here the marbles only get there. So a tray takes marbles only up to where the rules
 // say its lane ends up, and once everything rests the belt holds what the rules say it holds. No canvas and no clock in here:
 // `step` moves everything on by a time, in cells of the board (paint.ts geometryOf).
+import { ICE, MOON } from '../core/board.js';
 import { copy, load } from '../core/play.js';
-import type { Board, State } from '../core/types';
+import type { Board, Happened, State } from '../core/types';
 import { IN_BOX, NINE, type Geometry } from './paint';
 
 export type Point = [number, number];
 type Loose = { color: number; x: number; y: number; vx: number; vy: number; wait: number; r: number; way: Point[] | null; turn: number };
 type Hop = { color: number; lane: number; tray: number; hole: number; from: Point; q: number };
-export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number } | { kind: 'over' } | { kind: 'rest' };
-/** A box whose marbles run: where from (`half`: the second nine of a big one), `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
-export type Pour = { color: number; cell: number; half?: number; n: number; way: Point[]; wait: number };
+export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number } | { kind: 'crack'; lane: number; left: number } | { kind: 'moons' } | { kind: 'over' } | { kind: 'rest' };
+/** A box whose marbles run: `nine` their colours as they lie in it (paint.ts nineOf), where from (`half`: the second nine of a big one), `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
+export type Pour = { nine: number[]; cell: number; half?: number; n: number; way: Point[]; wait: number };
 
 /** Places of the belt that pass the funnel in a second, slow enough to follow every marble (faster: `hurry`); how long a marble jumps into its tray; how long the next tray moves up. */
 const PACE = 7.5, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
@@ -25,22 +26,32 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   let ring: number[] = Array(n).fill(0), phase = 0, loose: Loose[] = [], hops: Hop[] = [], spilt: Loose[] = [], entering = new Map<number, { from: Point; q: number }>();
   /** The tray of each lane that is seen at the front, the one that takes marbles, what lies in each, and where the rules say it ends. */
   let shown: number[] = [], pos: number[] = [], has: Uint8Array[] = [], goal: number[] = [], slide: number[] = [], going: { lane: number; tray: number; q: number }[] = [];
+  /** What lies in the second half of a tray for two colours, which halves of the last tray the rules have full (bits 2 and 4), the ice: cracks that were there and those that come once the lanes beside are so far. */
+  let more: Uint8Array[] = [], half: number[] = [], cracks = new Map<string, { had: number; to: [number, number][] }>();
+  /** All the moons are there, or on their way, and go together; those that fly off. */
+  let due = false, flying: { from: Point; q: number }[] = [];
   let S: State, still = 0, since = 0, resting = true, over = false;
 
-  const ready = (l: number) => {
-    const t = B.lanes[l]![pos[l]!];
-    return !!t && pos[l]! < goal[l]! && has[l]![pos[l]!]! < 3 && (t.lane < 0 || pos[t.lane]! >= t.other) ? t.color : 0;
-  };
-  const behind = () => pos.some((p, l) => p < goal[l]!);
+  const iceOn = (l: number, i: number) => { const t = B.lanes[l]![i], c = cracks.get(`${l} ${i}`); return !t?.ice ? 0 : Math.max(0, ICE - (c ? c.had + c.to.filter(([a, b]) => (shown[l - 1] ?? 0) >= a && (shown[l + 1] ?? 0) >= b).length : 0)); };
+  /** The colours the front tray of a lane still takes, as far as the rules say (`now`: those it can take already). */
+  function wants(l: number, now = true): number[] {
+    const i = pos[l]!, t = B.lanes[l]![i];
+    if (!t || i > goal[l]! || (now && ((t.lane >= 0 && pos[t.lane]! < t.other) || iceOn(l, i)))) return [];
+    const part = i < goal[l]! ? 6 : t.two ? half[l]! : 0, out: number[] = [];
+    if (part & 2 && has[l]![i]! < 3) out.push(t.color);
+    if (t.two && part & 4 && more[l]![i]! < 3) out.push(t.two);
+    return out;
+  }
+  const behind = () => pos.some((p, l) => p < goal[l]! || wants(l, false).length > 0);
   function take(l: number, color: number, from: Point) {
-    const tray = pos[l]!, hole = has[l]![tray]!++;
+    const tray = pos[l]!, t = B.lanes[l]![tray]!, hole = t.two === color ? 3 + more[l]![tray]!++ : has[l]![tray]!++;
     hops.push({ color, lane: l, tray, hole, from, q: 0 });
-    if (hole === 2) pos[l]!++;
+    if (has[l]![tray] === 3 && (!t.two || more[l]![tray] === 3)) pos[l]!++;
     still = 0;
   }
   /** The belt as the rules have it, what lies there already kept in its place. */
   function lay(at: State) {
-    const want = Array.from({ length: 10 }, (_, k) => (k ? at.a[B.belt + k]! * 3 : 0));
+    const want = Array.from({ length: MOON + 1 }, (_, k) => (k ? at.a[B.belt + k]! * 3 : 0));
     ring = ring.map((c) => (c && want[c]! > 0 ? (want[c]!--, c) : 0));
     // the rest side by side, from where the belt runs to the left on
     let i = 0;
@@ -50,7 +61,9 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     S = at;
     goal = B.lanes.map((_, l) => at.a[B.pos + l]!);
     shown = [...goal]; pos = [...goal]; has = B.lanes.map((l) => new Uint8Array(l.length + 1)); slide = goal.map(() => 0);
-    loose = []; hops = []; going = []; spilt = []; entering.clear();
+    more = B.lanes.map((l) => new Uint8Array(l.length + 1)); half = goal.map((_, l) => at.a[B.open + l]! & 6); cracks = new Map();
+    goal.forEach((i, l) => { if (half[l]! & 2) has[l]![i] = 3; if (half[l]! & 4) more[l]![i] = 3; cracks.set(`${l} ${i}`, { had: at.a[B.open + l]! >> 3, to: [] }); });
+    loose = []; hops = []; going = []; spilt = []; due = false; flying = []; entering.clear();
     lay(at);
     still = 0; resting = true; over = load(B, at) > B.room;
   }
@@ -93,7 +106,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   function step(dt: number) { for (let k = Math.min(4, 1 + Math.floor(loose.length / 60)); k > 0; k--) move(dt); }
   function move(dt: number) {
     if (resting && !spilt.length) return;
-    const rolling = loose.filter((m) => !m.way), pace = PACE * hurry(loose.length, since), moving = loose.length > 0 || behind();
+    const rolling = loose.filter((m) => !m.way), pace = PACE * hurry(loose.length, since), moving = loose.length > 0 || due || behind();
     since += dt;
     for (const m of loose) {
       if (m.wait > 0) { m.wait -= dt; continue; }
@@ -110,38 +123,51 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
 
     if (moving) {
       const by = Math.min(0.95, pace * dt);
-      const wants = pos.map((_, l) => ready(l)), room = ring.filter((c) => !c).length;
+      const wanted = pos.flatMap((_, l) => wants(l)), room = ring.filter((c) => !c).length;
       phase = (phase + by) % n;
       still += dt;
       for (let i = 0; i < n; i++) {
         const s = (i + phase) % n;
         if (!ring[i] && s < by) { // an empty place comes by below the funnel
-          const next = rolling.filter((m) => loose.includes(m) && (m.y > g.neck - 0.4 || still > 0.25 || room < 4)).sort((a, b) => (room < 4 ? Number(wants.includes(b.color)) - Number(wants.includes(a.color)) : 0) || b.y - a.y)[0];
+          const next = rolling.filter((m) => loose.includes(m) && (m.y > g.neck - 0.4 || still > 0.25 || room < 4)).sort((a, b) => (room < 4 ? Number(wanted.includes(b.color)) - Number(wanted.includes(a.color)) : 0) || b.y - a.y)[0];
           if (next) { ring[i] = next.color; entering.set(i, { from: [next.x, next.y], q: 0 }); loose.splice(loose.indexOf(next), 1); still = 0; }
         }
         const color = ring[i];
         if (!color || entering.has(i)) continue;
         const [x, y] = g.at(s);
         if (y !== g.low) continue;
-        for (let l = 0; l < L; l++) if (Math.abs(x - g.laneX(l)) < 0.34 && ready(l) === color) { take(l, color, [x, y]); ring[i] = 0; break; }
+        for (let l = 0; l < L; l++) if (Math.abs(x - g.laneX(l)) < 0.34 && wants(l).includes(color)) { take(l, color, [x, y]); ring[i] = 0; break; }
       }
       // a full belt with nothing for the front trays on it: what they wait for lies in the funnel, and is handed over
-      if (rolling.length && room < 2 && !ring.some((c) => c && wants.includes(c))) help(rolling);
+      if (rolling.length && room < 2 && !ring.some((c) => c && wanted.includes(c))) help(rolling);
       else if (still > n / pace + 0.4) help(rolling);
     }
+    if (due && !entering.size && !loose.some((m) => m.color === MOON && (m.way || m.wait > 0)) && (!loose.some((m) => m.color === MOON) || ring.every(Boolean) || still > 0.8)) { // all of them are there: off they go
+      ring.forEach((c, i) => { if (c === MOON) { flying.push({ from: g.at(i + phase), q: 0 }); ring[i] = 0; } });
+      for (const m of loose) if (m.color === MOON) flying.push({ from: [m.x, m.y], q: 0 });
+      loose = loose.filter((m) => m.color !== MOON);
+      due = false; still = 0;
+      hear({ kind: 'moons' });
+    }
+    for (const f of flying) f.q += dt / 0.6;
+    flying = flying.filter((f) => f.q < 1);
     for (const [i, e] of entering) if ((e.q += dt / 0.09) >= 1) entering.delete(i);
     for (const h of hops) if ((h.q += dt / HOP_S) >= 1) hear({ kind: 'in', lane: h.lane });
     hops = hops.filter((h) => h.q < 1);
     for (let l = 0; l < L; l++) {
       slide[l] = Math.max(0, slide[l]! - dt / SLIDE_S);
-      if (!slide[l] && shown[l]! < pos[l]! && !hops.some((h) => h.lane === l && h.tray === shown[l])) { going.push({ lane: l, tray: shown[l]!, q: 0 }); shown[l]!++; slide[l] = 1; hear({ kind: 'full', lane: l }); }
+      if (!slide[l] && shown[l]! < pos[l]! && !hops.some((h) => h.lane === l && h.tray === shown[l])) {
+        const was = [l - 1, l + 1].map((m) => (m in shown ? iceOn(m, shown[m]!) : 0));
+        going.push({ lane: l, tray: shown[l]!, q: 0 }); shown[l]!++; slide[l] = 1; hear({ kind: 'full', lane: l });
+        [l - 1, l + 1].forEach((m, k) => { const left = was[k] ? iceOn(m, shown[m]!) : 0; if (left < was[k]!) hear({ kind: 'crack', lane: m, left }); });
+      }
     }
     for (const t of going) t.q += dt / 0.3;
     going = going.filter((t) => t.q < 1);
     for (const m of spilt) { if (m.wait > 0) { m.wait -= dt; continue; } m.vy += GRAVITY * 0.8 * dt; m.x += m.vx * dt; m.y += m.vy * dt; }
     spilt = spilt.filter((m) => m.y < g.foot + 1);
 
-    if (!resting && !behind() && !hops.length && !going.length && !entering.size && !loose.some((m) => m.way) && shown.every((s, l) => s === pos[l]) && !slide.some(Boolean)) {
+    if (!resting && !behind() && !hops.length && !going.length && !entering.size && !due && !flying.length && !loose.some((m) => m.way) && shown.every((s, l) => s === pos[l]) && !slide.some(Boolean)) {
       if (!loose.length) rest();
       else if (ring.every(Boolean)) { // more than it holds: it runs over
         over = true;
@@ -155,10 +181,12 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   function help(rolling: Loose[]) {
     still = 0;
     for (let l = 0; l < L; l++) {
-      const c = ready(l), m = c ? rolling.find((x) => x.color === c && loose.includes(x)) : undefined;
-      if (m) { take(l, c, [m.x, m.y]); loose.splice(loose.indexOf(m), 1); continue; }
-      const i = c ? ring.findIndex((x, k) => x === c && !entering.has(k)) : -1;
-      if (i >= 0) { take(l, c, g.at(i + phase)); ring[i] = 0; }
+      for (const c of wants(l)) {
+        const m = rolling.find((x) => x.color === c && loose.includes(x));
+        if (m) { take(l, c, [m.x, m.y]); loose.splice(loose.indexOf(m), 1); break; }
+        const i = ring.findIndex((x, k) => x === c && !entering.has(k));
+        if (i >= 0) { take(l, c, g.at(i + phase)); ring[i] = 0; break; }
+      }
     }
   }
   function rest() { resting = true; hear({ kind: 'rest' }); }
@@ -166,13 +194,16 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   return {
     /** Shows a state as it rests. */
     snap,
-    /** A tap: `pours` run now, and in the end it is as `next` says. */
-    pour(next: State, pours: Pour[]) {
+    /** A tap: `pours` run now, and in the end it is as `next` says; `ev`: what else came of it. */
+    pour(next: State, pours: Pour[], ev?: Pick<Happened, 'iced' | 'collected'>) {
       S = copy(next);
       goal = B.lanes.map((_, l) => next.a[B.pos + l]!);
+      half = B.lanes.map((_, l) => next.a[B.open + l]! & 6);
+      for (const c of ev?.iced ?? []) { const id = `${c.lane} ${c.tray}`; if (!cracks.has(id)) cracks.set(id, { had: 0, to: [] }); cracks.get(id)!.to.push(c.beside); }
+      if (ev?.collected) due = true;
       for (const p of pours) for (let i = 0; i < p.n; i++) {
         const [dx, dy] = NINE[8 - (i % 9)]!, jitter = (random() - 0.5) * 0.3, cell = i >= 9 && p.half !== undefined ? p.half : p.cell;
-        loose.push({ color: p.color, x: (cell % B.W) + dx, y: Math.floor(cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
+        loose.push({ color: p.nine[8 - (i % 9)]!, x: (cell % B.W) + dx, y: Math.floor(cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
       }
       if (resting) since = 0;
       resting = false; still = 0;
@@ -180,9 +211,12 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     step,
     /** Skips to the end. */
     finish() { if (!resting) { const spill = load(B, S) > B.room; snap(S); if (spill) hear({ kind: 'over' }); hear({ kind: 'rest' }); } },
-    get resting() { return resting; }, get over() { return over; }, get moving() { return !resting && (loose.length > 0 || behind()); }, get lively() { return !resting || spilt.length > 0; },
+    get resting() { return resting; }, get over() { return over; }, get moving() { return !resting && (loose.length > 0 || due || behind()); }, get lively() { return !resting || spilt.length > 0; },
     get ring() { return ring; }, get phase() { return phase; }, get loose() { return loose; }, get hops() { return hops; }, get spilt() { return spilt; }, get entering() { return entering; },
-    get shown() { return shown; }, get pos() { return pos; }, get has() { return has; }, get slide() { return slide; }, get going() { return going; },
+    get shown() { return shown; }, get pos() { return pos; }, get has() { return has; }, get slide() { return slide; }, get going() { return going; }, get flying() { return flying; },
+    /** What lies in a tray (without what still jumps), in each of its halves; the ice left on it; how many moons are on the belt. */
+    lying: (l: number, i: number): [number, number] => { const off = (second: boolean) => hops.filter((h) => h.lane === l && h.tray === i && h.hole > 2 === second).length; return [has[l]![i]! - off(false), more[l]![i]! - off(true)]; },
+    iceOn, moons: () => ring.reduce((n, c) => n + Number(c === MOON), 0),
     /** How many trays are filled in what is seen. */
     done: () => shown.reduce((a, b) => a + b, 0),
   };

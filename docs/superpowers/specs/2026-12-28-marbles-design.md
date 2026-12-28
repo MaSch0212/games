@@ -46,8 +46,14 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Chameleons | `chameleon` | Two boxes or more; after every box opened, each that still stands gets the colour of the one before it (the first that of the last). A marble in the corner shows the next colour. None above a doubler: the trays needed would depend on the order |
 | Big box | `big` | Two cells, eighteen marbles in one tap; free when one of its halves is |
 | Parcel (n) | `parcel` | Covers cells until n boxes of its colour were opened, wherever they stand |
+| Mixed box | `mixed` | Three marbles each of three colours |
+| Moons | `moon` | Two boxes or more with six marbles of their colour and three moons. No tray takes a moon: they lie on the belt until all of the level are there, then all go at once. The belt's middle counts them |
+| Roller | `roller` | A cloth along a line; wound up by one cell from its far end with every box opened beside what is left of it |
+| Wool | `wool` | Lies over trays, which take nothing until the box with its ball was opened. Three wools at most |
+| Frozen tray | `icy` | Thaws once two trays were filled in the lanes beside it while it is at the front; by itself when nothing is left there, or every box is open |
+| Two-colour tray | `duo` | Takes three marbles each of two colours, in any order, and goes when both halves are full. Counts as one tray filled |
 
-The last four came after the campaign was made: they are in Endless, the daily and holiday levels and the editor, and get their chapters
+The last ten came after the campaign was made: they are in Endless, the daily and holiday levels and the editor, and get their chapters
 when the campaign is made anew (`TAUGHT` in `core/features.js`), which waits until all extras are decided.
 
 Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose colour is only seen after opening them (guessing, unfair where the belt counts for the stars).
@@ -56,21 +62,14 @@ Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose c
 
 Its later versions (store notes and two fan sites, read on 2026-12-28) have more than the videos show. Nothing here is decided; how some of them work is only known from one line.
 
-- **New decisions**: a box of three colours (trio); a tap that uncovers a whole area (zip).
-- **More of what is here**: covers that go with boxes opened beside them (ice, candy, bush, rock, fridge, pillar: as Crate and Glass); trays that open with their neighbours (chocolate, ice, rock and
-  knitted trays, ropes: near Locked and Coupled trays); a picture whose pieces lie in boxes; a box that comes back until its counter is at zero (toaster: near Dispenser).
+- **New decisions**: a tap that uncovers a whole area (zip).
+- **More of what is here**: covers that go with boxes opened beside them (ice, candy, bush, rock, fridge, pillar: as Crate and Glass); trays that open with their neighbours (chocolate, ice, rock, ropes: near Frozen, Locked and Coupled trays); a picture whose pieces lie in boxes; a box that comes back until its counter is at zero (toaster: near Dispenser).
 - **Not for this game**: a fan and bomb marbles act on how marbles roll, which decides nothing here.
 
-### Seen in its videos of levels 567 to 599, not here yet
+### Seen in its videos of levels 567 to 599
 
-Worked out from stills in motion (2026-12-28), none of them built:
+Worked out from stills in motion (2026-12-28). Mixed boxes, moons (cream marbles there), rollers, wool and frozen trays are built; two-colour trays are our own idea.
 
-- **Three colours**: a box with three marbles each of three colours.
-- **Collected marbles**: a box with six marbles of its colour and three cream ones. No tray takes cream; it lies on the belt until the cream of all such boxes
-  (three in the levels seen) is there, then all of it goes at once. A bar in the belt's middle shows how much is.
-- **Roller**: a striped cover along a line, wound up by one cell from its far end with every box opened beside any part of it.
-- **Wool**: a knitted cover over one or more trays of a lane; goes with the box that carries the ball of its colour (as Locked tray, but by colour, and several trays at once).
-- **Icy tray**: thaws after two trays were filled in the lanes beside it (Glass, for trays).
 - **The same as ours**: a shutter on a box that turns with every tap (Gate, on one box); a dial that counts filled trays (Plate); ice (Glass).
 - **Not wanted**: a sack that shows its colour only once it is opened (guessing, see above).
 

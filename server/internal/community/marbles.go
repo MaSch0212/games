@@ -26,14 +26,14 @@ const (
 )
 
 var (
-	marblesBox   = regexp.MustCompile(`^[A-Za-z][1-9]\??[\^>v<]?(k[12s])?~?\*?(=[A-Za-z])?$`)
+	marblesBox   = regexp.MustCompile(`^[A-Za-z][1-9](\+[1-9][1-9]|o)?\??[\^>v<]?(k[12sabc])?~?\*?(=[A-Za-z])?$`)
 	marblesGiver = regexp.MustCompile(`^[A-Za-z]F[\^>v<+!][1-9]{1,9}$`)
-	// a plate, a crate or glass with its count, a chain with its key, a bolt along its line, a gate, a parcel with its colour and count
-	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|b\d\d(1[1-8]:[\^v]|[1-8]1:[><])|d\d\d[1-8][1-8]:[xo]|k\d\d[1-8][1-8]:[1-9][1-9])$`)
+	// a plate, a crate or glass with its count, a chain with its key, a bolt or a roller along its line, a gate, a parcel with its colour and count
+	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|[br]\d\d(1[1-8]:[\^v]|[1-8]1:[><])|d\d\d[1-8][1-8]:[xo]|k\d\d[1-8][1-8]:[1-9][1-9])$`)
 	// a double floor with its layers
 	marblesFloor    = regexp.MustCompile(`^s\d\d[1-8][1-8]:[1-9]+(/[1-9]+){0,3}$`)
-	marblesLane     = regexp.MustCompile(`^([?!]?[1-9][a-z]?)*$`)
-	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode", "gate", "chameleon", "big", "parcel"}
+	marblesLane     = regexp.MustCompile(`^([?!*ABC]?[1-9](/[1-9])?[a-z]?)*$`)
+	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode", "gate", "chameleon", "big", "parcel", "mixed", "moon", "roller", "wool", "icy", "duo"}
 )
 
 // MarblesCheck is what the app's solver found for a level. Status as in Check; when "ok": how full the belt gets at
@@ -197,12 +197,15 @@ func (l MarblesLevel) playable() bool {
 		return l.Rows[y][x]
 	}
 	boxes, need := 0, [10]int{} // per colour the trays its boxes fill
+	fill := func(color byte, sets, x, y int) {
+		if at(x, y+1) == '=' { // through a doubler
+			sets *= 2
+		}
+		need[color-'0'] += sets
+	}
 	put := func(color byte, x, y int) {
 		boxes++
-		need[color-'0'] += marblesSets
-		if at(x, y+1) == '=' { // through a doubler
-			need[color-'0'] += marblesSets
-		}
+		fill(color, marblesSets, x, y)
 	}
 	const nowhere = -9 // for a box that may come out on any cell
 	parts := map[byte]string{}
@@ -219,7 +222,7 @@ func (l MarblesLevel) playable() bool {
 				if c == '|' {
 					of = at(x, y-1)
 				}
-				if p := l.part(of); p != "" && p[1] != 'F' {
+				if p := l.part(of); p != "" && p[1] != 'F' && !strings.ContainsAny(p[1:], "+o") {
 					of = p[1]
 				}
 				if of < '1' || of > '9' || at(x, y+1) == '=' {
@@ -239,7 +242,18 @@ func (l MarblesLevel) playable() bool {
 				}
 				delete(parts, c)
 				if p[1] != 'F' {
-					put(p[1], x, y)
+					switch {
+					case len(p) > 4 && p[2] == '+': // three colours, a tray of each
+						boxes++
+						for _, color := range []byte{p[1], p[3], p[4]} {
+							fill(color, 1, x, y)
+						}
+					case len(p) > 2 && p[2] == 'o': // two trays of its colour, and moons
+						boxes++
+						fill(p[1], 2, x, y)
+					default:
+						put(p[1], x, y)
+					}
 					continue
 				}
 				toX, toY := nowhere, nowhere

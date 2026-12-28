@@ -70,6 +70,13 @@ describe('the help', () => {
     expect([1, 2, 3, 4].map((k) => covers('gate', k)[0])).toEqual([1, 0, 1, 0]);
     expect([covers('parcel', 3), covers('parcel', 4)]).toEqual([[1], [0]]);
     expect([2, 3].map((k) => { const { B, S } = at('chameleon', k); return [colorOf(B, S, 0), colorOf(B, S, 1)]; })).toEqual([[2, 1], [2, 0]]);
+    expect([2, 3, 4].map((k) => covers('roller', k)[0])).toEqual([2, 1, 0]);
+    expect([at('roller', 2).free, at('roller', 3).free, at('roller', 4).free]).toEqual([[2], [1], [0]]);
+    expect([at('moon', 2).load, at('moon', 3).load, at('mixed', 3).load]).toEqual([1, 0, 0]);
+    expect([3, 4].map((k) => at('icy', k)).map(({ B, S }) => S.a[B.open + 1]! >> 3)).toEqual([1, 2]);
+    expect([at('wool', 0).S, at('wool', 3).S].map((S) => S.a[board('wool').keys])).toEqual([0, 8]);
+    const duo = at('duo', 2);
+    expect([duo.S.a[duo.B.pos], duo.S.a[duo.B.open], duo.load]).toEqual([0, 2, 0]);
     const gone = (id: string, k: number) => { const { B, S } = at(id, k); return S.a[B.count]; };
     expect([gone('tube', 3), gone('coupled', 3), gone('geode', 2), gone('big', 3)]).toEqual([6, 3, 6, 9]);
   });
