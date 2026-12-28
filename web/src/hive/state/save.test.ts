@@ -96,3 +96,22 @@ test('the help cards seen can be forgotten: each counts again once seen anew, an
   expect(b.seen('basic')).toBe(false);
   expect(b.snapshot().seen).toContain('round.2');
 });
+
+test('a daily challenge won on its day with a tip stays on time on other devices and with a second tab open', () => {
+  const a = createSave(store()), b = createSave(store());
+  a.recordWin(lv, 1, 50, true, true);
+  expect(b.absorb(a.snapshot())).toBe(true);
+  expect([b.assisted('x'), b.onTime('x')]).toEqual([true, true]);
+  // a device that has the result already, but lost the mark, gets it back
+  const c = createSave(store());
+  c.recordWin(lv, 1, 50, false, true);
+  expect(c.absorb(a.snapshot())).toBe(true);
+  expect(c.onTime('x')).toBe(true);
+  // two tabs on one storage: the one that writes last keeps the other's mark
+  const shared = store(), one = createSave(shared), two = createSave(shared);
+  one.recordWin(lv, 1, 50, true, true);
+  two.markSeen('basic');
+  expect(createSave(shared).onTime('x')).toBe(true);
+  // no result, no mark
+  expect(b.absorb({ onTime: { z: true } })).toBe(false);
+});

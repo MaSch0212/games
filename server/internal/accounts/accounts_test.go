@@ -11,6 +11,7 @@ import (
 
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 const (
@@ -227,5 +228,20 @@ func TestOnTimeIsKeptForDailyChallengesOnly(t *testing.T) {
 	got = must[Progress](t)(Merge(ctx, d, user, Progress{Best: map[string]int{day: 5}}))
 	if !got.OnTime[day] || got.Best[day] != 5 {
 		t.Fatalf("second device: %+v", got)
+	}
+}
+
+func TestOnTimeIsKeptForAWinWithATip(t *testing.T) {
+	d := database(t)
+	day := "h2daily-2026-12-27"
+	if _, err := d.Exec(`INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES (?, ?, '', '{}', 'x')`, day, games.Hive.Daily); err != nil {
+		t.Fatal(err)
+	}
+	user := must[int64](t)(SignIn(ctx, d, Identity{Provider: "google", Subject: "1"}, 0))
+	must[Progress](t)(MergeGame(ctx, d, user, games.Hive, Progress{Assisted: map[string]int{day: 1}, OnTime: map[string]bool{day: true}}))
+	// a device that lost the mark gets it back
+	got := must[Progress](t)(MergeGame(ctx, d, user, games.Hive, Progress{Assisted: map[string]int{day: 1}}))
+	if !got.OnTime[day] || got.Assisted[day] != 1 {
+		t.Fatalf("%+v", got)
 	}
 }

@@ -51,7 +51,8 @@ export function createSave(storage?: Storage) {
     }
     for (const key of ['flawless', 'swift', 'onTime'] as const) {
       for (const [id, on] of Object.entries(other[key] ?? {})) {
-        if (on !== true || data[key][id] || data.best[id] == null) continue;
+        // the badges need a win without a tip; on time counts with one too
+        if (on !== true || data[key][id] || (data.best[id] == null && (key !== 'onTime' || data.assisted[id] == null))) continue;
         setData(key, id, true);
         changed = true;
       }
