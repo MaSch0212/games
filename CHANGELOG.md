@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.14.0 (2026-12-28)
+
+### ✨ New features
+
+- A new game, Marbles (Beta): open boxes in the right order so that every marble finds its tray and the belt never runs over. 710 levels with 28 extras, daily and holiday challenges, Endless and a Workshop with its own editor ([`4f747be`](https://github.com/MaSch0212/games/commit/4f747be90aa1d02df59db3491e79d43a225337ff), [`0bee752`](https://github.com/MaSch0212/games/commit/0bee75292cf602699a8f344da03861922905a590), [`85d7e8c`](https://github.com/MaSch0212/games/commit/85d7e8cfc016b375a8b957912d13161c2448b370), [`2068fe0`](https://github.com/MaSch0212/games/commit/2068fe04f0e25ad9c9ca71fe4e9ce6949d8de066), [`b4fd730`](https://github.com/MaSch0212/games/commit/b4fd730914299d7a308d701b468dbc74933fe3e5)) by @MaSch0212
+- Report a bug or suggest a change right in the app: at the bottom of the home page and in More of every game and level. It becomes a public issue on GitHub, no account needed, and the settings show what became of it. Whoever runs the server sets up a GitHub App for it (README, Feedback); without one nothing of it is shown ([`928f991`](https://github.com/MaSch0212/games/commit/928f9916946a0722afd42d7425a78c9c1f8248fd)) by @MaSch0212
+
 ## v1.13.0 (2026-12-28)
 
 ### ✨ New features
