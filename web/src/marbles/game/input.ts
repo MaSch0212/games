@@ -18,6 +18,8 @@ export type InputHandlers = {
   /** The cat was tapped; stroked (called again and again while it is, `first`: it begins). */
   hiss: () => void;
   pet: (first: boolean) => void;
+  /** The lanes with the trays were tapped. */
+  trays: () => void;
   /** Another box was chosen with the keys. */
   chose: () => void;
   /** Keys that are not for a box. True: used up. */
@@ -73,7 +75,7 @@ export function attachInput(stage: HTMLElement, h: InputHandlers) {
       return;
     }
     const cell = h.renderer().cellAt(e.clientX, e.clientY);
-    if (cell < 0) return;
+    if (cell < 0) { if (h.renderer().onTrays(e.clientX, e.clientY)) { e.preventDefault(); choose(-1); h.trays(); } return; }
     e.preventDefault();
     choose(-1);
     const o = free().find((x) => x.cell === cell);
@@ -90,7 +92,7 @@ export function attachInput(stage: HTMLElement, h: InputHandlers) {
     }
     if (e.pointerType !== 'mouse') return;
     if (h.free() && h.renderer().onCat(e.clientX, e.clientY)) { stage.style.cursor = 'grab'; return; }
-    const c = h.free() ? h.renderer().cellAt(e.clientX, e.clientY) : -1; stage.style.cursor = c >= 0 && free().some((x) => x.cell === c) ? 'pointer' : '';
+    const c = h.free() ? h.renderer().cellAt(e.clientX, e.clientY) : -1; stage.style.cursor = (c >= 0 ? free().some((x) => x.cell === c) : h.free() && h.renderer().onTrays(e.clientX, e.clientY)) ? 'pointer' : '';
   });
 
   /** The free boxes from the bottom row up, left to right. */

@@ -713,13 +713,29 @@ export function drawBelt(ctx: Ctx, g: Geometry, t: number, phase: number) {
   for (let i = 0; i < g.n; i++) { const [x, y] = g.at(i + phase); ctx.moveTo((x + g.r * 0.72) * t, y * t); ctx.arc(x * t, y * t, g.r * 0.72 * t, 0, TAU); }
   ctx.fill();
 }
+/** How full the belt is and was (`now`, `peak`, in marbles) on a bar in its middle, with a star at the most for three stars and at that for two: it goes out once the belt was fuller. `low`: the bar gives way to the moons above it. */
+export function drawGauge(ctx: Ctx, g: Geometry, t: number, now: number, peak: number, stars: { three: number; two: number }, low: boolean) {
+  const x = (g.x0 + 0.02) * t, w = (g.straight - 0.04) * t, h = (low ? 0.1 : 0.15) * t, y = ((g.top + g.low) / 2 + (low ? 0.13 : 0)) * t - h / 2, at = (n: number) => x + (Math.min(n, g.n) / g.n) * w;
+  const tone = now <= stars.three ? ['#8fe8a4', '#3fae62'] as const : now <= stars.two ? ['#ffe07a', '#e0a020'] as const : ['#ff9a8a', '#e0483c'] as const;
+  ctx.fillStyle = 'rgba(10,14,30,.6)'; rounded(ctx, x, y, w, h, h / 2); ctx.fill();
+  if (now > 0.05) { ctx.save(); rounded(ctx, x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = down(ctx, y, y + h, tone[0], tone[1]); ctx.fillRect(x, y, at(now) - x, h); ctx.restore(); }
+  for (const most of [stars.three, stars.two]) {
+    if (most >= g.n) continue; // never passed by a level that is won
+    const cx = at(most), cy = y + h / 2, r = (low ? 0.12 : 0.17) * t, lit = peak <= most;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.5 : r; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+    ctx.closePath(); ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#141a2e'; ctx.lineWidth = 0.07 * t; ctx.stroke();
+    ctx.fillStyle = lit ? '#ffc93c' : '#59617c'; ctx.fill();
+  }
+}
 /** The cover over the lanes' lower end: the trays that wait behind it, counted. */
 export function drawFoot(ctx: Ctx, g: Geometry, t: number, waiting: number[]) {
   const R = room(), y = g.foot * t, x = (g.laneX(0) - LANE / 2 - 0.06) * t, w = (g.L * LANE + 0.12) * t, h = 0.36 * t;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x + 0.05 * t, y - 0.07 * t, w - 0.1 * t, 0.08 * t);
   ctx.fillStyle = down(ctx, y, y + h, R.wallTop[0]!, R.wallTop[1]!); rounded(ctx, x, y, w, h, 0.08 * t); ctx.fill();
   ctx.fillStyle = R.rim; ctx.fillRect(x + 0.05 * t, y, w - 0.1 * t, Math.max(1, 0.035 * t));
-  waiting.forEach((n, l) => { if (n > 0) write(ctx, `+${n}`, g.laneX(l) * t, y + 0.18 * t, 0.24 * t, theme() === 'dark' ? '#dfe6f7' : '#ffffff', R.wallFront[1]!); });
+  waiting.forEach((n, l) => { if (n <= 0) return; ctx.fillStyle = 'rgba(10,14,30,.4)'; rounded(ctx, (g.laneX(l) - 0.33) * t, y + 0.055 * t, 0.66 * t, 0.26 * t, 0.13 * t); ctx.fill(); write(ctx, `+${n}`, g.laneX(l) * t, y + 0.18 * t, 0.24 * t, theme() === 'dark' ? '#dfe6f7' : '#ffffff', R.wallFront[1]!); });
 }
 
 /** A double floor's empty places: in each the closed box that waits a floor lower. */

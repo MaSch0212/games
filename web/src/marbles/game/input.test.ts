@@ -10,10 +10,10 @@ beforeEach(() => {
   stage = document.createElement('div');
   calls = [];
   const on = (x: number, y: number) => x >= 0 && x < 100 && y >= 0 && y < 100;
-  const renderer = { setCursor() {}, cellAt: (x: number) => Math.floor(x / 100), onCat: (x: number, y: number) => (on(x, y) ? [x / 100, y / 100] : null) };
+  const renderer = { setCursor() {}, cellAt: (x: number, y: number) => (y < 100 ? Math.floor(x / 100) : -1), onTrays: (_: number, y: number) => y > 200, onCat: (x: number, y: number) => (on(x, y) ? [x / 100, y / 100] : null) };
   input = attachInput(stage, {
     session: createSession(def as never), renderer: () => renderer as never, free: () => true, open: (b) => calls.push(`open ${b}`), refuse: () => calls.push('refuse'),
-    hiss: () => calls.push('hiss'), pet: (first) => calls.push(first ? 'pet' : 'more'), chose: vi.fn(), key: () => false,
+    hiss: () => calls.push('hiss'), pet: (first) => calls.push(first ? 'pet' : 'more'), trays: () => calls.push('trays'), chose: vi.fn(), key: () => false,
   } satisfies InputHandlers);
 });
 afterEach(() => input.release());
@@ -23,6 +23,11 @@ test('a tap on the cat makes it hiss, and opens nothing', () => {
   expect(calls).toEqual(['hiss']);
   at('pointerdown', 150);
   expect(calls).toEqual(['hiss', 'open 1']);
+});
+
+test('a tap on the lanes shows the trays to come, one between board and lanes does nothing', () => {
+  at('pointerdown', 150, 150); at('pointerdown', 150, 250);
+  expect(calls).toEqual(['trays']);
 });
 
 test('drawn over with the button held it is stroked, once however long it goes on; no hiss after it', () => {

@@ -103,25 +103,27 @@ func starsFor(moves, par int) int {
 	return 1
 }
 
-// marblesStars is Marbles' rule (web/src/marbles/core/stars.js): three stars up to three marbles above par, as marbles lie on
-// the belt in threes, two within 6 or 60 %. A par of 1 stands for a belt that was always empty.
-func marblesStars(made, par int) int {
+// marblesStars is Marbles' rule (web/src/marbles/core/stars.js): three stars up to two thirds of the way from par to a full
+// belt, two while it was not full; marbles lie on the belt in threes, and room counts threes. A par of 1 stands for a belt
+// that was always empty.
+func marblesStars(made, par, room int) int {
 	if par <= 1 {
 		par = 0
 	}
-	if made <= par+3 {
+	three := par + max(3, max(0, room*3-par)*2/9*3)
+	if made <= three {
 		return 3
 	}
-	if made <= par+max(6, int(math.Floor(float64(par)*0.6+0.5))) {
+	if made <= max(three+3, room*3-3) {
 		return 2
 	}
 	return 1
 }
 
-// movesStars are the stars of a result in g, a game of moves.
-func movesStars(g games.Game, moves, par int) int {
+// movesStars are the stars of a result in g, a game of moves; room: the level's, in Marbles.
+func movesStars(g games.Game, moves, par, room int) int {
 	if g.ID == games.Marbles.ID {
-		return marblesStars(moves, par)
+		return marblesStars(moves, par, room)
 	}
 	return starsFor(moves, par)
 }
@@ -149,7 +151,7 @@ func movesStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, 
 	}
 	rows, err := d.QueryContext(ctx, `
 		SELECT p.user_id, p.best, p.assisted, p.flawless, p.optimal,
-			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1), l.collection = ?
+			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.room'), 0), COALESCE(json_extract(l.data, '$.tier'), 1), l.collection = ?
 		FROM progress p
 		JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
 		JOIN levels l ON l.id = p.level_id AND `+countedIn(g), g.Daily, today, today)
@@ -162,8 +164,8 @@ func movesStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, 
 		var user int64
 		var best, assisted sql.NullInt64
 		var flawless, optimal, isDaily bool
-		var par, tier int
-		if err := rows.Scan(&user, &best, &assisted, &flawless, &optimal, &par, &tier, &isDaily); err != nil {
+		var par, room, tier int
+		if err := rows.Scan(&user, &best, &assisted, &flawless, &optimal, &par, &room, &tier, &isDaily); err != nil {
 			return nil, 0, err
 		}
 		moves := best
@@ -174,7 +176,7 @@ func movesStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, 
 			continue
 		}
 		tier = min(max(tier, 1), 5)
-		s := Stats{Solved: 1, Stars: movesStars(g, int(moves.Int64), par)}
+		s := Stats{Solved: 1, Stars: movesStars(g, int(moves.Int64), par, room)}
 		s.Score = tier*pointsPerTier + s.Stars*pointsPerStar
 		if !best.Valid {
 			s.Score -= tier * pointsPerTier / 2

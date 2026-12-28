@@ -10,9 +10,9 @@ import (
 )
 
 func TestMarblesStarsFollowTheApp(t *testing.T) {
-	for _, c := range [][3]int{{1, 1, 3}, {3, 1, 3}, {6, 1, 2}, {9, 1, 1}, {12, 9, 3}, {15, 9, 2}, {18, 9, 1}, {24, 15, 2}, {27, 15, 1}} {
-		if got := movesStars(games.Marbles, c[0], c[1]); got != c[2] {
-			t.Errorf("%d marbles at par %d: %d stars, want %d", c[0], c[1], got, c[2])
+	for _, c := range [][4]int{{1, 1, 4, 3}, {6, 1, 4, 3}, {9, 1, 4, 2}, {12, 1, 4, 1}, {15, 9, 7, 3}, {18, 9, 7, 2}, {21, 9, 7, 1}, {12, 9, 4, 3}, {15, 9, 5, 2}, {21, 9, 10, 3}, {24, 9, 10, 2}} {
+		if got := movesStars(games.Marbles, c[0], c[1], c[2]); got != c[3] {
+			t.Errorf("%d marbles at par %d on a belt for %d threes: %d stars, want %d", c[0], c[1], c[2], got, c[3])
 		}
 	}
 }

@@ -17,7 +17,7 @@ const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'objec
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
 /** `key`: where it is kept (Escape and Marbles save the same things, under keys of their own). `starsOfResult`: the stars of a result (Marbles has its own rule). */
-export function createSave(storage?: Storage, key = KEY, starsOfResult: (result: number, par: number) => number = starsFor) {
+export function createSave<L extends Pick<LevelDef, 'id' | 'par'> = Pick<LevelDef, 'id' | 'par'>>(storage?: Storage, key = KEY, starsOfResult: (result: number, def: L) => number = (n, l) => starsFor(n, l.par)) {
   const parse = (stored: unknown): Data => {
     const s = stored as Partial<Data> | null;
     if (s && typeof s === 'object') {
@@ -81,7 +81,7 @@ export function createSave(storage?: Storage, key = KEY, starsOfResult: (result:
   /** The result shown for a level: the best win without tips, else the best win with one. */
   const shown = (id: string): number | undefined => data.best[id] ?? data.assisted[id];
   const isDone = (lv: { id: string }) => shown(lv.id) != null;
-  const starsOf = (def: { id: string; par: number }): number => (shown(def.id) == null ? 0 : starsOfResult(shown(def.id)!, def.par));
+  const starsOf = (def: L): number => (shown(def.id) == null ? 0 : starsOfResult(shown(def.id)!, def));
 
   return {
     best: shown,
@@ -107,8 +107,8 @@ export function createSave(storage?: Storage, key = KEY, starsOfResult: (result:
      * needs a win without undo: it comes only with Flawless.
      * newBest compares with the result shown before. onTime: a daily challenge won on its own day.
      */
-    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
-      const stars: number = starsOfResult(moves, def.par);
+    recordWin(def: L, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
+      const stars: number = starsOfResult(moves, def);
       if (onTime) setData('onTime', def.id, true);
       if (usedTip) {
         const prev = shown(def.id);

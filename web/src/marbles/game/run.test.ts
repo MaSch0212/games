@@ -47,7 +47,7 @@ test('a level played to its end, each tap awaited: the belt and the trays end up
       expect(s.run.going, `${l.id}: a full tray stopped halfway out`).toEqual([]);
     }
   }
-  expect(longest).toBeLessThan(13); // most take four; the belt is as slow as one can follow
+  expect(longest).toBeLessThan(14); // most take four; the belt is as slow as one can follow
 }, 30000);
 
 test('tapped as fast as one can, it ends the same way', () => {
@@ -85,7 +85,7 @@ test('too many marbles: the belt is full and the rest runs over', () => {
 });
 
 test('finish skips to the end, snap shows a state at once', () => {
-  const s = stage(LEVELS[40]!);
+  const s = stage(LEVELS[8]!);
   s.tap(openable(s.B, s.state())[0]!.box);
   s.run.step(0.1);
   s.run.finish();

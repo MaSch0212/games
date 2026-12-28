@@ -4,3 +4,5 @@
 .marbles-stage > .marbles-pim { position: absolute; left: 0; top: 0; pointer-events: none; }
 .marbles-pim[hidden] { display: none; }
 .marbles-stage[data-held] > canvas { cursor: grabbing; }
+/* every tray to come (TraysDialog.tsx) */
+.marbles-trays { display: block; margin: 0.25rem auto 0; max-width: 100%; height: auto; }

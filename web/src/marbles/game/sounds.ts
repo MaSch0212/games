@@ -69,6 +69,9 @@ const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'c
 /** Something that cannot be opened, another box chosen with the keys, a belt with hardly any room left. */
 export const REFUSED: Sound = { id: 'bump' }, CHOSE: Sound = { id: 'marble-tick', rate: 0.8 }, WARN: Sound = { id: 'belt-warn', delay: 0.3 };
 
+/** The belt was fuller than three (or two) stars allow: a star goes out. */
+export const STAR_LOST: Sound = { id: 'settle', rate: 0.6, delay: 0.3 };
+
 /** The cat, tapped and stroked: no move, so they stand beside FEATURE_SOUNDS. */
 export const HISS: Sound = { id: 'hiss' }, PURR: Sound = { id: 'purr' };
 /** How often it purrs anew while it is stroked, ms: once a purr is over. */

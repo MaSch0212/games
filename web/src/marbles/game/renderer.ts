@@ -11,10 +11,10 @@ import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { MOON } from '../core/board.js';
-import { catCell } from '../core/play.js';
+import { catCell, load } from '../core/play.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawFoot, drawGauge, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, LANE, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
@@ -40,6 +40,7 @@ export type Marks = { cells?: number[]; trays?: [number, number][]; belt?: boole
 /** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there); `festive`: the board shows the holiday; `rows`: trays seen of each lane, when it is not for the room to say; `hear`: what the marbles do. */
 export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas, festive = false, rows: fixed, hear = () => {} }: { max?: number; pim?: HTMLCanvasElement; festive?: boolean; rows?: number; hear?: (h: Heard) => void } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
+  let stars: { three: number; two: number } | null = null, gauge = 0;
   let B: Board, S: State, view: View, g: Geometry, run: Run, tile = 40, raf = 0, due = 0, last = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
   let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null, hissT0 = -Infinity, petT0 = -Infinity, heartT0 = -Infinity;
@@ -171,6 +172,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (full) { c.strokeStyle = `rgba(255,86,86,${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
     // the lanes, the trays behind the foot out of sight
     if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3);
+    if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars, !!B.moons);
     c.save(); c.beginPath(); c.rect(g.box.x * t, (g.trays - 0.5) * t, g.box.w * t, (g.foot + 0.02 - g.trays + 0.5) * t); c.clip();
     const seen: [number, number, number][] = [];
     B.lanes.forEach((lane, l) => {
@@ -258,7 +260,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     coming = coming.filter((p) => now - p.t0 < p.ms);
     turning = turning.filter((p) => now - p.t0 < GATE_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
+    const lying = Math.min(g.n, load(B, S) * 3);
+    gauge = calm() || Math.abs(lying - gauge) < 0.05 ? lying : gauge + (lying - gauge) * Math.min(1, dt * 7);
     draw(now);
+    if (stars && gauge !== lying) stale = true;
     if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || turning.length || shake || now - hissT0 < HISS_MS || now - petT0 < PET_MS) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
@@ -405,6 +410,13 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       return Math.floor(cx) === c % B.W && Math.floor(cy) === Math.floor(c / B.W) ? [cx, cy] : null;
     },
     setTip(b: number) { tip = b; pim?.pointAt(b < 0 ? null : middle(cellOf(b))); wake(); },
+    /** The most marbles for three and for two stars: shown on the belt, with how full it is. */
+    setStars(m: { three: number; two: number } | null) { stars = m; wake(); },
+    /** Whether a point of the window is over the lanes with the trays. */
+    onTrays(x: number, y: number): boolean {
+      const r = canvas.getBoundingClientRect(), cx = (x - r.left) / tile + g.box.x, cy = (y - r.top) / tile + g.box.y;
+      return !!run && cx >= g.laneX(0) - LANE / 2 && cx <= g.laneX(g.L - 1) + LANE / 2 && cy >= g.trays - 0.3 && cy <= g.foot + 0.4;
+    },
     setMood(m: PimMood) { pim?.setMood(m); wake(); },
     cheer() { pim?.cheer(); wake(); },
     /** The help: what its step speaks of. */

@@ -4,4 +4,4 @@ import { createSave } from '../../crates/state/save';
 import { starsFor } from '../core/stars.js';
 
 export const KEY = 'games.marbles.v1';
-export const save = createSave(undefined, KEY, starsFor);
+export const save = createSave<{ id: string; par: number; room: number }>(undefined, KEY, (made, l) => starsFor(made, l.par, l.room));

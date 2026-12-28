@@ -9,7 +9,7 @@ import type { Layout } from '../core/types';
 
 export type Cell = [number, number];
 export type Step = { cells?: Cell[]; trays?: [number, number][]; belt?: true; arrows?: [Cell, Cell | ['tray', number]][]; open?: Cell[]; wrong?: Cell[]; miss?: Cell; end?: true };
-export type Scene = { level: Layout; steps: Step[]; /** the trays seen of each lane */ rows?: number };
+export type Scene = { level: Layout; steps: Step[]; /** the trays seen of each lane */ rows?: number; /** the star marks on the belt */ stars?: { three: number; two: number } };
 
 const level = (rows: string[], lanes: string[], more: Partial<Layout> = {}): Layout => ({ rows, lanes, parts: [], covers: [], room: 6, ...more });
 
@@ -20,7 +20,8 @@ export const SCENES: Record<string, Scene> = {
   wait: { level: level(['12'], ['211', '221']), steps: [{ trays: [[0, 0], [1, 0]] }, { open: [[0, 0]], belt: true }, { open: [[1, 0]], end: true }] },
   full: { level: level(['123'], ['222111333'], { room: 4 }), rows: 4, steps: [{ trays: [[0, 0]], belt: true }, { wrong: [[0, 0], [2, 0]] }, { open: [[1, 0]] }, { open: [[0, 0], [2, 0]], end: true }] },
   free: { level: level(['3.', '41'], ['1133', '1344', '4']), steps: [{ cells: [[0, 1], [1, 1]] }, { miss: [0, 0] }, { open: [[1, 1]] }, { arrows: [[[0, 0], [1, 0]], [[1, 0], [1, 1]]], open: [[0, 0]] }] },
-  stars: { level: level(['12'], ['211', '221']), steps: [{ belt: true }, { open: [[0, 0]], belt: true }, { open: [[1, 0]], end: true }, {}, {}] },
+  ahead: { level: level(['12'], ['121', '212']), rows: 1, steps: [{ trays: [[0, 0], [1, 0]] }, {}, {}] },
+  stars: { level: level(['12'], ['211', '221']), stars: { three: 6, two: 9 }, steps: [{ belt: true }, { open: [[0, 0]], belt: true }, { open: [[1, 0]], end: true }, {}, {}] },
 
   // ---- the extras ----
   hidden: { level: level(['A', '1'], ['11', '1222'], { parts: ['A2?'] }), steps: [{ cells: [[0, 0]] }, { open: [[0, 1]] }, { open: [[0, 0]], end: true }] },
@@ -60,6 +61,6 @@ export const SCENES: Record<string, Scene> = {
 };
 
 /** The cards of the basics, in Help and (START) before the very first level. */
-export const BASICS = ['open', 'trays', 'wait', 'free', 'full', 'stars'];
-export const START = ['open', 'trays', 'full'];
+export const BASICS = ['open', 'trays', 'wait', 'free', 'full', 'ahead', 'stars'];
+export const START = ['open', 'trays', 'ahead', 'full'];
 export const GUIDE = ['front', 'behind', 'dig', 'count'];

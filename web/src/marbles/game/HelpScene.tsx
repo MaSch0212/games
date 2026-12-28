@@ -24,6 +24,7 @@ export function HelpScene(props: { id: string; step?: () => number; hand?: 'touc
   onMount(() => {
     const r = createRenderer(canvas, stage, { max: 74, pim: pimCanvas, rows: scene.rows ?? 3 }), quiet = () => calm();
     let run = 0;
+    r.setStars(scene.stars ?? null);
     const wait = (ms: number, my: number) => new Promise<boolean>((ok) => setTimeout(() => ok(my === run), ms));
     const rest = (my: number) => new Promise<boolean>((ok) => r.settled(() => ok(my === run)));
     const cell = ([x, y]: Cell) => y * B.W + x, boxAt = (S: State, c: Cell) => S.a[B.cells + cell(c)]! - 2, middle = ([x, y]: Cell): [number, number] => [x + 0.5, y + 0.47];

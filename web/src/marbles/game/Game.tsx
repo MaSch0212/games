@@ -26,7 +26,7 @@ import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { petted, tapDone, undone } from '../achievements';
-import { starLimits } from '../core/stars.js';
+import { starLimits, starsFor } from '../core/stars.js';
 import { tipLimit } from '../core/tips.js';
 import type { Tap } from '../core/types';
 import { t, tr } from '../i18n';
@@ -37,11 +37,12 @@ import { layoutKey as keyOf } from '../state/server-level';
 import { save } from '../state/save';
 import { sync } from '../state/sync';
 import { HelpDialog } from './HelpDialog';
+import { TraysDialog } from './TraysDialog';
 import { attachInput } from './input';
 import { createRenderer, type Renderer } from './renderer';
 import type { Heard } from './run';
 import { createSession } from './session';
-import { CHOSE, heardSound, HISS, nearlyFull, PURR, PURR_MS, REFUSED, tapSounds } from './sounds';
+import { CHOSE, heardSound, HISS, nearlyFull, PURR, PURR_MS, REFUSED, STAR_LOST, tapSounds } from './sounds';
 import { createStuckWatch } from './stuck';
 import { createTipFinder } from './tips';
 import './play.css';
@@ -67,6 +68,10 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const [lost, setLost] = createSignal(false), [stuckHere, setStuckHere] = createSignal(false), [lostFor, setLostFor] = createSignal(0);
   /** The level cannot be won from here; a level won or lost has its own card. */
   const stuck = () => stuckHere() && !session.won() && !session.lost();
+  const limits = starLimits(def.par, def.room);
+  /** The stars a win would have so far. */
+  const stars = () => (session.taps() ? starsFor(session.made(), def.par, def.room) : 3);
+  const [trays, setTrays] = createSignal(false);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   /** which message is open, at its tool; a move closes it */
   const [note, setNote] = createSignal<'tip' | 'stuck' | null>(null);
@@ -145,12 +150,13 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   /** Calls `f` once the marbles have settled, unless there was an undo or a restart by then. */
   const afterwards = (f: () => void) => { const mine = attempt; renderer!.settled(() => { if (mine === attempt) f(); }); };
   function open(b: Tap) {
-    const before = session.state(), ev = session.tap(b);
+    const before = session.state(), had = stars(), ev = session.tap(b);
     if (!ev) return;
     const after = session.state();
     noTip();
     setNote(null);
     for (const s of tapSounds(B, before, after, ev)) sfx(s.id, s);
+    if (stars() < had && !session.lost()) sfx(STAR_LOST.id, STAR_LOST);
     renderer!.show(after, ev);
     if (!props.builtBy) tapDone({ trays: ev.filled.length, emptied: session.belt() === 0 && load(B, before) > 0, full: load(B, after) === B.room });
     keep();
@@ -186,6 +192,8 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     renderer!.rewind(session.state(), true);
     watch.look(session.history());
   }
+  /** Every tray still to come. */
+  function lookAhead() { setNote(null); sfx('open'); setTrays(true); }
   // ---- the cat: neither is a move ----
   let purred = -Infinity;
   function hiss() { sfx(HISS.id, HISS); renderer!.hiss(); }
@@ -204,7 +212,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
 
   function won() {
     setNote(null);
-    const made = session.made(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), hadOptimal = save.optimal(def.id), { par } = def, three = starLimits(par).three;
+    const made = session.made(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), hadOptimal = save.optimal(def.id), { par } = def, { three } = limits;
     const r = save.recordWin(def, made, session.usedUndo(), tipped, !!props.daily && props.daily === localToday(now()));
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
@@ -230,11 +238,12 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     setMusic('marbles');
     renderer = createRenderer(canvas, stage, { pim, festive: true, hear: heard });
     createEffect(on([holiday, colourShapes], () => renderer?.dress(), { defer: true })); // midnight, or a switch in another tab
+    renderer.setStars(limits);
     renderer.load(B, session.state());
     input = attachInput(stage, {
       session, renderer: () => renderer!, free, open,
       refuse: (cell) => { sfx(REFUSED.id, REFUSED); renderer!.refuse(cell); },
-      hiss, pet,
+      hiss, pet, trays: lookAhead,
       chose: () => sfx(CHOSE.id, CHOSE),
       key: (e) => {
         if (help() || (overlayOpen() && !(win() && onTop('.ui-win')))) return true;
@@ -243,6 +252,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
         switch (e.key) {
           case 'z': case 'Z': case 'Backspace': e.preventDefault(); undo(lost() ? backBy() : 1); return true;
           case 'r': case 'R': e.preventDefault(); restart(); return true;
+          case 'v': case 'V': if (free()) { e.preventDefault(); lookAhead(); } return true;
           case 't': case 'T': e.preventDefault(); void askTip(); return true;
         }
         return !!win() || lost(); // Enter: the focused button
@@ -279,7 +289,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={<>
         <Value name={t('onBelt')} value={String(session.belt())} usual="99" sub={`/${def.room * 3}`} alert={nearlyFull(B, session.state())} />
-        <Value name={t('most')} value={String(session.taps() ? session.made() : 0)} usual="99" />
+        <Value icon={<Stars n={stars()} size={16} />} label={t('mostStars', { n: session.taps() ? session.made() : 0, s: stars() })} value={String(session.taps() ? session.made() : 0)} usual="99" />
       </>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       tools={<>
@@ -291,7 +301,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
       </>}
       menuOpen={menu()} onMenu={(on) => { if (on) setNote(null); setMenu(on); }}
       menu={{
-        goals: [{ icon: <Stars n={3} size={18} />, text: t('upTo', { n: starLimits(def.par).three }) }, { icon: <Badges size={18} second={t('optimal')} />, text: t('optimal'), value: t('upTo', { n: def.par }) }],
+        goals: [{ icon: <Stars n={3} size={18} />, text: t('upTo', { n: limits.three }) }, { icon: <Badges size={18} second={t('optimal')} />, text: t('optimal'), value: t('upTo', { n: def.par }) }],
         best: save.best(def.id) == null ? null : {
           stars: <><Stars n={save.starsOf(def)} tip={save.assisted(def.id)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
           text: marblesText(save.best(def.id)!),
@@ -317,6 +327,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
         <WinDialog {...w} confetti="marble" others={others} level={named()} back={way} again={restart} next={props.onNext ? { name: props.nextLabel ?? t('nextLevel'), onNext: props.onNext } : undefined} />
       )}</Show>
       <Show when={over()}>{(p) => <OverLevel page={p()} game="marbles" onClose={() => { setOver(null); renderer?.dress(); }} />}</Show>
+      <Show when={trays()}><TraysDialog B={B} state={session.state()} onClose={() => setTrays(false)} /></Show>
       <Show when={help()} keyed>{(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} much={h.much} onClose={closeHelp} />}</Show>
     </PlayFrame>
   );
