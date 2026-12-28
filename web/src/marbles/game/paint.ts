@@ -32,9 +32,11 @@ export type ViewBox = { box: number; cell: number; color: number; hidden: boolea
 export type ViewGiver = { kind: 'feeder' | 'gear' | 'chest'; cell: number; dir: number; left: number[] };
 /** `left`: what it still counts; `lines`: bolts and chains lie along their longer side. */
 export type ViewCover = { kind: CoverKind; x: number; y: number; w: number; h: number; left: number; key: number; dir: number };
+/** A double floor: `next`: the colours waiting right below its places, in reading order; `pits`: its places that are empty already, where they can be seen. */
+export type ViewFloor = { x: number; y: number; w: number; h: number; next: number[]; pits: number[] };
 export type ViewTray = { color: number; hidden: boolean; lock: boolean; lane: number; other: number };
 /** What is drawn. `lanes` whole, `pos`: the number of the tray at the front of each. */
-export type View = { W: number; H: number; room: number; wall: ArrayLike<number>; tubes: number[]; boxes: ViewBox[]; givers: ViewGiver[]; covers: ViewCover[]; lanes: ViewTray[][]; pos: number[]; known?: boolean };
+export type View = { W: number; H: number; room: number; wall: ArrayLike<number>; tubes: number[]; boxes: ViewBox[]; givers: ViewGiver[]; covers: ViewCover[]; floors: ViewFloor[]; lanes: ViewTray[][]; pos: number[]; known?: boolean };
 
 /** A board in play, as it stands. `done`: trays filled, where the show is behind the rules. */
 export function viewOf(B: Board, S: State, done = filled(B, S)): View {
@@ -52,6 +54,10 @@ export function viewOf(B: Board, S: State, done = filled(B, S)): View {
       const left = k.kind === 'p' ? Math.max(0, k.count - done) : a[B.cov + i]!;
       return k.kind === 's' || !left ? [] : [{ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left, key: k.key, dir: k.dir }];
     }),
+    floors: B.covers.flatMap((k, i) => {
+      const left = a[B.cov + i]!;
+      return k.kind !== 's' || !left ? [] : [{ x: k.x, y: k.y, w: k.w, h: k.h, next: [...k.layers[k.layers.length - left]!].map(Number), pits: k.cells.flatMap((c, j) => (a[B.cells + c] ? [] : [j])) }];
+    }),
     lanes: B.lanes.map((l) => l.map(({ color, hidden, lock, lane, other }) => ({ color, hidden, lock, lane, other }))), pos: B.lanes.map((_, l) => a[B.pos + l]!),
   };
 }
@@ -60,11 +66,12 @@ const tubesOf = (tube: ArrayLike<number>) => { const out: number[] = []; for (le
 /** A layout as it is written, right or wrong (the editor draws what does not make a level yet). `known`: what a player has to find out is shown too. */
 export function viewOfLayout(l: Layout, known = false): View {
   const H = l.rows.length, W = l.rows[0]?.length ?? 0, text = l.rows.join(''), parts = new Map(l.parts.flatMap((p) => { const r = readPart(p); return r ? [[r.letter, r] as const] : []; }));
-  const boxes: ViewBox[] = [], givers: ViewGiver[] = [], covers: ViewCover[] = [], under = new Map<number, number[]>();
+  const boxes: ViewBox[] = [], givers: ViewGiver[] = [], covers: ViewCover[] = [], under = new Map<number, number[]>(), floors: ViewFloor[] = [];
   for (const s of l.covers) {
     const k = readCover(s);
     if (!k) continue;
     if (k.kind !== 's') { covers.push({ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left: k.count || 1, key: k.key, dir: k.dir }); continue; }
+    floors.push({ x: k.x, y: k.y, w: k.w, h: k.h, next: [...k.layers[0]!].map(Number), pits: [] });
     for (let i = 0; i < k.w * k.h; i++) under.set((k.y + Math.floor(i / k.w)) * W + k.x + (i % k.w), k.layers.map((x: string) => Number(x[i])));
   }
   let board: Board | null = compile(l), free = new Set<number>();
@@ -80,7 +87,7 @@ export function viewOfLayout(l: Layout, known = false): View {
   }
   const lanes: ViewTray[][] = l.lanes.map((x) => (readLane(x) ?? []).map((t) => ({ color: t.color, hidden: t.hidden, lock: t.lock, lane: -1, other: -1, link: t.link }))) as never;
   lanes.forEach((x, i) => x.forEach((t) => { const link = (t as { link?: string }).link; if (link) lanes.forEach((y, k) => y.forEach((o, m) => { if (k !== i && (o as { link?: string }).link === link) { t.lane = k; t.other = m; } })); }));
-  return { W, H, room: l.room, wall: Array.from(text, (ch) => (ch === '#' ? 1 : 0)), tubes: tubesOf(Array.from(text, (ch) => (ch === '=' ? 1 : 0))), boxes, givers, covers, lanes, pos: lanes.map(() => 0), known };
+  return { W, H, room: l.room, wall: Array.from(text, (ch) => (ch === '#' ? 1 : 0)), tubes: tubesOf(Array.from(text, (ch) => (ch === '=' ? 1 : 0))), boxes, givers, covers, floors, lanes, pos: lanes.map(() => 0), known };
 }
 
 // ---- where everything is ----
@@ -433,10 +440,11 @@ export function drawHousing(ctx: Ctx, v: View, t: number, g: Geometry | null) {
   for (let c = 0; c < W * H; c++) if (!v.wall[c]) cells.rect((c % W) * t - grow, Math.floor(c / W) * t - grow, t + 2 * grow, t + 2 * grow);
   const field = new Path2D(); field.addPath(cells);
   if (g) { // the funnel hangs below the whole board, and a pillar of housing between is no wall to it
-    const l = 0, rr = W * t, a = (H - 0.05) * t, f = 0.27 * t, n = g.neck * t, c = g.cx * t;
-    field.moveTo(l, a); field.lineTo(rr, a); field.lineTo(rr, a + 0.2 * t); field.quadraticCurveTo(rr - 0.02 * t, a + 0.36 * t, rr - 0.3 * t, a + 0.46 * t);
-    field.lineTo(c + f + 0.18 * t, n - 0.12 * t); field.quadraticCurveTo(c + f, n - 0.04 * t, c + f, n + 0.1 * t); field.lineTo(c + f, g.top * t); field.lineTo(c - f, g.top * t); field.lineTo(c - f, n + 0.1 * t);
-    field.quadraticCurveTo(c - f, n - 0.04 * t, c - f - 0.18 * t, n - 0.12 * t); field.lineTo(l + 0.3 * t, a + 0.46 * t); field.quadraticCurveTo(l + 0.02 * t, a + 0.36 * t, l, a + 0.2 * t); field.closePath();
+    // (on a board of one column there is hardly more room than the neck takes: smaller shoulders, or its sides would cross)
+    const l = 0, rr = W * t, a = (H - 0.05) * t, f = 0.27 * t, n = g.neck * t, c = g.cx * t, k = Math.min(1, (W / 2 - 0.27) / 0.48), out = 0.3 * k * t, into = 0.18 * k * t;
+    field.moveTo(l, a); field.lineTo(rr, a); field.lineTo(rr, a + 0.2 * t); field.quadraticCurveTo(rr - 0.02 * t, a + 0.36 * t, rr - out, a + 0.46 * t);
+    field.lineTo(c + f + into, n - 0.12 * t); field.quadraticCurveTo(c + f, n - 0.04 * t, c + f, n + 0.1 * t); field.lineTo(c + f, g.top * t); field.lineTo(c - f, g.top * t); field.lineTo(c - f, n + 0.1 * t);
+    field.quadraticCurveTo(c - f, n - 0.04 * t, c - f - into, n - 0.12 * t); field.lineTo(l + out, a + 0.46 * t); field.quadraticCurveTo(l + 0.02 * t, a + 0.36 * t, l, a + 0.2 * t); field.closePath();
   }
   hollow(ctx, field, t, LIP, () => {
     ctx.fillStyle = g ? down(ctx, 0, g.top * t, R.floor[0]!, R.floor[1]!) : R.floor[0]!; ctx.fillRect(x, y, w, h);
@@ -478,11 +486,32 @@ export function drawFoot(ctx: Ctx, g: Geometry, t: number, waiting: number[]) {
 }
 
 /** Everything on the board but what moves: pipes, boxes, givers, ties and covers. `skip`: cells whose box is drawn elsewhere. */
+/** A double floor's empty places: in each the closed box that waits a floor lower. */
+export function drawStack(ctx: Ctx, f: ViewFloor, t: number) {
+  const e = 0.02 * t, w = f.w * t, h = f.h * t;
+  ctx.fillStyle = 'rgba(14,20,40,.5)'; rounded(ctx, e, e, w - 2 * e, h - 2 * e, 0.16 * t); ctx.fill();
+  for (const j of f.pits) {
+    const x = (j % f.w) * t, y = Math.floor(j / f.w) * t, [, base, dark, edge] = TONES[f.next[j]!]!, m = 0.08 * t, q = 0.19 * t, s = t - 2 * q;
+    ctx.fillStyle = '#10162a'; rounded(ctx, x + m, y + m, t - 2 * m, t - 2 * m, 0.13 * t); ctx.fill();
+    ctx.fillStyle = edge; rounded(ctx, x + q, y + q + 0.05 * t, s, s, 0.1 * t); ctx.fill();
+    ctx.fillStyle = down(ctx, y + q, y + q + s, dark, base); rounded(ctx, x + q, y + q, s, s, 0.1 * t); ctx.fill();
+    sign(ctx, f.next[j]!, x + t / 2, y + t / 2, 0.28 * t, 'rgba(255,255,255,.6)');
+    ctx.fillStyle = down(ctx, y + m, y + t - m, 'rgba(8,12,26,.62)', 'rgba(8,12,26,.12)'); rounded(ctx, x + m, y + m, t - 2 * m, t - 2 * m, 0.13 * t); ctx.fill(); // the shadow of the edge above
+  }
+}
+/** The frame round the places of a double floor: they come up together. It lies over the edges of their boxes. */
+function drawStackFrame(ctx: Ctx, f: ViewFloor, t: number) {
+  const e = 0.005 * t;
+  ctx.lineWidth = Math.max(2, 0.075 * t); ctx.strokeStyle = '#1d2f78'; rounded(ctx, e, e, f.w * t - 2 * e, f.h * t - 2 * e, 0.16 * t); ctx.stroke();
+  ctx.lineWidth = Math.max(1.5, 0.055 * t); ctx.setLineDash([0.17 * t, 0.13 * t]); ctx.strokeStyle = '#8fd8ff'; ctx.stroke(); ctx.setLineDash([]);
+}
 export function drawPieces(ctx: Ctx, v: View, t: number, skip?: Set<number>) {
   const at = (c: number, f: () => void) => { ctx.save(); ctx.translate((c % v.W) * t, Math.floor(c / v.W) * t); f(); ctx.restore(); };
   for (const c of v.tubes) at(c, () => drawTube(ctx, t));
+  for (const f of v.floors) { ctx.save(); ctx.translate(f.x * t, f.y * t); drawStack(ctx, f, t); ctx.restore(); }
   for (const g of v.givers) at(g.cell, () => drawGiver(ctx, g, t));
   for (const b of v.boxes) if (!skip?.has(b.cell)) at(b.cell, () => drawBox(ctx, b, t, v.known));
+  for (const f of v.floors) { ctx.save(); ctx.translate(f.x * t, f.y * t); drawStackFrame(ctx, f, t); ctx.restore(); }
   for (const b of v.boxes) if (b.tie > b.cell) drawTie(ctx, b.cell, b.tie, v.W, t);
   for (const k of v.covers) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, k, t); ctx.restore(); }
 }
