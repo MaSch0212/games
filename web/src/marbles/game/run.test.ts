@@ -1,0 +1,77 @@
+import { expect, test } from 'vitest';
+import { compile } from '../core/board.js';
+import { apply, isOver, openable, start } from '../core/play.js';
+import { solve } from '../core/solver.js';
+import type { Board, State } from '../core/types';
+import { LEVELS } from '../levels';
+import { geometryOf } from './paint';
+import { createRun, type Heard, type Pour } from './run';
+import { pathOf } from './way';
+
+const counted = (ring: number[]) => { const n = Array(10).fill(0); for (const c of ring) if (c) n[c]++; return n; };
+const wanted = (B: Board, S: State) => Array.from({ length: 10 }, (_, k) => (k ? S.a[B.belt + k]! * 3 : 0));
+const lanesOf = (B: Board, S: State) => B.lanes.map((_, l) => S.a[B.pos + l]!);
+
+function stage(level: (typeof LEVELS)[number]) {
+  const B = compile(level), heard: Heard[] = [];
+  let seed = 7;
+  const run = createRun(B, geometryOf(B, 4), (h) => heard.push(h), () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
+  let S = start(B);
+  run.snap(S);
+  return {
+    B, run, heard, state: () => S,
+    tap(b: number) {
+      const ev = { opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [] } as Parameters<typeof apply>[3] & object, before = S;
+      S = apply(B, S, b, ev);
+      run.pour(S, ev.opened.map((o, i): Pour => ({ color: B.boxes[o.box]!.color, cell: o.cell, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.1 })));
+    },
+    /** Runs until it rests: how many seconds that took. */
+    rest() { let t = 0; while (!run.resting && t < 60) { run.step(1 / 60); t += 1 / 60; } return t; },
+  };
+}
+const some = LEVELS.filter((_, i) => i % 47 === 0 || i > 704);
+
+test('a level played to its end, each tap awaited: the belt and the trays end up where the rules are, in a few seconds', () => {
+  let longest = 0;
+  for (const l of some) {
+    const s = stage(l), r = solve(s.B, undefined, { beam: 200, ms: 3000 });
+    for (const b of r.taps ?? []) {
+      s.tap(b);
+      longest = Math.max(longest, s.rest());
+      expect([s.run.shown, counted(s.run.ring)], l.id).toEqual([lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
+    }
+  }
+  expect(longest).toBeLessThan(9);
+});
+
+test('tapped as fast as one can, it ends the same way', () => {
+  for (const l of some) {
+    const s = stage(l);
+    for (const b of solve(s.B, undefined, { beam: 200, ms: 3000 }).taps ?? []) { s.tap(b); for (let i = 0; i < 9; i++) s.run.step(1 / 60); }
+    expect(s.rest(), l.id).toBeLessThan(30);
+    expect([s.run.shown, counted(s.run.ring)], l.id).toEqual([lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
+  }
+});
+
+test('too many marbles: the belt is full and the rest runs over', () => {
+  let seen = 0;
+  for (const l of LEVELS.filter((_, i) => i % 60 === 40)) {
+    const s = stage(l);
+    while (!isOver(s.B, s.state()) && openable(s.B, s.state()).length) { const free = openable(s.B, s.state()); s.tap(free.at(-1)!.box); }
+    if (!isOver(s.B, s.state())) continue;
+    seen++;
+    s.rest();
+    expect([s.run.over, s.run.ring.every(Boolean), s.heard.some((h) => h.kind === 'over')], l.id).toEqual([true, true, true]);
+  }
+  expect(seen).toBeGreaterThan(3);
+});
+
+test('finish skips to the end, snap shows a state at once', () => {
+  const s = stage(LEVELS[40]!);
+  s.tap(openable(s.B, s.state())[0]!.box);
+  s.run.step(0.1);
+  s.run.finish();
+  expect([s.run.resting, s.run.shown, counted(s.run.ring)]).toEqual([true, lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
+  s.run.snap(start(s.B));
+  expect(counted(s.run.ring)).toEqual(wanted(s.B, start(s.B)));
+});

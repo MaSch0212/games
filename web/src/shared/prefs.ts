@@ -32,7 +32,7 @@ export const setDpadShown = (on: boolean) => set({ dpad: on });
  */
 export const leftHanded = () => prefs().leftHanded;
 export const setLeftHanded = (on: boolean) => set({ leftHanded: on });
-/** For players who cannot tell the colours apart: a shape on each colour of Bubbles and Escape. Off until it is wanted. */
+/** For players who cannot tell the colours apart: a shape on each colour of Bubbles, Escape and Marbles. Off until it is wanted. */
 export const colourShapes = () => prefs().shapes;
 export const setColourShapes = (on: boolean) => set({ shapes: on });
 /** Hive with a mouse: the left button says empty and the right one honey (else the other way round). Set in the settings and in Hive's help. */

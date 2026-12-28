@@ -50,7 +50,7 @@
 .ui-win-bit { position: absolute; width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); border-radius: 2px; opacity: 0.8; background: var(--ui-accent); animation: ui-win-bit 5s ease-in-out calc(var(--i) * -0.7s) infinite; }
 .ui-win-bit[data-c="1"] { background: var(--ui-tier-2); }
 .ui-win-bit[data-c="2"] { background: var(--ui-title-3); }
-[data-confetti="bubble"] .ui-win-bit { border-radius: 50%; }
+:is([data-confetti="bubble"], [data-confetti="marble"]) .ui-win-bit { border-radius: 50%; }
 [data-confetti="honey"] .ui-win-bit { border-radius: 0; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
 [data-confetti="jewel"] .ui-win-bit { border-radius: 0; clip-path: polygon(50% 0, 66% 34%, 100% 50%, 66% 66%, 50% 100%, 34% 66%, 0 50%, 34% 34%); }
 @keyframes ui-win-bit { 0%, 100% { transform: rotate(-20deg); } 50% { transform: translateY(7px) rotate(30deg); } }

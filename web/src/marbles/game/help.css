@@ -1,0 +1,18 @@
+/* The scenes of Marbles' help (HelpScene.tsx); the viewer is shared (shared/HelpBook.tsx). */
+.marbles-help-stage { position: relative; width: 100%; min-width: 0; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.marbles-help-stage > .marbles-pim { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* what is on the belt, in a corner; lit while a step speaks of it */
+.marbles-help-belt { position: absolute; left: 0.4rem; bottom: 0.4rem; padding: 0.1rem 0.6rem; border: 2px solid transparent; border-radius: var(--ui-r-round); color: var(--ui-muted); background: var(--ui-sunken); font-size: var(--ui-f-small); }
+.marbles-help-belt b { color: var(--ui-text); font-size: 1rem; }
+.marbles-help-belt.on { border-color: var(--ui-help-text); color: var(--ui-text); }
+.marbles-help-again.ui-btn { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; min-height: 0; box-shadow: 0 3px 0 var(--ui-edge), var(--ui-shine); }
+/* the pointer of the Controls page */
+.marbles-hand { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.marbles-hand svg { display: block; fill: #fff; stroke: #1b2130; stroke-width: 1.8; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 2px 2px; }
+.marbles-hand.touch svg { display: none; }
+.marbles-hand i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 4px solid #fff; opacity: 0; transition: opacity 0.12s, transform 0.2s; transform: scale(0.6); }
+.marbles-hand.touch i { opacity: 0.75; background: rgb(255 255 255 / 0.35); }
+.marbles-hand.press svg { transform: scale(0.82); }
+.marbles-hand.press i { opacity: 1; transform: scale(1); }
+.ui-help-text > .marbles-help-more { color: var(--ui-text-2); font-size: 15px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .marbles-hand { transition: none; } }

@@ -6,6 +6,9 @@ import { bubblesSource } from '../bubbles/achievements';
 import { escapeSource } from '../escape/achievements';
 import { endless as escapeEndless } from '../escape/state/endless';
 import { save as escapeSave } from '../escape/state/save';
+import { marblesSource } from '../marbles/achievements';
+import { endless as marblesEndless } from '../marbles/state/endless';
+import { save as marblesSave } from '../marbles/state/save';
 import { hiveSource } from '../hive/achievements';
 import { jewelsSource } from '../jewels/achievements';
 import { endless as hiveEndless } from '../hive/state/endless';
@@ -33,10 +36,12 @@ export function watchAchievements() {
   achievements.register(hiveSource());
   achievements.register(jewelsSource());
   achievements.register(escapeSource());
+  achievements.register(marblesSource());
   const check = () => void achievements.check();
   onSynced(achievements.settle);
   save.onChange(check);
   escapeSave.onChange(check);
+  marblesSave.onChange(check);
   mine.onChange(check);
   createRoot(() => {
     createEffect(on([catalogVersion, sharedLevels, testing], check, { defer: true }));
@@ -46,7 +51,7 @@ export function watchAchievements() {
     createEffect(on([hiveSave.revision, hiveEndless.count], check, { defer: true }));
     // Jewels: its progress, its Endless levels and its modes
     createEffect(on([jewelsSave.revision, jewelsEndless.count, () => jewelsArcade.total('zen'), ...(['classic', 'rush', 'whirl', 'lanterns', 'dig'] as const).map((m) => () => jewelsArcade.best(m))], check, { defer: true }));
-    createEffect(on(escapeEndless.count, check, { defer: true }));
+    createEffect(on([escapeEndless.count, marblesEndless.count], check, { defer: true }));
     // progress from the account (other devices) came in
     createEffect(on(() => sync().status === 'ok' && sync().at, (ok) => { if (ok) check(); }, { defer: true }));
   });

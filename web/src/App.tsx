@@ -34,6 +34,13 @@ import { DailyGamePage as EscapeDailyGamePage } from './escape/game/DailyGamePag
 import { HolidayGamePage as EscapeHolidayGamePage } from './escape/game/HolidayGamePage';
 import { EditorPage as EscapeEditorPage } from './escape/editor/EditorPage';
 import { OwnGamePage as EscapeOwnPage, SharedGamePage as EscapeSharedPage } from './escape/game/WorkshopGamePage';
+import { HubPage as MarblesHubPage } from './marbles/ui/HubPage';
+import { GamePage as MarblesGamePage } from './marbles/game/GamePage';
+import { EndlessGamePage as MarblesEndlessGamePage } from './marbles/game/EndlessGamePage';
+import { DailyGamePage as MarblesDailyGamePage } from './marbles/game/DailyGamePage';
+import { HolidayGamePage as MarblesHolidayGamePage } from './marbles/game/HolidayGamePage';
+import { EditorPage as MarblesEditorPage } from './marbles/editor/EditorPage';
+import { OwnGamePage as MarblesOwnPage, SharedGamePage as MarblesSharedPage } from './marbles/game/WorkshopGamePage';
 import { HubPage as HiveHubPage } from './hive/ui/HubPage';
 import { GamePage as HiveGamePage } from './hive/game/GamePage';
 import { EndlessGamePage as HiveEndlessGamePage } from './hive/game/EndlessGamePage';
@@ -105,6 +112,14 @@ export function App() {
         <Route path="/escape/editor/:id?" component={EscapeEditorPage} />
         <Route path="/escape/mine/:id" component={EscapeOwnPage} />
         <Route path="/escape/shared/:id" component={EscapeSharedPage} />
+        <Route path="/marbles" component={MarblesHubPage} />
+        <Route path="/marbles/level/:n" component={MarblesGamePage} />
+        <Route path="/marbles/endless/:id" component={MarblesEndlessGamePage} />
+        <Route path="/marbles/daily/:date" component={MarblesDailyGamePage} />
+        <Route path="/marbles/holiday/:id" component={MarblesHolidayGamePage} />
+        <Route path="/marbles/editor/:id?" component={MarblesEditorPage} />
+        <Route path="/marbles/mine/:id" component={MarblesOwnPage} />
+        <Route path="/marbles/shared/:id" component={MarblesSharedPage} />
         <Route path="/hive" component={HiveHubPage} />
         <Route path="/hive/level/:n" component={HiveGamePage} />
         <Route path="/hive/endless/:id" component={HiveEndlessGamePage} />

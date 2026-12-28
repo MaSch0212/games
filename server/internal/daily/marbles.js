@@ -318,7 +318,7 @@ var gen = (function(exports) {
 	var GIVER = /^([A-Za-z])F([\^>v<+!])([1-9]{1,9})$/;
 	var COVER$1 = /^([pcglbs])(\d)(\d)([1-8])([1-8]):(.+)$/;
 	var COUNT = /^\d{1,3}$/;
-	/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. */
+	/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. @param {string} text @returns {import('./types').Part | null} */
 	function readPart(text) {
 		let m = BOX.exec(text);
 		if (m) return {
@@ -339,7 +339,7 @@ var gen = (function(exports) {
 		};
 	}
 	var writePart = (p) => p.letter + (p.gives ? "F" + (p.gives === "gear" ? "+" : p.gives === "chest" ? "!" : ARROWS[p.dir]) + p.colors.join("") : p.color + (p.hidden ? "?" : "") + (p.arrow >= 0 ? ARROWS[p.arrow] : "") + (p.key ? "k" + (p.key === 3 ? "s" : p.key) : "") + (p.geode ? "*" : "") + (p.tie ? "=" + p.tie : ""));
-	/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. */
+	/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
 	function readCover(text) {
 		const m = COVER$1.exec(text);
 		if (!m) return null;
@@ -889,7 +889,11 @@ var gen = (function(exports) {
 		given: [],
 		burst: []
 	});
-	/** The state after box b was opened (and the one tied to it). It must be free (`openable`). */
+	/**
+	* The state after box b was opened (and the one tied to it). It must be free (`openable`). `ev` is told what happened.
+	* @param {import('./types').Board} B @param {import('./types').State} S @param {number} b @param {import('./types').Happened | null} [ev]
+	* @returns {import('./types').State}
+	*/
 	function apply(B, S, b, ev = null) {
 		const next = {
 			a: S.a.slice(),

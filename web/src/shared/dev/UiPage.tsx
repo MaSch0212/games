@@ -60,6 +60,7 @@ import { CrateWeek } from '../../crates/ui/CrateWeek';
 import { BubbleWeek } from '../../bubbles/ui/BubbleWeek';
 import { JewelWeek } from '../../jewels/ui/JewelWeek';
 import { EscapeWeek } from '../../escape/ui/EscapeWeek';
+import { MarblesWeek } from '../../marbles/ui/MarblesWeek';
 import { CombWeek } from '../../hive/ui/CombWeek';
 import { VolumeRow } from '../VolumeRow';
 import { NewsDialog } from '../WhatsNew';
@@ -108,7 +109,7 @@ const EXAMPLE: DailyGame = {
 const EXAMPLE_HUB = { game: { id: 'example', path: '/dev/ui', badges: BADGES, done: (l) => l.done, result: (l) => (l.done ? { stars: 3 } : null), tier: () => HARD, picture: () => '' } as Partial<HubGame> } as Hub;
 
 const PICK_ALL: PickGame = { id: 'overall', name: 'Overall', icon: 'podium', value: '#5' };
-const PICK_REAL = [['crates', 'Crates', 'package'], ['bubbles', 'Bubbles', 'bubbles'], ['hive', 'Hive', 'hexagon'], ['jewels', 'Jewels', 'gem'], ['escape', 'Escape', 'door-open']];
+const PICK_REAL = [['crates', 'Crates', 'package'], ['bubbles', 'Bubbles', 'bubbles'], ['hive', 'Hive', 'hexagon'], ['jewels', 'Jewels', 'gem'], ['escape', 'Escape', 'door-open'], ['marbles', 'Marbles', 'circle-dot']];
 const PICK_MADE_UP = ['Lanterns', 'Rockets', 'Bridges', 'Snowfall', 'A rather long name', 'Compass', 'Fences', 'Orbits', 'Mountains', 'Stickers', 'Footprints', 'Doors', 'Magnets', 'Hearts', 'Moonlight', 'Pickaxe', 'Palette', 'Fireworks', 'Crowns'];
 const PICK_ICONS = ['lantern', 'rocket', 'bridge', 'snowflake', 'scroll-text', 'compass', 'fence', 'orbit', 'mountain', 'sticker', 'footprints', 'door-closed', 'magnet', 'heart', 'moon', 'pickaxe', 'palette', 'party-popper', 'crown'];
 /** The first `n` of 24 games, most of them made up; some have no value, some a long one. */
@@ -413,7 +414,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     );
   } },
   { name: 'Workshop, ShelfCard (whole: /dev/ui?hub#workshop)', view: () => <ShelfParts /> },
-  { name: 'Day', view: () => <div class="ui-page-cols"><CrateWeek days={WEEK} /><BubbleWeek days={WEEK} /><CombWeek days={WEEK} /><JewelWeek days={WEEK} /><EscapeWeek days={WEEK} /></div> },
+  { name: 'Day', view: () => <div class="ui-page-cols"><CrateWeek days={WEEK} /><BubbleWeek days={WEEK} /><CombWeek days={WEEK} /><JewelWeek days={WEEK} /><EscapeWeek days={WEEK} /><MarblesWeek days={WEEK} /></div> },
   { name: 'WeekPicker', view: () => {
     const [week, setWeek] = createSignal('2026-12-21');
     return <WeekPicker weeks={[{ monday: '2026-12-21', solved: 2, onTime: 2 }, { monday: '2026-12-14', solved: 7, onTime: 5 }, { monday: '2026-12-07', solved: 7, onTime: 7 }]} value={week()} year="2026" onPick={setWeek} />;

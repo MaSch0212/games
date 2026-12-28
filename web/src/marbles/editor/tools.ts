@@ -1,0 +1,222 @@
+// What the editor's tools do to a level. The level stands on a sheet as large as a board may be, at its lower edge (the funnel is
+// there) and in the middle, all wall but for what is drawn; `cropped` is the level itself. Its trays are not drawn but dealt by
+// the app (`dealt`), so they always fit the boxes. Nothing here changes a level: each function answers a new one, or the same when nothing happens.
+import { COLORS, compile, LETTERS, MAX_BOXES, MAX_SIDE, readCover, readLane, readPart, writeCover, writePart } from '../core/board.js';
+import { dealTo } from '../core/generator.js';
+import type { BoxPart, CoverKind, CoverPart, GiverPart, Layout, Part } from '../core/types';
+
+export type FieldTool = 'box' | 'empty' | 'tube' | 'feeder' | 'gear' | 'chest' | 'erase';
+export type BoxTool = 'hidden' | 'arrow' | 'key' | 'tied' | 'geode';
+export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack';
+export type ToolId = FieldTool | BoxTool | CoverTool;
+/** Those with a picture drawn by the game: all but the eraser. */
+export type DrawnTool = Exclude<ToolId, 'erase'>;
+export const FIELD: FieldTool[] = ['box', 'empty', 'tube', 'feeder', 'gear', 'chest', 'erase'];
+export const ON_BOXES: BoxTool[] = ['hidden', 'arrow', 'key', 'tied', 'geode'];
+export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack'];
+/** Those the chosen colour is for. */
+export const COLOURED: ToolId[] = ['box', 'feeder', 'gear', 'chest', 'stack'];
+export const isTap = (id: ToolId): id is BoxTool | 'feeder' | 'gear' | 'chest' => (ON_BOXES as string[]).includes(id) || id === 'feeder' || id === 'gear' || id === 'chest';
+const isCover = (id: ToolId): id is CoverTool => (COVERS as string[]).includes(id);
+const KIND: Record<CoverTool, CoverKind> = { plate: 'p', crate: 'c', glass: 'g', chain: 'l', bolt: 'b', stack: 's' };
+
+/** Side of the sheet. */
+export const N = MAX_SIDE;
+export const COLOUR_IDS = Array.from({ length: COLORS }, (_, i) => `${i + 1}`);
+/** The least cells a board needs for Generate; the most boxes one dispenser holds. */
+export const MIN_FILL = 9, MOST_GIVEN = 9;
+const MOST_PLATE = 60, MOST_CRATE = 9;
+const xOf = (c: number) => c % N, yOf = (c: number) => Math.floor(c / N);
+const at = (l: Layout, c: number) => l.rows[yOf(c)]![xOf(c)]!;
+const put = (l: Layout, c: number, ch: string): Layout => ({ ...l, rows: l.rows.map((r, y) => (y === yOf(c) ? r.slice(0, xOf(c)) + ch + r.slice(xOf(c) + 1) : r)) });
+const partOf = (l: Layout, ch: string): Part | null => readPart(l.parts.find((p) => p[0] === ch) ?? '') as Part | null;
+export const partAt = (l: Layout, c: number) => partOf(l, at(l, c));
+const isGiver = (p: Part | null): p is GiverPart => !!p?.gives;
+/** The box in a cell, plain or not. */
+export function boxAt(l: Layout, c: number): BoxPart | null {
+  const ch = at(l, c), p = partOf(l, ch);
+  return /[1-9]/.test(ch) ? { letter: '', color: Number(ch), hidden: false, arrow: -1, key: 0, geode: false, tie: '' } : p && !isGiver(p) ? p : null;
+}
+const coversOf = (l: Layout) => l.covers.flatMap((s) => { const k = readCover(s) as CoverPart | null; return k ? [k] : []; });
+const over = (k: CoverPart, c: number) => xOf(c) >= k.x && xOf(c) < k.x + k.w && yOf(c) >= k.y && yOf(c) < k.y + k.h;
+const cellsOf = (k: Pick<CoverPart, 'x' | 'y' | 'w' | 'h'>) => Array.from({ length: k.w * k.h }, (_, i) => (k.y + Math.floor(i / k.w)) * N + k.x + (i % k.w));
+export const coverAt = (l: Layout, c: number) => coversOf(l).find((k) => over(k, c));
+
+/** Only what is on the board keeps its entry; a cover needs its cells, a double floor its boxes. (On the sheet.) */
+function tidy(l: Layout): Layout {
+  const text = l.rows.join('');
+  let parts = l.parts.filter((p) => text.includes(p[0]!));
+  parts = parts.map((s) => { const p = readPart(s) as Part; return !isGiver(p) && p.tie && !parts.some((x) => x[0] === p.tie && x.endsWith(`=${p.letter}`)) ? writePart({ ...p, tie: '' }) : s; });
+  const next = { ...l, parts };
+  return { ...next, covers: coversOf(l).filter((k) => cellsOf(k).every((c) => (k.kind === 's' ? !!boxAt(next, c) : at(next, c) !== '#'))).map(writeCover) };
+}
+/** Puts a box or a dispenser into its cell: a plain box is a digit, everything else has an entry. Null: no letter left. */
+function setPart(l: Layout, c: number, p: Part): Layout | null {
+  const plain = !isGiver(p) && !p.hidden && p.arrow < 0 && !p.key && !p.geode && !p.tie;
+  const own = partAt(l, c)?.letter, rest = l.parts.filter((x) => x[0] !== own);
+  if (plain) return tidy({ ...put(l, c, `${p.color}`), parts: rest });
+  const letter = own ?? [...LETTERS].find((x) => !l.parts.some((y) => y[0] === x));
+  return letter ? tidy({ ...put(l, c, letter), parts: [...rest, writePart({ ...p, letter })].sort() }) : null;
+}
+
+const NONE: Layout = { rows: Array.from({ length: N }, () => '#'.repeat(N)), parts: [], covers: [], lanes: [], room: 9 };
+/** What a new level starts with: a board of 4 by 4, all of it empty. */
+export const blank = (): Layout => sheetOf({ ...NONE, rows: Array.from({ length: 4 }, () => '....') });
+
+function moved(l: Layout, w: number, h: number, dx: number, dy: number): Layout {
+  const rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => l.rows[y - dy]?.[x - dx] ?? '#').join(''));
+  return { rows, parts: [...l.parts], covers: coversOf(l).map((k) => writeCover({ ...k, x: k.x + dx, y: k.y + dy })), lanes: [...l.lanes], room: l.room };
+}
+/** A level on the sheet: its last row on the last one. */
+export const sheetOf = (l: Layout): Layout => { const w = l.rows[0]?.length ?? 0; return moved(l, N, N, Math.floor((N - w) / 2), N - l.rows.length); };
+/** The level on the sheet without the wall it does not need. */
+export function cropped(l: Layout): Layout {
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let c = 0; c < N * N; c++) if (at(l, c) !== '#') { x0 = Math.min(x0, xOf(c)); x1 = Math.max(x1, xOf(c)); y0 = Math.min(y0, yOf(c)); y1 = Math.max(y1, yOf(c)); }
+  return x1 < 0 ? { ...NONE, rows: ['.'], lanes: [], room: l.room } : moved(l, x1 - x0 + 1, y1 - y0 + 1, -x0, -y0);
+}
+export const cellCount = (l: Layout) => [...l.rows.join('')].filter((ch) => ch !== '#').length;
+
+// ---- strokes ----
+
+/** What a stroke goes on doing after its first cell. */
+export type Stroke = { tool: FieldTool | CoverTool; color: number; from?: number; base?: Layout; erases?: 'cover' | 'box' | 'cell'; done?: boolean };
+export type Drawn = { level: Layout; stroke: Stroke; full?: boolean };
+
+/** Takes a cell's doubler away whole. */
+function clearCell(l: Layout, c: number, ch: string): Layout {
+  let next = l;
+  if (at(l, c) === '=') {
+    // which one is its other half: counted from the left end of the row's run
+    let left = xOf(c);
+    while (left > 0 && l.rows[yOf(c)]![left - 1] === '=') left--;
+    const mate = (xOf(c) - left) % 2 ? c - 1 : c + 1;
+    next = put(next, mate, '.');
+  }
+  return tidy(put(next, c, ch));
+}
+function drawBox(l: Layout, s: Stroke, c: number): Drawn {
+  const box = boxAt(l, c);
+  if (box?.color === s.color) return { level: l, stroke: s };
+  if (!box && boxCount(l) >= MAX_BOXES) return { level: l, stroke: s, full: true };
+  return { level: (box && setPart(l, c, { ...box, color: s.color })) || clearCell(l, c, `${s.color}`), stroke: s };
+}
+function erase(l: Layout, s: Stroke, c: number): Drawn {
+  const k = coverAt(l, c), ch = at(l, c);
+  // the first cell says what goes: covers, what stands there, or the cells
+  const erases = s.erases ?? (k ? 'cover' : ch === '#' ? undefined : ch === '.' ? 'cell' : 'box'), stroke = { ...s, erases };
+  if (erases === 'cover' && k) return { level: { ...l, covers: l.covers.filter((x) => x !== writeCover(k)) }, stroke };
+  if (erases === 'box' && ch !== '#' && ch !== '.' && !k) return { level: clearCell(l, c, '.'), stroke };
+  if (erases === 'cell' && ch === '.' && !k) return { level: clearCell(l, c, '#'), stroke };
+  return { level: l, stroke };
+}
+/** A cover of the chosen kind there is changed instead: its number, its lock, its side, the colour of a box below. */
+function changed(l: Layout, k: CoverPart, color: number, c: number, down: boolean): Layout {
+  const next = { ...k }, cycle = (n: number, by: number, most: number) => { const m = n + (down ? -by : by); return m > most ? by : m < by ? most : m; };
+  if (k.kind === 'p') next.count = cycle(k.count, 3, MOST_PLATE);
+  else if (k.kind === 'c') next.count = cycle(k.count, 1, MOST_CRATE);
+  else if (k.kind === 'l') next.key = 3 - k.key;
+  else if (k.kind === 'b') next.dir = k.w * k.h === 1 ? (k.dir + 1) % 4 : (k.dir + 2) % 4;
+  else if (k.kind === 's') { const i = cellsOf(k).indexOf(c); next.layers = k.layers.map((x, n) => (n ? x : x.slice(0, i) + color + x.slice(i + 1))); }
+  return { ...l, covers: l.covers.map((x) => (x === writeCover(k) ? writeCover(next) : x)) };
+}
+function drawCover(l: Layout, s: Stroke, c: number, first: boolean, down: boolean): Drawn {
+  if (s.done) return { level: l, stroke: s };
+  const kind = KIND[s.tool as CoverTool];
+  if (first) {
+    const k = coverAt(l, c);
+    if (k?.kind === kind) return { level: changed(l, k, s.color, c, down), stroke: { ...s, done: true } };
+  }
+  const from = s.from ?? c, base = s.base ?? l, stroke = { ...s, from, base };
+  let x = Math.min(xOf(from), xOf(c)), y = Math.min(yOf(from), yOf(c)), w = Math.abs(xOf(from) - xOf(c)) + 1, h = Math.abs(yOf(from) - yOf(c)) + 1;
+  if (kind === 'b') { if (w >= h) { y = yOf(from); h = 1; } else { x = xOf(from); w = 1; } } // a bolt is a line
+  let next = base;
+  const cells = cellsOf({ x, y, w, h });
+  for (const o of cells) if (kind === 's' ? !boxAt(next, o) : at(next, o) === '#') next = clearCell(next, o, kind === 's' ? `${s.color}` : '.');
+  const k: CoverPart = { kind, x, y, w, h, count: kind === 'p' ? 3 : kind === 'c' || kind === 'g' ? 2 : 0, key: kind === 'l' ? 1 : 0, dir: kind === 'b' ? (w > 1 ? 3 : h > 1 ? 0 : 1) : -1, layers: kind === 's' ? [`${s.color}`.repeat(w * h)] : [] };
+  const free = coversOf(next).filter((o) => !cells.some((q) => over(o, q)));
+  return { level: { ...next, covers: [...free, k].map(writeCover) }, stroke };
+}
+/** One cell of a stroke. `down`: the right button. */
+export function draw(l: Layout, s: Stroke, c: number, first: boolean, down = false): Drawn {
+  if (isCover(s.tool)) return drawCover(l, s, c, first, down);
+  switch (s.tool) {
+    case 'box': return drawBox(l, s, c);
+    case 'erase': return erase(l, s, c);
+    case 'tube': {
+      const x = Math.min(xOf(c), N - 2), a = yOf(c) * N + x;
+      if (!first || at(l, a) === '=' || at(l, a + 1) === '=') return { level: l, stroke: s };
+      return { level: tidy(put(put(l, a, '='), a + 1, '=')), stroke: s };
+    }
+    default: return { level: at(l, c) === '.' ? l : at(l, c) === '#' ? tidy(put(l, c, '.')) : l, stroke: s };
+  }
+}
+
+// ---- taps ----
+
+/** A tap with an extra; null: there is nothing there that can have it; 'full': no more fit. `down`: the right button takes back. */
+export function tap(l: Layout, tool: BoxTool | 'feeder' | 'gear' | 'chest', color: number, c: number, down = false): Layout | 'full' | null {
+  const part = partAt(l, c), giver = isGiver(part) ? part : null;
+  if (tool === 'feeder' || tool === 'gear' || tool === 'chest') {
+    if (giver?.gives === tool) {
+      if (down) return giver.colors.length > 1 ? setPart(l, c, { ...giver, colors: giver.colors.slice(0, -1) }) : clearCell(l, c, '.');
+      return giver.colors.length >= MOST_GIVEN ? 'full' : setPart(l, c, { ...giver, colors: [...giver.colors, color] });
+    }
+    return down ? null : setPart(clearCell(l, c, '.'), c, { letter: '', gives: tool, dir: tool === 'feeder' ? 2 : -1, colors: [color] }) ?? 'full';
+  }
+  if (tool === 'arrow' && giver?.gives === 'feeder') return setPart(l, c, { ...giver, dir: (giver.dir + (down ? 3 : 1)) % 4 });
+  const box = boxAt(l, c);
+  if (!box) return null;
+  const set = (p: Partial<BoxPart>) => setPart(l, c, { ...box, ...p }) ?? 'full';
+  switch (tool) {
+    case 'hidden': return set({ hidden: !box.hidden });
+    case 'geode': return set({ geode: !box.geode, tie: '' });
+    case 'arrow': { const all = [-1, 2, 3, 0, 1], i = all.indexOf(box.arrow); return set({ arrow: all[(i + (down ? 4 : 1)) % 5]! }); }
+    case 'key': { const all = [0, 3, 1, 2], i = all.indexOf(box.key); return set({ key: all[(i + (down ? 3 : 1)) % 4]! }); }
+    case 'tied': return tie(l, c, box);
+  }
+}
+/** Ties a box to the next one beside it that can be; after the last one it is loose again. */
+function tie(l: Layout, c: number, box: BoxPart): Layout | 'full' | null {
+  const near = [xOf(c) < N - 1 ? c + 1 : -1, yOf(c) < N - 1 ? c + N : -1, xOf(c) > 0 ? c - 1 : -1, yOf(c) > 0 ? c - N : -1];
+  const was = box.tie ? near.findIndex((o) => o >= 0 && at(l, o) === box.tie) : -1;
+  let base = l;
+  if (was >= 0) { base = setPart(base, near[was]!, { ...boxAt(l, near[was]!)!, tie: '' })!; base = setPart(base, c, { ...boxAt(base, c)!, tie: '' })!; }
+  if (box.geode) return null;
+  for (const o of near.slice(was + 1)) {
+    const other = o >= 0 ? boxAt(base, o) : null;
+    if (!other || other.tie || other.geode) continue;
+    // both get a letter first, then each the other's
+    const [a, b] = [...LETTERS].filter((x) => !base.parts.some((y) => y[0] === x)), mine = partAt(base, c)?.letter ?? a, its = partAt(base, o)?.letter ?? (mine === a ? b : a);
+    if (!mine || !its) return 'full';
+    const parts = base.parts.filter((p) => p[0] !== mine && p[0] !== its), rows = put(put(base, c, mine), o, its).rows;
+    return tidy({ ...base, rows, parts: [...parts, writePart({ ...boxAt(base, c)!, letter: mine, tie: its }), writePart({ ...other, letter: its, tie: mine })].sort() });
+  }
+  return was >= 0 ? base : null;
+}
+
+// ---- the trays ----
+
+/** How the trays are dealt: how many lanes, how mixed they are, whether some hide their colour or are joined. */
+export type Dealing = { lanes: number; mix: 'low' | 'mid' | 'high'; trays: 'plain' | 'veiled' | 'coupled' | 'both'; seed: number };
+const SHAKE = { low: 1, mid: 4, high: 9 };
+export const LANES = ['2', '3', '4', '5'], ROOMS = [4, 5, 6, 7, 8, 9, 10, 12, 14].map(String), MIXES = ['low', 'mid', 'high'] as const, TRAYS = ['plain', 'veiled', 'coupled', 'both'] as const;
+/** The dealing a level was made with, as far as it shows. */
+export function dealingOf(l: Layout): Dealing {
+  const all = l.lanes.flatMap((x) => readLane(x) ?? []), veiled = all.some((x) => x.hidden), coupled = all.some((x) => x.link);
+  return { lanes: l.lanes.length || 4, mix: 'mid', trays: veiled && coupled ? 'both' : veiled ? 'veiled' : coupled ? 'coupled' : 'plain', seed: 1 };
+}
+export const boxCount = (l: Layout) => { const parts = new Map(l.parts.map((p) => [p[0], readPart(p) as Part | null])); return [...l.rows.join('')].reduce((n, ch) => { const p = parts.get(ch) ?? null; return n + (/[1-9]/.test(ch) ? 1 : isGiver(p) ? p.colors.length : p ? 1 : 0); }, 0) + coversOf(l).reduce((n, k) => n + k.layers.join('').length, 0); };
+/** The sheet with trays that fit its boxes: those it has while they do (`anew`: others); none where the boxes cannot all be opened. */
+export function dealt(sheet: Layout, d: Dealing, anew = false): Layout {
+  const l = cropped(sheet);
+  if (!anew && l.lanes.length && !compile(l).errors) return sheet;
+  const r = boxCount(l) ? dealTo(l, { lanes: d.lanes, shake: SHAKE[d.mix], veiled: d.trays === 'veiled' || d.trays === 'both', coupled: d.trays === 'coupled' || d.trays === 'both' ? 2 : 0, seed: d.seed }) : { errors: ['none'] };
+  return { ...sheet, lanes: r.lanes ?? [] };
+}
+/** What is wrong with a level; why there are no trays, where there are none. */
+export function faults(l: Layout): string[] {
+  if (l.lanes.length) return (compile(l).errors as string[] | undefined) ?? [];
+  if (!boxCount(l)) return ['none'];
+  return (compile(l, { free: true }).errors as string[] | undefined) ?? ['closed'];
+}

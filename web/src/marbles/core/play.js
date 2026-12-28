@@ -162,7 +162,11 @@ const count = (B, a, n) => { const k = a[B.count] + 256 * a[B.count + 1] + n; a[
 /** @returns {import('./types').Happened} */
 export const happened = () => ({ opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [] });
 
-/** The state after box b was opened (and the one tied to it). It must be free (`openable`). */
+/**
+ * The state after box b was opened (and the one tied to it). It must be free (`openable`). `ev` is told what happened.
+ * @param {import('./types').Board} B @param {import('./types').State} S @param {number} b @param {import('./types').Happened | null} [ev]
+ * @returns {import('./types').State}
+ */
 export function apply(B, S, b, ev = null) {
   const next = { a: S.a.slice(), peak: S.peak, taps: S.taps + 1 }, tie = B.boxes[b].tie;
   open(B, next, b, cellOf(B, next, b), ev);

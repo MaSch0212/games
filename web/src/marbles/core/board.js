@@ -41,7 +41,7 @@ const BOX = /^([A-Za-z])([1-9])(\?)?([\^>v<])?(?:k([12s]))?(\*)?(?:=([A-Za-z]))?
 const COVER = /^([pcglbs])(\d)(\d)([1-8])([1-8]):(.+)$/;
 const COUNT = /^\d{1,3}$/;
 
-/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. */
+/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. @param {string} text @returns {import('./types').Part | null} */
 export function readPart(text) {
   let m = BOX.exec(text);
   if (m) return { letter: m[1], color: Number(m[2]), hidden: !!m[3], arrow: m[4] ? ARROWS.indexOf(m[4]) : -1, key: m[5] ? (m[5] === 's' ? 3 : Number(m[5])) : 0, geode: !!m[6], tie: m[7] || '' };
@@ -52,7 +52,7 @@ export const writePart = (p) => p.letter + (p.gives
   ? 'F' + (p.gives === 'gear' ? '+' : p.gives === 'chest' ? '!' : ARROWS[p.dir]) + p.colors.join('')
   : p.color + (p.hidden ? '?' : '') + (p.arrow >= 0 ? ARROWS[p.arrow] : '') + (p.key ? 'k' + (p.key === 3 ? 's' : p.key) : '') + (p.geode ? '*' : '') + (p.tie ? '=' + p.tie : ''));
 
-/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. */
+/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
 export function readCover(text) {
   const m = COVER.exec(text);
   if (!m) return null;

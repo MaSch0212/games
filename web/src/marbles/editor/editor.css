@@ -1,0 +1,6 @@
+/* Marbles' board in the shared editor (shared/edit/): the sheet that can be drawn on, and below it the trays the app deals. */
+.marbles-edit { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; cursor: crosshair; }
+.marbles-edit[data-still] { cursor: default; }
+.marbles-edit canvas { display: block; pointer-events: none; }
+.marbles-edit-playback { position: absolute; inset: 0; }
+.marbles-how { display: block; max-width: 270px; max-height: 170px; }

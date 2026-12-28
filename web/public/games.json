@@ -60,5 +60,18 @@
     "cover": "/covers/escape.webp",
     "coverLight": "/covers/escape-light.webp",
     "beta": true
+  },
+  {
+    "id": "marbles",
+    "title": "Marbles",
+    "description": "Open the boxes in the right order, so every marble finds its tray and the belt never runs over!",
+    "short": "Open boxes, fill trays, keep the belt clear.",
+    "i18n": { "de": { "description": "Öffne die Kisten in der richtigen Reihenfolge, damit jede Murmel ihre Schale findet und das Band nie überläuft!", "short": "Öffne Kisten, fülle Schalen, halte das Band frei." } },
+    "path": "/marbles",
+    "icon": "circle-dot",
+    "picture": "/game-icons/marbles.svg",
+    "cover": "/covers/marbles.webp",
+    "coverLight": "/covers/marbles-light.webp",
+    "beta": true
   }
 ]
