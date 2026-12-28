@@ -948,7 +948,7 @@ Optimal (par itself), as in Crates. The rules of every extra and why the game is
 | `classify.js` | The difficulty as one score |
 | `stars.js` | The stars of a result |
 | `generator.js` | One level: a board with its extras, opened once from below, its trays dealt in that order, then mixed and moved one by one until the score is right |
-| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra, then waves that rise |
+| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra (three small lessons, then seven levels), then waves that rise, with every extra about as often as the others |
 | `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |
 | `check.js`, `tips.js` | The editor's check and its Generate, and the next box to open (in web workers) |
 

@@ -19,7 +19,7 @@ import { workshop } from './workshop';
 
 const play = kept('marbles');
 /** Where the chapters that teach the extras end: the first level that mixes them all (core/campaign.js). */
-const INTRO = LEVELS.findIndex((l) => l.chapter === 'mixed');
+const INTRO = LEVELS.findIndex((l) => !!l.wave);
 
 export const marbles: HubGame = {
   id: 'marbles', title: t('title'), mark: t('beta'), path: '/marbles',

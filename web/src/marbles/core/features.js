@@ -1,7 +1,5 @@
 // The extras a level can have on top of plain boxes and trays, in the order the campaign teaches them.
 export const FEATURES = ['hidden', 'feeder', 'veiled', 'tied', 'arrow', 'plate', 'tube', 'chain', 'coupled', 'chest', 'crate', 'lock', 'bolt', 'stack', 'gear', 'glass', 'geode', 'gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo', 'cat'];
-/** Those the shipped campaign has: the newer ones get their chapters when it is made anew. */
-export const TAUGHT = FEATURES.slice(0, FEATURES.indexOf('gate'));
 
 /** The most extras a level of a tier has when they are drawn (index: tier). */
 export const MOST = [0, 1, 2, 3, 3, 4];

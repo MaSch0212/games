@@ -14,7 +14,7 @@ const slots = campaignSlots() as Slot[];
 test('710 slots with keys of their own: a chapter for plain boxes and per extra, then waves', () => {
   expect(slots.length).toBe(LENGTH);
   expect(new Set(slots.map((s) => s.key)).size).toBe(LENGTH);
-  expect([...new Set(slots.map((s) => s.chapter))]).toEqual([...CHAPTERS, 'mixed']);
+  expect([...new Set(slots.map((s) => s.chapter))]).toEqual([...CHAPTERS, 'waves']);
 });
 
 test('a chapter starts with three lessons that have its extra alone, and never has one that comes later', () => {
@@ -22,6 +22,13 @@ test('a chapter starts with three lessons that have its extra alone, and never h
     const own = slots.filter((s) => s.chapter === chapter), extra = c ? [chapter] : [];
     expect(own.slice(0, 3).map((s) => [s.teach, s.features]), chapter).toEqual(Array(3).fill([chapter, extra]));
     for (const s of own) expect(s.features.filter((f) => FEATURES.indexOf(f) >= c), s.key).toEqual([]);
+  }
+});
+
+test('no extra is used much more than the others, in the plan and in the levels', () => {
+  for (const all of [slots, LEVELS]) {
+    const uses = FEATURES.map((f) => all.filter((l) => l.features.includes(f)).length);
+    expect(Math.max(...uses) - Math.min(...uses), FEATURES.map((f, i) => `${f} ${uses[i]}`).join(', ')).toBeLessThanOrEqual(8);
   }
 });
 

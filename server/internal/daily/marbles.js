@@ -263,7 +263,6 @@ var gen = (function(exports) {
 		"duo",
 		"cat"
 	];
-	FEATURES.slice(0, FEATURES.indexOf("gate"));
 	/** The most extras a level of a tier has when they are drawn (index: tier). */
 	var MOST = [
 		0,

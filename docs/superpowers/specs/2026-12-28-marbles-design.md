@@ -55,8 +55,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Two-colour tray | `duo` | Takes three marbles each of two colours, in any order, and goes when both halves are full. Counts as one tray filled |
 | Cat | `cat` | Sleeps on a box, which cannot be opened, and goes one step of its trail of paw prints with every tap, there and back. An empty cell is as good to it, and marbles roll past it. When nothing but the box under it could be opened, it goes on by itself, so nobody is stuck. One a level; big and tied boxes and other covers are not on its trail. A cat, as Pim is at the crank already |
 
-The last eleven came after the campaign was made: they are in Endless, the daily and holiday levels and the editor, and get their chapters
-when the campaign is made anew (`TAUGHT` in `core/features.js`), which waits until all extras are decided.
+The last eleven came after the first campaign. It was made anew with all 28 (2026-12-28), once the owner said the list is final.
 
 Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose colour is only seen after opening them (guessing, unfair where the belt counts for the stars).
 
@@ -96,7 +95,8 @@ box, cheers at a win.
 ## Parts
 
 `web/src/marbles/` like `web/src/escape/`, `tools/marbles/`, the server's `daily/marbles.go`, `community/marbles.go`. Campaign of 710 levels: a chapter
-per extra (three lessons, nine levels), then waves. The Workshop's editor draws the board; the app deals the trays, and the player can drag them and choose their kind. Beta at first.
+per extra (three lessons, seven levels), then 21 waves of 20 levels that mix them all. Every extra is in about 40 levels (`core/campaign.js` draws those
+used least so far first), so none is seen more than the rest. The Workshop's editor draws the board; the app deals the trays, and the player can drag them and choose their kind. Beta at first.
 
 ## Format
 

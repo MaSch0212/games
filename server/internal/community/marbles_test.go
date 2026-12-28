@@ -104,7 +104,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			t.Errorf("refused %s", l.ID)
 		}
 	}
-	// and it knows every extra (eleven came after the campaign was made)
+	// and it knows every extra
 	var extras []struct{ Features []string }
 	json.Unmarshal(raw, &extras)
 	used := map[string]bool{}
@@ -116,7 +116,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			}
 		}
 	}
-	if len(used) != len(marblesFeatures)-11 {
+	if len(used) != len(marblesFeatures) {
 		t.Errorf("%d of %d extras in the campaign", len(used), len(marblesFeatures))
 	}
 }
