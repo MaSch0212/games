@@ -23,6 +23,7 @@ import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
+import { forgetWon, noteWon } from '../../shared/play/won-level';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { petted, tapDone, undone } from '../achievements';
@@ -55,12 +56,12 @@ const LEVELS_BACK = (): BackTo => ({ href: `/marbles${filterQuery()}`, label: t(
 
 /**
  * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
- * onNext: what "Next level" does (none: no such button). back: where the way back leads (the campaign's levels by
+ * onNext: what "Next level" does (none: no such button). nextHref: the address it leads to (none: the way back's). back: where the way back leads (the campaign's levels by
  * default). daily: the date of a daily challenge (a win on that day on this device is on time). builtBy: a level a player
  * built (the Workshop): it counts for no achievement, and nobody's results are shown. onDevice: a level made here
  * (Endless): the server does not know it, so it has no results of others.
  */
-export function Game(props: { def: MarblesLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: BackTo; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
+export function Game(props: { def: MarblesLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextHref?: () => string; nextLabel?: string; back?: BackTo; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def;
   const navigate = useNavigate();
   const session = createSession(def), { B } = session;
@@ -180,6 +181,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   }
   function restart() {
     stopJingle();
+    forgetWon();
     if (session.taps()) sfx('restart');
     clearTimeout(winTimer); clearTimeout(lostTimer);
     input?.cancel();
@@ -221,6 +223,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
     setNote(null);
     const made = session.made(), tipped = tipsTaken() > 0, hadBadge = save.flawless(def.id), hadOptimal = save.optimal(def.id), { par } = def, { three } = limits;
     const r = save.recordWin(def, made, session.usedUndo(), tipped, !!props.daily && props.daily === localToday(now()));
+    noteWon(props.nextHref?.() ?? way.href);
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
     if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });

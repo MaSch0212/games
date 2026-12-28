@@ -54,6 +54,7 @@ test('every box open: the win has three stars and both badges, and is kept', asy
   const win = await screen.findByRole('dialog', {}, { timeout: 3000 });
   within(win).getByRole('img', { name: 'Flawless' });
   expect([save.isDone(two), save.flawless('test'), save.optimal('test')]).toEqual([true, true, true]);
+  expect(JSON.parse(localStorage.getItem('games.won')!)).toEqual(['/marbles/level/1', '/marbles']);
   fireEvent.click(within(win).getByRole('button', { name: /^Next level/ }));
   expect(next).toHaveBeenCalled();
 });
