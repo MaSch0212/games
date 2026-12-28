@@ -5,7 +5,7 @@ import * as account from '../shared/account';
 import { save } from '../crates/state/save';
 import { setVolume } from '../shared/audio';
 import { previewHoliday } from '../shared/holiday';
-import { clicksSwapped, colourShapes, dpadShown, leftHanded, setClicksSwapped, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { clicksSwapped, colourShapes, dpadShown, leftHanded, setClicksSwapped, setColourShapes, setDpadShown, setLeftHanded, setTouchSwitch, touchSwitch } from '../shared/prefs';
 import { addTime } from '../shared/playtime';
 import { QuestionHost } from '../shared/ui/Question';
 
@@ -99,7 +99,11 @@ test('what only one game has is in a card of its own: Crates\' arrow buttons and
   expect(clicksSwapped()).toBe(true);
   games.getByText('Now: left click for empty, right click for honey.');
   expect(JSON.parse(localStorage.getItem('games.crates.prefs')!)).toMatchObject({ dpad: true, swapClicks: true });
-  setDpadShown(false); setClicksSwapped(false);
+  const finger = games.getByRole('switch', { name: 'Hive: switch for your finger' });
+  expect(finger.getAttribute('aria-checked')).toBe('true'); // on until it is turned off
+  fireEvent.click(finger);
+  expect(touchSwitch()).toBe(false);
+  setDpadShown(false); setClicksSwapped(false); setTouchSwitch(true);
 });
 
 test('the shapes on colours are off until they are turned on, and are kept', () => {

@@ -11,6 +11,7 @@
 
 /* what a tap says: honey or empty. The knob carries the cell a tap says now; on its side it stands on end */
 .hive-say { all: unset; box-sizing: border-box; position: relative; display: block; width: 128px; height: 56px; border: 2px solid #8a5a12; border-radius: 999px; background: linear-gradient(#f7b733, #d9860c); box-shadow: 0 4px 0 var(--ui-edge), 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(0, 0, 0, 0.3); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s; }
+.hive-say[hidden] { display: none; }
 .hive-say.empty { border-color: #a07936; background: linear-gradient(#3a2819, #4d3624); }
 .hive-say:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 3px; }
 .hive-say .sw-track { position: absolute; inset: 0; }
@@ -23,13 +24,13 @@
 .hive-say .sw-end { position: absolute; top: 50%; translate: 0 -50%; opacity: 0.8; }
 .hive-say .sw-end.honey { left: 14px; }
 .hive-say .sw-end.empty { right: 14px; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say { width: 60px; height: 122px; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-knob { left: 4px; top: 3px; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say.empty .sw-knob { translate: 0 64px; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end { left: 50%; right: auto; translate: -50% 0; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end.honey { top: 16px; }
-:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end.empty { top: auto; bottom: 16px; }
-:is([data-play="tablet"], [data-play="tablet-side"]) .hive-say { zoom: 1.36; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say { width: 60px; height: 122px; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say .sw-knob { left: 4px; top: 3px; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say.empty .sw-knob { translate: 0 64px; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say .sw-end { left: 50%; right: auto; translate: -50% 0; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say .sw-end.honey { top: 16px; }
+:is([data-play="phone-side"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say .sw-end.empty { top: auto; bottom: 16px; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .hive-say { zoom: 1.36; }
 @media (prefers-reduced-motion: reduce) { .hive-say, .hive-say .sw-knob, .hive-say .hive-chip { transition: none; } }
 
 .hive-note { position: fixed; z-index: 3; }

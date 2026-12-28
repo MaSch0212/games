@@ -5,16 +5,17 @@ import { createSignal } from 'solid-js';
 const KEY = 'games.crates.prefs';
 /**
  * dpad: the arrow buttons shown; leftHanded: the most used buttons and the arrows on the left (else the right); shapes: each
- * colour has a shape as well; swapClicks: Hive's left and right mouse button trade places.
+ * colour has a shape as well; swapClicks: Hive's left and right mouse button trade places;
+ * touchSwitch: Hive's Honey/Empty switch also beside a mouse, where there is a touch screen (on until it is turned off).
  */
-type Prefs = { dpad: boolean; leftHanded: boolean; shapes: boolean; swapClicks: boolean };
+type Prefs = { dpad: boolean; leftHanded: boolean; shapes: boolean; swapClicks: boolean; touchSwitch: boolean };
 
 const read = (): Prefs => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)!);
-    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true, shapes: s.shapes === true, swapClicks: s.swapClicks === true };
+    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true, shapes: s.shapes === true, swapClicks: s.swapClicks === true, touchSwitch: s.touchSwitch !== false };
   } catch { /* ignore */ }
-  return { dpad: false, leftHanded: false, shapes: false, swapClicks: false };
+  return { dpad: false, leftHanded: false, shapes: false, swapClicks: false, touchSwitch: true };
 };
 const [prefs, setPrefs] = createSignal<Prefs>(read());
 
@@ -37,7 +38,15 @@ export const setColourShapes = (on: boolean) => set({ shapes: on });
 /** Hive with a mouse: the left button says empty and the right one honey (else the other way round). Set in the settings and in Hive's help. */
 export const clicksSwapped = () => prefs().swapClicks;
 export const setClicksSwapped = (on: boolean) => set({ swapClicks: on });
+/**
+ * Hive's Honey/Empty switch also where a mouse is the main way to play, if the screen can be touched as well (a tablet with its
+ * keyboard): a finger has no right button. Set in the settings.
+ */
+export const touchSwitch = () => prefs().touchSwitch;
+export const setTouchSwitch = (on: boolean) => set({ touchSwitch: on });
 
+/** The screen can be touched, whether or not that is the main way to play. */
+export const touchable = () => typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
 /** A touch screen is the main way to play: swipes instead of keys, and the arrow buttons can be shown. */
 export const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 /** The tutorial that explains the controls of this device. */

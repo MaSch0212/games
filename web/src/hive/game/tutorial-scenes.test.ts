@@ -79,6 +79,7 @@ describe('the Controls pages', () => {
     for (const lang of Object.values(STRINGS) as Record<string, string>[])
       for (const id of CONTROLS) {
         expect(lang[`ctl.${id}.title`], id).toBeTruthy();
+        expect(lang['ctl.open.both']).toBeTruthy();
         for (const k of ['ctl.open.mouse', 'ctl.said.honey', 'ctl.said.empty']) expect(lang[`${k}.swapped`], k).toBeTruthy();
         // (with a mouse the first page lists the keys instead of small print)
         for (const k of ['mouse', 'touch', 'more.touch', ...(id === 'open' ? [] : ['more.mouse'])]) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();

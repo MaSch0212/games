@@ -21,7 +21,7 @@ const under = (s: Spot, cells: Room[]) => cells.filter((c) => c.right > s.left &
 export function placeNote(p: Place, height: (width: number) => number, cells: Room[]): { left: number; top: number; width: number } {
   const { win, room, sign } = p, width = noteWidth(p), low = win.height - Math.max(room.bottom, 0), high = height(width);
   const at = (left: number, top: number, w = width, h = high) => ({ left: Math.round(left), top: Math.round(Math.max(8, top)), width: w, bottom: Math.max(8, top) + h });
-  const right = win.width - width - 24, beside = rightOfSign(p) ? sign.right + GAP : EDGE;
+  const right = win.width - room.right - width - 24, beside = rightOfSign(p) ? sign.right + GAP : EDGE;
   const spots = p.layout === 'desktop' ? [at(right, room.top + 204), at(right, low - high - 24), at(right, room.top + 16)]
     : p.layout === 'phone-side' ? [at(room.left + EDGE, 8), at(room.left + EDGE, win.height - high - 8)]
     : [at(beside, sign.bottom - high), at(beside, room.top + 8)];

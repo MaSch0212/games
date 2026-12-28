@@ -8,7 +8,7 @@ import { techniquesOf } from '../core/tips.js';
 import { LEVELS } from '../levels';
 import { featuresOn } from './features-on';
 import { exampleKey, examplesFor } from './guide-scenes.js';
-import { setClicksSwapped } from '../../shared/prefs';
+import { setClicksSwapped, setTouchSwitch } from '../../shared/prefs';
 import { setTesting } from '../../crates/state/testing';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
@@ -28,8 +28,8 @@ vi.mock('./renderer.js', async (all) => ({
 const { Game } = await import('./Game');
 
 const def = LEVELS[0], board = parse(def);
-let touch = true;
-vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') && touch, addEventListener() {}, removeEventListener() {} }));
+let touch = true, both = false; // both: a mouse first, and a screen that can be touched
+vi.stubGlobal('matchMedia', (q: string) => ({ matches: (q.includes('coarse') && touch) || (q.includes('any-pointer') && both), addEventListener() {}, removeEventListener() {} }));
 watchLayout();
 const size = (w: number, h: number, t: boolean) => { touch = t; Object.assign(window, { innerWidth: w, innerHeight: h }); window.dispatchEvent(new Event('resize')); };
 beforeEach(() => {
@@ -192,6 +192,25 @@ test('with the mouse buttons swapped the right one says honey and the left one e
     canvas.dispatchEvent(new PointerEvent('pointerdown', at)); canvas.dispatchEvent(new PointerEvent('pointerup', at));
     expect(progress.load(def)!.mistakes).toBe(0); // honey, as the switch says
   } finally { setClicksSwapped(false); }
+});
+
+test('with a mouse the switch is there only if the screen can be touched too, and not when the settings turn it off', async () => {
+  size(1440, 900, false);
+  await open();
+  expect(screen.queryByRole('switch')).toBeNull();
+  cleanup();
+  both = true;
+  try {
+    await open();
+    fireEvent.pointerDown(screen.getByRole('switch'), { button: 0 });
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    drawn.hit = { kind: 'cell', c: caps().find((c) => !board.honey[c]) };
+    const canvas = document.querySelector('canvas')!, at = { pointerId: 1, pointerType: 'touch', button: 0, clientX: 5, clientY: 5, isPrimary: true, bubbles: true };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', at)); canvas.dispatchEvent(new PointerEvent('pointerup', at));
+    expect(progress.load(def)!.mistakes).toBe(0); // empty, as the switch says
+    setTouchSwitch(false);
+    expect(screen.queryByRole('switch')).toBeNull();
+  } finally { both = false; setTouchSwitch(true); }
 });
 
 test('signed in, the win goes to the server before the results of others are asked for', async () => {

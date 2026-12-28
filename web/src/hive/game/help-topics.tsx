@@ -3,7 +3,7 @@
 import { For, Show } from 'solid-js';
 import { type HelpCard, type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
-import { clicksSwapped, leftHanded, setClicksSwapped, setLeftHanded } from '../../shared/prefs';
+import { clicksSwapped, leftHanded, setClicksSwapped, setLeftHanded, touchable, touchSwitch } from '../../shared/prefs';
 import { TIERS } from '../core/classify.js';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
@@ -47,6 +47,7 @@ const controlCard = (id: string, short = false): HelpCard => ({
   body: () => (
     <>
       <p>{t(`ctl.${id}.${hand()}${id === 'open' && !touchScreen() && clicksSwapped() ? '.swapped' : ''}`)}</p>
+      <Show when={id === 'open' && !touchScreen() && touchable() && touchSwitch()}><p>{t('ctl.open.both')}</p></Show>
       <Show when={!short}>
         {id === 'open' && !touchScreen() ? (
           <>

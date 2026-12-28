@@ -143,7 +143,7 @@ function Name(props: { level: PlayLevel; fits: (name: { full: () => void; fit: (
 
 /**
  * `values`: `Value`s; `meter`: a row of its own on a phone (Bubbles' stars); `tools`: `Tool`s, the most used one last;
- * `bar`: `Tool`s only a desktop's bar has (Restart); `center`: between More and the tools (Hive's switch); `pad`: arrow
+ * `bar`: `Tool`s only a desktop's bar has (Restart); `center`: between More and the tools, on a desktop where a tablet on its side has it (Hive's switch); `pad`: arrow
  * buttons; `again`: a `RestartTool`, beside More; `under`: the board lies under everything (Hive's, which can be moved), and `onRoom` says how much is taken at
  * each edge; `paused`: the clock stands, so the numbers are lit, also over the drawer.
  */

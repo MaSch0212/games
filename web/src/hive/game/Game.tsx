@@ -7,7 +7,7 @@ import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { playLayout } from '../../shared/layout';
 import { mine } from '../state/mine';
-import { clicksSwapped, leftHanded } from '../../shared/prefs';
+import { clicksSwapped, leftHanded, touchable, touchSwitch } from '../../shared/prefs';
 import { wardrobe } from '../../crates/state/outfit';
 import { testing } from '../../crates/state/testing';
 import { signInEnabled } from '../../shared/account';
@@ -463,6 +463,8 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   const DEAD = 80;
   let flipped = -DEAD;
   const press = (e: PointerEvent) => { const now = performance.now(); if (e.button !== 0 || now - flipped < DEAD) return; flipped = now; flip(); };
+  // a mouse has two buttons for it; a finger on the same screen has none
+  const noSwitch = () => desktop() && !(touchSwitch() && touchable());
   const saying = () => t(mode() === 'honey' ? 'modeHoney' : 'modeEmpty');
 
   return (
@@ -474,7 +476,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
           value={clock(shownSec())} usual="59:59" sub={`/ ${clock(def.par)}`} onClick={desktop() || !started() || finished() ? undefined : () => setMenu(true)} />
       </>}
       bar={<><Show when={!cleared()}><Unlight /></Show><Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} other={t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} /></>}
-      center={<button type="button" role="switch" class="hive-say" data-sfx="none" aria-checked={mode() === 'empty'} aria-disabled={allFound() ? 'true' : undefined} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
+      center={<button type="button" role="switch" class="hive-say" hidden={noSwitch()} data-sfx="none" aria-checked={mode() === 'empty'} aria-disabled={allFound() ? 'true' : undefined} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
         classList={{ empty: mode() === 'empty' }} onPointerDown={press} onClick={(e) => { if (e.detail === 0) flip(); }}><ModeTrack /></button>}
       tools={<>
         <Show when={!cleared() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>

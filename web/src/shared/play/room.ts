@@ -5,12 +5,12 @@ import type { Layout } from '../layout';
 export type Room = { top: number; right: number; bottom: number; left: number };
 const BAR = 88; // px: the desktop's bar (play-frame.css)
 
-/** `boxes`: what stands over the board. Upright they are at the top and the bottom, on its side in two columns. */
+/** `boxes`: what stands over the board. Upright they are at the top and the bottom, on its side in two columns; below a desktop's bar at the side. */
 export function roomOf(boxes: Room[], win: { width: number; height: number }, layout: Layout): Room {
   const room = { top: layout === 'desktop' ? BAR : 0, right: 0, bottom: 0, left: 0 };
   for (const b of boxes) {
     if (b.right <= b.left || b.bottom <= b.top) continue;
-    if (layout.endsWith('-side')) {
+    if (layout.endsWith('-side') || (layout === 'desktop' && b.top >= BAR)) {
       if (b.left + b.right < win.width) room.left = Math.max(room.left, b.right); else room.right = Math.max(room.right, win.width - b.left);
     } else if (b.top + b.bottom < win.height) room.top = Math.max(room.top, b.bottom); else room.bottom = Math.max(room.bottom, win.height - b.top);
   }

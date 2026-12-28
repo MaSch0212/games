@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { noteWidth, placeFound, placeNote } from './note-place';
+import { noteWidth, type Place, placeFound, placeNote } from './note-place';
 
 const box = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height });
 const phone = { layout: 'phone' as const, win: { width: 390, height: 844 }, room: { top: 60, right: 0, bottom: 74, left: 0 }, sign: box(10, 700, 110, 48) };
@@ -46,4 +46,10 @@ test('all honey found: the card stands at the top, or where it covers fewer of t
   expect(placeFound(phone, 70, 366, [])).toBe(68);
   expect(placeFound(phone, 70, 366, [box(160, 80, 40, 40)])).toBe(620); // over the sign
   expect(placeFound(phone, 70, 366, [box(160, 80, 40, 40), box(160, 640, 40, 40), box(200, 640, 40, 40)])).toBe(68);
+});
+
+test('a desktop with the Honey/Empty switch at the right edge: the note stands left of it', () => {
+  const p: Place = { layout: 'desktop', win: { width: 1368, height: 800 }, room: { top: 88, right: 110, bottom: 0, left: 0 }, sign: { left: 5, top: 520, right: 172, bottom: 604 } };
+  const { left, width } = placeNote(p, () => 180, []);
+  expect(left + width).toBeLessThanOrEqual(1368 - 110);
 });

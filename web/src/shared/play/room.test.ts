@@ -13,6 +13,11 @@ test('on its side: the columns left and right of it', () => {
   expect(roomOf(boxes, { width: 844, height: 390 }, 'phone-side')).toEqual({ top: 0, right: 78, bottom: 0, left: 156 });
 });
 
+test('a desktop: a switch at the edge takes from the side, a wide window has more there', () => {
+  expect(roomOf([box(36, 22, 90, 44), box(1322, 706, 82, 166)], { width: 1440, height: 900 }, 'desktop')).toEqual({ top: 88, right: 118, bottom: 0, left: 0 });
+  expect(roomOf([box(36, 706, 82, 166)], { width: 1440, height: 900 }, 'desktop')).toEqual({ top: 88, right: 0, bottom: 0, left: 118 });
+});
+
 test('a desktop: below the bar, and what is not there does not count', () => {
   expect(roomOf([box(36, 22, 90, 44), box(0, 0, 0, 0)], { width: 1440, height: 900 }, 'desktop')).toEqual({ top: 88, right: 0, bottom: 0, left: 0 });
 });

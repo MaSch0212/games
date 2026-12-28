@@ -241,7 +241,9 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 [data-play="desktop"] .ui-play::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 88px; box-sizing: border-box; background: linear-gradient(var(--ui-bar-top), var(--ui-bar-bottom)); border-bottom: 1px solid var(--ui-bar-line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 [data-play="desktop"] .ui-play-foot { align-items: center; gap: var(--gap); }
 [data-play="desktop"] .ui-play-more { order: 1; }
-[data-play="desktop"] .ui-play-center { display: none; }
+/* (not in the bar: where a tablet on its side has it, for a finger on a screen that has a mouse too) */
+[data-play="desktop"] .ui-play-center { position: fixed; top: 24px; bottom: 28px; right: 28px; height: fit-content; margin-block: auto; }
+[data-play="desktop"] [data-hand="left"] .ui-play-center { right: auto; left: 28px; top: 86px; } /* (its column starts below the way back) */
 [data-play="desktop"] .ui-play-info { gap: 26px; }
 [data-play="desktop"] .ui-play-level { flex: 0 1 auto; }
 [data-play="desktop"] .ui-play-meter { align-self: center; width: clamp(180px, 21vw, 300px); }
