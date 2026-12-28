@@ -934,7 +934,8 @@ A sorting puzzle: tap a box, and its nine marbles roll through the funnel onto t
 marbles of its colour, then makes room for the next one. What finds no tray stays on the belt, and when more is left than it
 has room for, the level is lost. A box can only be opened once its way down is free. There is no clock, and undo is
 free and unlimited. A level's result is the most marbles that lay on the belt after a tap; par is the fewest the solver found. Three stars
-allow three marbles more than par, two stars six or 60 % (`core/stars.js`, and `marblesStars` on the server); the badges are Flawless and
+reach two thirds of the way from par to a full belt, two stars mean it was never full (`core/stars.js`, and `marblesStars` on the server). A bar in the belt's
+middle shows how full it is, with a star at each limit that goes out once it is passed. A tap on the lanes (or V) shows every tray to come (`game/TraysDialog.tsx`). The badges are Flawless and
 Optimal (par itself), as in Crates. The rules of every extra and why the game is as it is:
 `docs/superpowers/specs/2026-12-28-marbles-design.md`.
 
@@ -948,7 +949,7 @@ Optimal (par itself), as in Crates. The rules of every extra and why the game is
 | `classify.js` | The difficulty as one score |
 | `stars.js` | The stars of a result |
 | `generator.js` | One level: a board with its extras, opened once from below, its trays dealt in that order, then mixed and moved one by one until the score is right |
-| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra (three small lessons, then seven levels), then waves that rise, with every extra about as often as the others |
+| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots, built like Hive's: an introduction of 150 levels that is never Hard (ten plain levels, then per extra three small lessons and two levels), then waves of 20 that start from Easy again and rise, with every extra about as often as the others |
 | `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |
 | `check.js`, `tips.js` | The editor's check and its Generate, and the next box to open (in web workers) |
 

@@ -17,10 +17,12 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 - **The belt's pace** (`PACE` and `hurry` in `game/run.ts`) is the original's, measured in its videos frame by frame: 7.5 places a second, 10 at most with
   several boxes at once, some four seconds a round. Beyond that ours hurries only for a heap of four boxes or more and after five seconds, so nobody waits for it: a tap rests after 4 s (half of them), 7 s (nine of ten).
 - **The result is how full the belt ever was** (marbles left on it after a tap, the most of the whole game): every level takes the same
-  number of taps, so taps say nothing. Par is the lowest the solver knows. Three stars reach three
-  marbles above par, two stars six or 60 % (`core/stars.js`); Flawless is three stars without undo or a tip, Optimal par itself without them.
-  Marbles stay on the belt in threes, so with Crates' limits (a fifth above par) three stars already meant par on 566 of the 710 levels, and Optimal said the
-  same as Flawless. For a while Swift (Flawless within a target time) stood in its place, but it asked for haste where the stars ask for care, so the
+  number of taps, so taps say nothing. Par is the lowest the solver knows. Three stars reach
+  two thirds of the way from par to a full belt, two stars mean the belt was never full; a step is three marbles at least, as they lie on the belt in threes
+  (`core/stars.js`). Flawless is three stars without undo or a tip, Optimal par itself without them. At first three stars reached three marbles above par, but
+  the solver knows every tray and a player does not: on level 9 nobody simulated got them (2026-12-28). So the limits are wider, stand on the belt as two stars that go
+  out, and a tap on the lanes shows every tray to come, a mystery tray still as a `?`.
+  For a while Swift (Flawless within a target time) stood in its place, but it asked for haste where the stars ask for care, so the
   owner dropped the clock (2026-12-28). A lower number is better, so the server treats it as Crates' moves.
 - Undo is free and unlimited.
 
@@ -94,8 +96,10 @@ box, cheers at a win.
 
 ## Parts
 
-`web/src/marbles/` like `web/src/escape/`, `tools/marbles/`, the server's `daily/marbles.go`, `community/marbles.go`. Campaign of 710 levels: a chapter
-per extra (three lessons, seven levels), then 21 waves of 20 levels that mix them all. Every extra is in about 40 levels (`core/campaign.js` draws those
+`web/src/marbles/` like `web/src/escape/`, `tools/marbles/`, the server's `daily/marbles.go`, `community/marbles.go`. Campaign of 710 levels, built like Hive's:
+an introduction of 150 levels that is never Hard (ten plain levels, then a chapter per extra: three lessons, two levels that get a little harder from chapter to chapter),
+then 28 waves of 20 levels that mix them all and start from Easy again: Hard from level 209, Expert from 310, Master from 589. Before, every chapter went up to Hard,
+the first at level 9, which was too much too soon (the owner, 2026-12-28); a simulated player won 79 % of the first 30 levels then, 98 % now. Every extra is in about 40 levels (`core/campaign.js` draws those
 used least so far first), so none is seen more than the rest. The Workshop's editor draws the board; the app deals the trays, and the player can drag them and choose their kind. Beta at first.
 
 ## Format

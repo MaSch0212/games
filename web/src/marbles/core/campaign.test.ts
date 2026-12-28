@@ -25,6 +25,15 @@ test('a chapter starts with three lessons that have its extra alone, and never h
   }
 });
 
+test('the introduction is never Hard; the main part starts from Easy again, with Expert and Master late', () => {
+  const start = slots.findIndex((s) => s.wave), at = (tier: number) => slots.findIndex((s) => s.tier === tier) / LENGTH;
+  expect(start).toBe(150);
+  expect(Math.max(...slots.slice(0, start).map((s) => s.tier))).toBe(2);
+  expect(slots.slice(0, 40).every((s) => s.tier === 1)).toBe(true);
+  expect(slots[start]!.tier).toBe(1);
+  expect(at(4)).toBeGreaterThan(0.4); expect(at(5)).toBeGreaterThan(0.75);
+});
+
 test('no extra is used much more than the others, in the plan and in the levels', () => {
   for (const all of [slots, LEVELS]) {
     const uses = FEATURES.map((f) => all.filter((l) => l.features.includes(f)).length);
