@@ -25,6 +25,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/db"
 	"github.com/MaSch0212/games/server/internal/devseed"
+	"github.com/MaSch0212/games/server/internal/feedback"
 	"github.com/MaSch0212/games/server/internal/versions"
 )
 
@@ -76,6 +77,10 @@ func run(port, dataDir, webDir string, dev bool) error {
 		return err
 	}
 	signIn.Dev = dev // a test sign-in, with no provider to set up
+	reports, err := feedback.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -118,6 +123,18 @@ func run(port, dataDir, webDir string, dev bool) error {
 		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), cmp.Or(signIn.PublicURL, "this address (test sign-in)"))
 	} else {
 		log.Printf("sign-in off: no provider configured")
+	}
+	accounts.Feedback = reports
+	if reports != nil {
+		go func() { // GitHub may be out of reach just now: players find out when they send something, the log says it here
+			if err := reports.Check(ctx); err != nil {
+				log.Printf("feedback: the GitHub App cannot post to %s: %v", reports.Repo, err)
+			} else {
+				log.Printf("feedback goes to github.com/%s", reports.Repo)
+			}
+		}()
+	} else {
+		log.Printf("feedback off: no GitHub App configured")
 	}
 
 	server := &http.Server{

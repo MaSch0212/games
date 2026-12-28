@@ -17,6 +17,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/daily"
+	"github.com/MaSch0212/games/server/internal/feedback"
 	"github.com/MaSch0212/games/server/internal/games"
 	"github.com/MaSch0212/games/server/internal/leaderboard"
 	"github.com/MaSch0212/games/server/internal/scores"
@@ -42,6 +43,10 @@ type Service struct {
 	// enough for hundreds of players behind it after that
 	activityLimit *limiter
 
+	// Feedback posts what players report as GitHub issues; nil: there is no feedback. Set before Routes (feedback.go).
+	Feedback                      *feedback.Client
+	feedbackLimit, feedbackPerDay *limiter
+
 	// the admins' statistics as last made (adminStats)
 	statsMu   sync.Mutex
 	stats     *stats.Report
@@ -54,7 +59,8 @@ func New(d *sql.DB, c Config) *Service {
 }
 
 func newService(d *sql.DB, c Config, ends map[string]endpoints, client *http.Client) *Service {
-	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev, activityLimit: newLimiter(2000, 5)}
+	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev, activityLimit: newLimiter(2000, 5),
+		feedbackLimit: newLimiter(5, 5.0/3600), feedbackPerDay: newLimiter(50, 50.0/86400)}
 }
 
 // Enabled lists the configured providers.
@@ -68,6 +74,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	})
 	// time played comes from every device, signed in or not (internal/stats)
 	mux.HandleFunc("POST /api/activity", s.activity)
+	s.feedbackRoutes(mux)
 	if len(s.enabled) == 0 {
 		return
 	}
