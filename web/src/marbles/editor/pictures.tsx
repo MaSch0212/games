@@ -21,7 +21,8 @@ const OF: Record<DrawnTool, (c: number) => Part> = {
   hidden: () => shut('2?'), arrow: () => one('5>'), key: () => one('1ks'), geode: () => shut('2*'),
   tied: () => [{ rows: ['....', '.AB.', '....'], parts: ['A1=B', 'B2=A'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   plate: () => cover('p1111:9'), crate: () => cover('c1111:3'), glass: () => cover('g1111:2'), chain: () => [{ rows: ['....', '.22.', '4444'], covers: ['l1121:1'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
-  bolt: () => [{ rows: ['....', '.22.', '4444'], covers: ['b1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }], stack: (c) => [{ rows: ['...', '.2.', '...'], covers: [`s1111:${c}`] }, ONE],
+  bolt: () => [{ rows: ['....', '.22.', '4444'], covers: ['b1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }], chameleon: () => [{ rows: ['....', '.AB.', '....'], parts: ['A1~', 'B2~'] }, ONE], big: () => [{ rows: ['....', '.2-.', '....'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
+  gate: () => cover('d1111:x'), parcel: (c) => cover(`k1111:${c}2`), stack: (c) => [{ rows: ['...', '.2.', '...'], covers: [`s1111:${c}`] }, ONE],
 };
 const NOTHING: Layout = { rows: [], parts: [], covers: [], lanes: [], room: 9 };
 export const toolPicture = (id: DrawnTool, color: number) => { const [l, box] = OF[id](color); return levelPicture({ ...NOTHING, ...l }, 52, 52, box); };

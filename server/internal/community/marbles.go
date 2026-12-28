@@ -26,14 +26,14 @@ const (
 )
 
 var (
-	marblesBox   = regexp.MustCompile(`^[A-Za-z][1-9]\??[\^>v<]?(k[12s])?\*?(=[A-Za-z])?$`)
+	marblesBox   = regexp.MustCompile(`^[A-Za-z][1-9]\??[\^>v<]?(k[12s])?~?\*?(=[A-Za-z])?$`)
 	marblesGiver = regexp.MustCompile(`^[A-Za-z]F[\^>v<+!][1-9]{1,9}$`)
-	// a plate, a crate or glass with its count, a chain with its key, a bolt along its line
-	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|b\d\d(1[1-8]:[\^v]|[1-8]1:[><]))$`)
+	// a plate, a crate or glass with its count, a chain with its key, a bolt along its line, a gate, a parcel with its colour and count
+	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|b\d\d(1[1-8]:[\^v]|[1-8]1:[><])|d\d\d[1-8][1-8]:[xo]|k\d\d[1-8][1-8]:[1-9][1-9])$`)
 	// a double floor with its layers
 	marblesFloor    = regexp.MustCompile(`^s\d\d[1-8][1-8]:[1-9]+(/[1-9]+){0,3}$`)
 	marblesLane     = regexp.MustCompile(`^([?!]?[1-9][a-z]?)*$`)
-	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode"}
+	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode", "gate", "chameleon", "big", "parcel"}
 )
 
 // MarblesCheck is what the app's solver found for a level. Status as in Check; when "ok": how full the belt gets at
@@ -139,7 +139,7 @@ func validMarbles(rows, parts, covers, lanes []string, room int) bool {
 			return false
 		}
 		for _, c := range row {
-			if !strings.ContainsRune("#.=123456789", c) && !letters[c] {
+			if !strings.ContainsRune("#.=-|123456789", c) && !letters[c] {
 				return false
 			}
 		}
@@ -176,6 +176,16 @@ func marblesTraysIn(lane string) (n int) {
 	return n
 }
 
+// part is what stands for a letter on the board, or "".
+func (l MarblesLevel) part(letter byte) string {
+	for _, p := range l.Parts {
+		if p[0] == letter {
+			return p
+		}
+	}
+	return ""
+}
+
 // playable tells what a draft may still lack: a box, every entry of parts on the board once, doublers two cells wide,
 // covers side by side on the board, and as many trays of each colour as its boxes fill. l is valid.
 func (l MarblesLevel) playable() bool {
@@ -204,6 +214,18 @@ func (l MarblesLevel) playable() bool {
 			c := row[x]
 			switch {
 			case c == '#' || c == '.':
+			case c == '-' || c == '|': // the other half of a big box: as many marbles again
+				of := at(x-1, y)
+				if c == '|' {
+					of = at(x, y-1)
+				}
+				if p := l.part(of); p != "" && p[1] != 'F' {
+					of = p[1]
+				}
+				if of < '1' || of > '9' || at(x, y+1) == '=' {
+					return false
+				}
+				need[of-'0'] += marblesSets
 			case c == '=':
 				if x++; at(x, y) != '=' {
 					return false

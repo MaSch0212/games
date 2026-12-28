@@ -7,19 +7,19 @@ import type { BoxPart, CoverKind, CoverPart, GiverPart, Layout, Part } from '../
 import type { TrayTool } from './trays';
 
 export type FieldTool = 'box' | 'empty' | 'tube' | 'feeder' | 'gear' | 'chest' | 'erase';
-export type BoxTool = 'hidden' | 'arrow' | 'key' | 'tied' | 'geode';
-export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack';
+export type BoxTool = 'hidden' | 'arrow' | 'key' | 'tied' | 'geode' | 'chameleon' | 'big';
+export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack' | 'gate' | 'parcel';
 export type ToolId = FieldTool | BoxTool | CoverTool | TrayTool;
 /** Those with a picture of a little level: all but the eraser and the tray tools. */
 export type DrawnTool = Exclude<ToolId, 'erase' | TrayTool>;
 export const FIELD: FieldTool[] = ['box', 'empty', 'tube', 'feeder', 'gear', 'chest', 'erase'];
-export const ON_BOXES: BoxTool[] = ['hidden', 'arrow', 'key', 'tied', 'geode'];
-export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack'];
+export const ON_BOXES: BoxTool[] = ['hidden', 'arrow', 'key', 'tied', 'geode', 'chameleon', 'big'];
+export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack', 'gate', 'parcel'];
 /** Those the chosen colour is for. */
-export const COLOURED: ToolId[] = ['box', 'feeder', 'gear', 'chest', 'stack'];
+export const COLOURED: ToolId[] = ['box', 'feeder', 'gear', 'chest', 'stack', 'parcel'];
 export const isTap = (id: ToolId): id is BoxTool | 'feeder' | 'gear' | 'chest' => (ON_BOXES as string[]).includes(id) || id === 'feeder' || id === 'gear' || id === 'chest';
 const isCover = (id: ToolId): id is CoverTool => (COVERS as string[]).includes(id);
-const KIND: Record<CoverTool, CoverKind> = { plate: 'p', crate: 'c', glass: 'g', chain: 'l', bolt: 'b', stack: 's' };
+const KIND: Record<CoverTool, CoverKind> = { plate: 'p', crate: 'c', glass: 'g', chain: 'l', bolt: 'b', stack: 's', gate: 'd', parcel: 'k' };
 
 /** Side of the sheet. */
 export const N = MAX_SIDE;
@@ -36,15 +36,19 @@ const isGiver = (p: Part | null): p is GiverPart => !!p?.gives;
 /** The box in a cell, plain or not. */
 export function boxAt(l: Layout, c: number): BoxPart | null {
   const ch = at(l, c), p = partOf(l, ch);
-  return /[1-9]/.test(ch) ? { letter: '', color: Number(ch), hidden: false, arrow: -1, key: 0, geode: false, tie: '' } : p && !isGiver(p) ? p : null;
+  return /[1-9]/.test(ch) ? { letter: '', color: Number(ch), hidden: false, arrow: -1, key: 0, swap: false, geode: false, tie: '' } : p && !isGiver(p) ? p : null;
 }
+/** The other cell of a big box, or -1; the cell a big box is written in, for either of its two. */
+export const halfOf = (l: Layout, c: number) => (xOf(c) < N - 1 && at(l, c + 1) === '-' ? c + 1 : yOf(c) < N - 1 && at(l, c + N) === '|' ? c + N : -1);
+const wholeOf = (l: Layout, c: number) => (at(l, c) === '-' ? c - 1 : at(l, c) === '|' ? c - N : c);
 const coversOf = (l: Layout) => l.covers.flatMap((s) => { const k = readCover(s) as CoverPart | null; return k ? [k] : []; });
 const over = (k: CoverPart, c: number) => xOf(c) >= k.x && xOf(c) < k.x + k.w && yOf(c) >= k.y && yOf(c) < k.y + k.h;
 const cellsOf = (k: Pick<CoverPart, 'x' | 'y' | 'w' | 'h'>) => Array.from({ length: k.w * k.h }, (_, i) => (k.y + Math.floor(i / k.w)) * N + k.x + (i % k.w));
 export const coverAt = (l: Layout, c: number) => coversOf(l).find((k) => over(k, c));
 
-/** Only what is on the board keeps its entry; a cover needs its cells, a double floor its boxes. (On the sheet.) */
+/** Only what is on the board keeps its entry; half a box is none; a cover needs its cells, a double floor its boxes. (On the sheet.) */
 function tidy(l: Layout): Layout {
+  for (let c = 0; c < N * N; c++) if ('-|'.includes(at(l, c)) && !boxAt(l, wholeOf(l, c))) l = put(l, c, '.');
   const text = l.rows.join('');
   let parts = l.parts.filter((p) => text.includes(p[0]!));
   parts = parts.map((s) => { const p = readPart(s) as Part; return !isGiver(p) && p.tie && !parts.some((x) => x[0] === p.tie && x.endsWith(`=${p.letter}`)) ? writePart({ ...p, tie: '' }) : s; });
@@ -55,7 +59,7 @@ function tidy(l: Layout): Layout {
 }
 /** Puts a box or a dispenser into its cell: a plain box is a digit, everything else has an entry. Null: no letter left. */
 function setPart(l: Layout, c: number, p: Part): Layout | null {
-  const plain = !isGiver(p) && !p.hidden && p.arrow < 0 && !p.key && !p.geode && !p.tie;
+  const plain = !isGiver(p) && !p.hidden && p.arrow < 0 && !p.key && !p.swap && !p.geode && !p.tie;
   const own = partAt(l, c)?.letter, rest = l.parts.filter((x) => x[0] !== own);
   if (plain) return tidy({ ...put(l, c, `${p.color}`), parts: rest });
   const letter = own ?? [...LETTERS].find((x) => !l.parts.some((y) => y[0] === x));
@@ -82,9 +86,11 @@ export const cellCount = (l: Layout) => [...l.rows.join('')].filter((ch) => ch !
 export type Stroke = { tool: FieldTool | CoverTool; color: number; from?: number; base?: Layout; erases?: 'cover' | 'box' | 'cell'; done?: boolean };
 export type Drawn = { level: Layout; stroke: Stroke; full?: boolean };
 
-/** Takes a cell's doubler away whole. */
+/** Takes a cell's doubler or big box away whole. */
 function clearCell(l: Layout, c: number, ch: string): Layout {
-  let next = l;
+  let next = wholeOf(l, c) === c ? l : put(l, wholeOf(l, c), '.');
+  const half = halfOf(l, c);
+  if (half >= 0) next = put(next, half, '.');
   if (at(l, c) === '=') {
     // which one is its other half: counted from the left end of the row's run
     let left = xOf(c);
@@ -95,6 +101,7 @@ function clearCell(l: Layout, c: number, ch: string): Layout {
   return tidy(put(next, c, ch));
 }
 function drawBox(l: Layout, s: Stroke, c: number): Drawn {
+  c = wholeOf(l, c);
   const box = boxAt(l, c);
   if (box?.color === s.color) return { level: l, stroke: s };
   if (!box && boxCount(l) >= MAX_BOXES) return { level: l, stroke: s, full: true };
@@ -114,6 +121,8 @@ function changed(l: Layout, k: CoverPart, color: number, c: number, down: boolea
   const next = { ...k }, cycle = (n: number, by: number, most: number) => { const m = n + (down ? -by : by); return m > most ? by : m < by ? most : m; };
   if (k.kind === 'p') next.count = cycle(k.count, 3, MOST_PLATE);
   else if (k.kind === 'c') next.count = cycle(k.count, 1, MOST_CRATE);
+  else if (k.kind === 'd') next.shut = !k.shut;
+  else if (k.kind === 'k') { if (k.color !== color) next.color = color; else next.count = cycle(k.count, 1, MOST_CRATE); }
   else if (k.kind === 'l') next.key = 3 - k.key;
   else if (k.kind === 'b') next.dir = k.w * k.h === 1 ? (k.dir + 1) % 4 : (k.dir + 2) % 4;
   else if (k.kind === 's') { const i = cellsOf(k).indexOf(c); next.layers = k.layers.map((x, n) => (n ? x : x.slice(0, i) + color + x.slice(i + 1))); }
@@ -131,8 +140,9 @@ function drawCover(l: Layout, s: Stroke, c: number, first: boolean, down: boolea
   if (kind === 'b') { if (w >= h) { y = yOf(from); h = 1; } else { x = xOf(from); w = 1; } } // a bolt is a line
   let next = base;
   const cells = cellsOf({ x, y, w, h });
+  if (kind === 's') for (const o of cells) if (wholeOf(next, o) !== o) next = tidy(put(next, o, `${s.color}`)); // a floor lies under boxes of one place
   for (const o of cells) if (kind === 's' ? !boxAt(next, o) : at(next, o) === '#') next = clearCell(next, o, kind === 's' ? `${s.color}` : '.');
-  const k: CoverPart = { kind, x, y, w, h, count: kind === 'p' ? 3 : kind === 'c' || kind === 'g' ? 2 : 0, key: kind === 'l' ? 1 : 0, dir: kind === 'b' ? (w > 1 ? 3 : h > 1 ? 0 : 1) : -1, layers: kind === 's' ? [`${s.color}`.repeat(w * h)] : [] };
+  const k: CoverPart = { kind, x, y, w, h, count: kind === 'p' ? 3 : kind === 'c' || kind === 'g' || kind === 'k' ? 2 : 0, color: kind === 'k' ? s.color : 0, shut: kind === 'd', key: kind === 'l' ? 1 : 0, dir: kind === 'b' ? (w > 1 ? 3 : h > 1 ? 0 : 1) : -1, layers: kind === 's' ? [`${s.color}`.repeat(w * h)] : [] };
   const free = coversOf(next).filter((o) => !cells.some((q) => over(o, q)));
   return { level: { ...next, covers: [...free, k].map(writeCover) }, stroke };
 }
@@ -155,6 +165,7 @@ export function draw(l: Layout, s: Stroke, c: number, first: boolean, down = fal
 
 /** A tap with an extra; null: there is nothing there that can have it; 'full': no more fit. `down`: the right button takes back. */
 export function tap(l: Layout, tool: BoxTool | 'feeder' | 'gear' | 'chest', color: number, c: number, down = false): Layout | 'full' | null {
+  c = wholeOf(l, c);
   const part = partAt(l, c), giver = isGiver(part) ? part : null;
   if (tool === 'feeder' || tool === 'gear' || tool === 'chest') {
     if (giver?.gives === tool) {
@@ -169,11 +180,22 @@ export function tap(l: Layout, tool: BoxTool | 'feeder' | 'gear' | 'chest', colo
   const set = (p: Partial<BoxPart>) => setPart(l, c, { ...box, ...p }) ?? 'full';
   switch (tool) {
     case 'hidden': return set({ hidden: !box.hidden });
-    case 'geode': return set({ geode: !box.geode, tie: '' });
+    case 'geode': return halfOf(l, c) >= 0 ? null : set({ geode: !box.geode, swap: false, tie: '' });
+    case 'chameleon': return halfOf(l, c) >= 0 ? null : set({ swap: !box.swap, geode: false });
+    case 'big': return grow(l, c, box);
     case 'arrow': { const all = [-1, 2, 3, 0, 1], i = all.indexOf(box.arrow); return set({ arrow: all[(i + (down ? 4 : 1)) % 5]! }); }
     case 'key': { const all = [0, 3, 1, 2], i = all.indexOf(box.key); return set({ key: all[(i + (down ? 3 : 1)) % 4]! }); }
     case 'tied': return tie(l, c, box);
   }
+}
+/** Makes a box two places large, to the right, then down, then one again; null: there is no room for either. */
+function grow(l: Layout, c: number, box: BoxPart): Layout | null {
+  const was = halfOf(l, c), base = was < 0 ? l : put(l, was, '.'), below = (o: number) => yOf(o) < N - 1 && at(base, o + N) === '=', over = (o: number) => { const k = coverAt(base, o); return k && writeCover(k); };
+  if (box.geode || box.swap || box.tie || below(c)) return null;
+  const fits = (o: number) => over(o) === over(c) && coverAt(base, c)?.kind !== 's' && !below(o) && ('.#'.includes(at(base, o)) || (!!boxAt(base, o) && halfOf(base, o) < 0));
+  const right = xOf(c) < N - 1 && was < 0 && fits(c + 1), down = yOf(c) < N - 1 && was !== c + N && fits(c + N);
+  if (!right && !down) return was < 0 ? null : tidy(base);
+  return tidy(right ? put(base, c + 1, '-') : put(base, c + N, '|'));
 }
 /** Ties a box to the next one beside it that can be; after the last one it is loose again. */
 function tie(l: Layout, c: number, box: BoxPart): Layout | 'full' | null {
@@ -181,10 +203,10 @@ function tie(l: Layout, c: number, box: BoxPart): Layout | 'full' | null {
   const was = box.tie ? near.findIndex((o) => o >= 0 && at(l, o) === box.tie) : -1;
   let base = l;
   if (was >= 0) { base = setPart(base, near[was]!, { ...boxAt(l, near[was]!)!, tie: '' })!; base = setPart(base, c, { ...boxAt(base, c)!, tie: '' })!; }
-  if (box.geode) return null;
+  if (box.geode || halfOf(l, c) >= 0) return null;
   for (const o of near.slice(was + 1)) {
     const other = o >= 0 ? boxAt(base, o) : null;
-    if (!other || other.tie || other.geode) continue;
+    if (!other || other.tie || other.geode || halfOf(base, o) >= 0) continue;
     // both get a letter first, then each the other's
     const [a, b] = [...LETTERS].filter((x) => !base.parts.some((y) => y[0] === x)), mine = partAt(base, c)?.letter ?? a, its = partAt(base, o)?.letter ?? (mine === a ? b : a);
     if (!mine || !its) return 'full';

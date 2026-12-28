@@ -82,6 +82,31 @@ describe('taps', () => {
     expect(stroke(l, 'erase', 1, [at(1, 3)]).parts).toEqual([]);
     expect(tap(stroke(blank(), 'box', 1, [at(0, 0)]), 'tied', 1, at(0, 0))).toBeNull();
   });
+  it('make a box big, to the right, down and one again; it goes whole', () => {
+    let l = tap(two, 'big', 1, at(1, 3)) as Layout;
+    expect(cropped(l).rows[3]).toBe('11-.');
+    expect(cropped(stroke(l, 'box', 4, [at(2, 3)])).rows[3]).toBe('14-.');
+    expect(cropped(stroke(l, 'erase', 1, [at(2, 3)])).rows[3]).toBe('1...');
+    expect(tap(l, 'geode', 1, at(2, 3))).toBeNull();
+    expect(faults(cropped(dealt(l, PLAIN)))).toEqual([]);
+    l = tap(l, 'big', 1, at(2, 3)) as Layout; // (nothing is below the last row)
+    expect(l).toEqual(two);
+    const up = stroke(blank(), 'box', 1, [at(0, 0)]), right = tap(up, 'big', 1, at(0, 0)) as Layout, down = tap(right, 'big', 1, at(0, 0)) as Layout;
+    expect([cropped(right).rows.slice(0, 2), cropped(down).rows.slice(0, 2)]).toEqual([['1-..', '....'], ['1...', '|...']]);
+    expect(tap(down, 'big', 1, at(0, 0))).toEqual(up);
+  });
+  it('chameleons, and what a tap changes on a gate and a parcel', () => {
+    const l = tap(tap(two, 'chameleon', 1, at(0, 3)) as Layout, 'chameleon', 1, at(1, 3)) as Layout;
+    expect(l.parts).toEqual(['A1~', 'B1~']);
+    let g = stroke(two, 'gate', 1, [at(0, 3)]);
+    expect(cropped(g).covers).toEqual(['d0311:x']);
+    g = stroke(g, 'gate', 1, [at(0, 3)]);
+    expect(cropped(g).covers).toEqual(['d0311:o']);
+    let k = stroke(two, 'parcel', 1, [at(0, 3)]);
+    k = stroke(k, 'parcel', 1, [at(0, 3)]);
+    expect(cropped(k).covers).toEqual(['k0311:13']);
+    expect(cropped(stroke(k, 'parcel', 2, [at(0, 3)])).covers).toEqual(['k0311:23']);
+  });
   it('fill a dispenser and turn it; an extra needs a box', () => {
     let l = tap(blank(), 'feeder', 2, at(1, 1)) as Layout;
     l = tap(l, 'feeder', 3, at(1, 1)) as Layout;

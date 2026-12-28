@@ -8,7 +8,7 @@ import { aside, drawFloor, room } from '../../crates/game/paint.js';
 import { colourShapes } from '../../shared/prefs';
 import { theme } from '../../shared/theme';
 import { compile, readCover, readLane, readPart } from '../core/board.js';
-import { filled, openable, start } from '../core/play.js';
+import { colorOf, filled, openable, start } from '../core/play.js';
 import type { Board, CoverKind, Layout, State } from '../core/types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -28,31 +28,35 @@ const COPPER = ['#ffd2b0', '#f08a4b', '#c4602a', '#75340f'] as const;
 export const METAL = [STEEL, GOLD, COPPER, STEEL] as const;
 const INK = '#1b2130';
 
-export type ViewBox = { box: number; cell: number; color: number; hidden: boolean; free: boolean; arrow: number; key: number; geode: boolean; tie: number; under: number[] };
+export type ViewBox = { box: number; cell: number; color: number; hidden: boolean; free: boolean; arrow: number; key: number; geode: boolean; tie: number; under: number[]; /** a big box: its other half is to the right (1) or below (2) */ big: Big; /** a chameleon: the colour it gets when another box is opened; 0: none any more */ next: number; swap: boolean };
+export type Big = 0 | 1 | 2;
 export type ViewGiver = { kind: 'feeder' | 'gear' | 'chest'; cell: number; dir: number; left: number[] };
-/** `left`: what it still counts; `lines`: bolts and chains lie along their longer side. */
-export type ViewCover = { kind: CoverKind; x: number; y: number; w: number; h: number; left: number; key: number; dir: number };
+/** `left`: what it still counts; a gate: how far it is shut, 0 to 1; `lines`: bolts and chains lie along their longer side. */
+export type ViewCover = { kind: CoverKind; x: number; y: number; w: number; h: number; left: number; key: number; dir: number; color: number };
 /** A double floor: `next`: the colours waiting right below its places, in reading order; `pits`: its places that are empty already, where they can be seen. */
 export type ViewFloor = { x: number; y: number; w: number; h: number; next: number[]; pits: number[] };
 export type ViewTray = { color: number; hidden: boolean; lock: boolean; lane: number; other: number };
 /** What is drawn. `lanes` whole, `pos`: the number of the tray at the front of each. */
 export type View = { W: number; H: number; room: number; wall: ArrayLike<number>; tubes: number[]; boxes: ViewBox[]; givers: ViewGiver[]; covers: ViewCover[]; floors: ViewFloor[]; lanes: ViewTray[][]; pos: number[]; known?: boolean };
 
+/** Where the other half of box b is. */
+export const bigOf = (B: Board, b: number): Big => { const x = B.boxes[b]!; return x.half < 0 ? 0 : x.half - x.cell === B.W ? 2 : 1; };
 /** A board in play, as it stands. `done`: trays filled, where the show is behind the rules. */
 export function viewOf(B: Board, S: State, done = filled(B, S)): View {
   const a = S.a, open = new Set(openable(B, S).map((o) => o.box)), boxes: ViewBox[] = [], over = B.over;
+  const swaps = B.swaps.filter((_, i) => a[B.hue + i]), nextOf = (b: number) => { const i = swaps.indexOf(b); return i < 0 || swaps.length < 2 ? 0 : colorOf(B, S, swaps[(i + swaps.length - 1) % swaps.length]!); };
   for (let c = 0; c < B.n; c++) {
     const b = a[B.cells + c]! - 2;
     if (b < 0) continue;
     const box = B.boxes[b]!, k = over[c]! ? B.covers[over[c]! - 1]! : null, at = k ? k.cells.indexOf(c) : -1, left = k?.kind === 's' ? a[B.cov + over[c]! - 1]! : 0;
-    boxes.push({ box: b, cell: c, color: box.color, hidden: box.hidden && !open.has(b), free: open.has(b), arrow: box.arrow, key: box.key, geode: box.geode, tie: box.tie >= 0 ? a.indexOf(box.tie + 2, B.cells) - B.cells : -1, under: k ? k.layers.slice(k.layers.length - left).map((l) => Number(l[at])) : [] });
+    boxes.push({ box: b, cell: c, color: colorOf(B, S, b), big: bigOf(B, b), swap: box.swap >= 0, next: nextOf(b), hidden: box.hidden && !open.has(b), free: open.has(b), arrow: box.arrow, key: box.key, geode: box.geode, tie: box.tie >= 0 ? a.indexOf(box.tie + 2, B.cells) - B.cells : -1, under: k ? k.layers.slice(k.layers.length - left).map((l) => Number(l[at])) : [] });
   }
   return {
     W: B.W, H: B.H, room: B.room, wall: B.wall, tubes: tubesOf(B.tube), boxes,
     givers: B.givers.flatMap((g, i) => (a[B.cells + g.cell] ? [{ kind: g.kind, cell: g.cell, dir: g.dir, left: g.colors.slice(a[B.giv + i]!) }] : [])),
     covers: B.covers.flatMap((k, i) => {
       const left = k.kind === 'p' ? Math.max(0, k.count - done) : a[B.cov + i]!;
-      return k.kind === 's' || !left ? [] : [{ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left, key: k.key, dir: k.dir }];
+      return k.kind === 's' || (!left && k.kind !== 'd') ? [] : [{ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left, key: k.key, dir: k.dir, color: k.color }];
     }),
     floors: B.covers.flatMap((k, i) => {
       const left = a[B.cov + i]!;
@@ -70,7 +74,7 @@ export function viewOfLayout(l: Layout, known = false): View {
   for (const s of l.covers) {
     const k = readCover(s);
     if (!k) continue;
-    if (k.kind !== 's') { covers.push({ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left: k.count || 1, key: k.key, dir: k.dir }); continue; }
+    if (k.kind !== 's') { covers.push({ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left: k.kind === 'd' ? Number(k.shut) : k.count || 1, key: k.key, dir: k.dir, color: k.color }); continue; }
     floors.push({ x: k.x, y: k.y, w: k.w, h: k.h, next: [...k.layers[0]!].map(Number), pits: [] });
     for (let i = 0; i < k.w * k.h; i++) under.set((k.y + Math.floor(i / k.w)) * W + k.x + (i % k.w), k.layers.map((x: string) => Number(x[i])));
   }
@@ -78,13 +82,15 @@ export function viewOfLayout(l: Layout, known = false): View {
   if (board.errors) board = compile(l, { free: true });
   if (!board.errors) { const S = start(board); free = new Set(openable(board, S).map((o) => o.cell)); }
   for (let c = 0; c < text.length; c++) {
-    const ch = text[c]!, plain = { box: boxes.length, cell: c, hidden: false, free: free.has(c), arrow: -1, key: 0, geode: false, tie: -1, under: under.get(c) ?? [] };
+    const ch = text[c]!, plain = { box: boxes.length, cell: c, hidden: false, free: free.has(c), arrow: -1, key: 0, geode: false, tie: -1, under: under.get(c) ?? [], big: ((c % W < W - 1 && text[c + 1] === '-') ? 1 : text[c + W] === '|' ? 2 : 0) as Big, next: 0, swap: false };
     if (/[1-9]/.test(ch)) { boxes.push({ ...plain, color: Number(ch) }); continue; }
     const p = parts.get(ch);
     if (!p) continue;
     if (p.gives) givers.push({ kind: p.gives, cell: c, dir: p.dir, left: p.colors });
-    else boxes.push({ ...plain, color: p.color, hidden: p.hidden && (known || !free.has(c)), arrow: p.arrow, key: p.key, geode: p.geode, tie: p.tie ? text.indexOf(p.tie) : -1 });
+    else boxes.push({ ...plain, color: p.color, hidden: p.hidden && (known || !free.has(c)), arrow: p.arrow, key: p.key, geode: p.geode, swap: p.swap, tie: p.tie ? text.indexOf(p.tie) : -1 });
   }
+  const swaps = boxes.filter((b) => b.swap);
+  if (swaps.length > 1) swaps.forEach((b, i) => { b.next = swaps[(i || swaps.length) - 1]!.color; });
   const lanes: ViewTray[][] = l.lanes.map((x) => (readLane(x) ?? []).map((t) => ({ color: t.color, hidden: t.hidden, lock: t.lock, lane: -1, other: -1, link: t.link }))) as never;
   lanes.forEach((x, i) => x.forEach((t) => { const link = (t as { link?: string }).link; if (link) lanes.forEach((y, k) => y.forEach((o, m) => { if (k !== i && (o as { link?: string }).link === link) { t.lane = k; t.other = m; } })); }));
   return { W, H, room: l.room, wall: Array.from(text, (ch) => (ch === '#' ? 1 : 0)), tubes: tubesOf(Array.from(text, (ch) => (ch === '=' ? 1 : 0))), boxes, givers, covers, floors, lanes, pos: lanes.map(() => 0), known };
@@ -181,8 +187,8 @@ export const NINE: [number, number][] = [0, 1, 2].flatMap((y) => [0, 1, 2].map((
 export const IN_BOX = 0.122;
 
 /** A block standing in a cell: its shadow, its front side and its top. The top's rectangle in px. */
-function block(ctx: Ctx, t: number, tones: readonly string[], under: number[] = [], w = 1) {
-  const m = EDGE * t, D = DEPTH * t, bw = w * t - 2 * m, bh = t - 2 * m - D, r = 0.13 * t, more = Math.min(3, under.length) * 0.055 * t;
+function block(ctx: Ctx, t: number, tones: readonly string[], under: number[] = [], w = 1, tall = 1) {
+  const m = EDGE * t, D = DEPTH * t, bw = w * t - 2 * m, bh = tall * t - 2 * m - D, r = 0.13 * t, more = Math.min(3, under.length) * 0.055 * t;
   ctx.fillStyle = theme() === 'dark' ? 'rgba(0,0,0,.4)' : 'rgba(35,45,75,.28)'; rounded(ctx, m, m + D + 0.05 * t, bw + 0.03 * t, bh + 0.02 * t, r); ctx.fill();
   under.slice(0, 3).reverse().forEach((c, i, all) => { ctx.fillStyle = TONES[c]![2]; rounded(ctx, m, m + D - (i * more) / all.length, bw, bh, r); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(m + r * 0.4, m + D - (i * more) / all.length + bh - Math.max(1, 0.012 * t), bw - r * 0.8, Math.max(1, 0.012 * t)); });
   const y = m - more, front = more ? D * 0.6 : D;
@@ -192,9 +198,9 @@ function block(ctx: Ctx, t: number, tones: readonly string[], under: number[] = 
 }
 
 /** A box in the cell at (0, 0): shut with its lid, or free, its nine marbles in sight. */
-export function drawBox(ctx: Ctx, b: Pick<ViewBox, 'color' | 'hidden' | 'free' | 'arrow' | 'key' | 'geode'> & { under?: number[] }, t: number, known = false) {
+export function drawBox(ctx: Ctx, b: Pick<ViewBox, 'color' | 'hidden' | 'free' | 'arrow' | 'key' | 'geode'> & Partial<Pick<ViewBox, 'under' | 'big' | 'next' | 'swap'>>, t: number, known = false) {
   if (b.geode) { geode(ctx, b.color, t); return; }
-  const tones = b.hidden && !known ? TONES[0]! : TONES[b.color]!, [light, base, dark, edge] = tones, p = block(ctx, t, tones, b.under);
+  const tones = b.hidden && !known ? TONES[0]! : TONES[b.color]!, [light, base, dark, edge] = tones, wide = b.big === 1 ? 2 : 1, tall = b.big === 2 ? 2 : 1, p = block(ctx, t, tones, b.under, wide, tall);
   const line = Math.max(1, 0.02 * t);
   if (b.free) {
     ctx.fillStyle = down(ctx, p.y, p.y + p.h, light, base); rounded(ctx, p.x, p.y, p.w, p.h, p.r); ctx.fill();
@@ -202,19 +208,33 @@ export function drawBox(ctx: Ctx, b: Pick<ViewBox, 'color' | 'hidden' | 'free' |
     ctx.fillStyle = down(ctx, p.y, p.y + p.h, edge, dark); rounded(ctx, p.x + q, p.y + q, p.w - 2 * q, p.h - 2 * q, p.r * 0.7); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.28)'; rounded(ctx, p.x + q, p.y + q, p.w - 2 * q, 0.09 * t, p.r * 0.5); ctx.fill();
     const dy = p.y - EDGE * t;
-    for (const [x, y] of NINE) drawMarble(ctx, b.color, x * t, y * t + dy, IN_BOX * t);
+    for (let k = 0; k < (b.big ? 2 : 1); k++) for (const [x, y] of NINE) drawMarble(ctx, b.color, (x + (k && wide > 1 ? 1 : 0)) * t, (y + (k && tall > 1 ? 1 : 0)) * t + dy, IN_BOX * t);
   } else {
     ctx.fillStyle = down(ctx, p.y, p.y + p.h, light, base); rounded(ctx, p.x, p.y, p.w, p.h, p.r); ctx.fill();
     const q = 0.075 * t; // the lid's raised middle
     ctx.fillStyle = down(ctx, p.y, p.y + p.h, base, dark); rounded(ctx, p.x + q, p.y + q, p.w - 2 * q, p.h - 2 * q, p.r * 0.75); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = line; rounded(ctx, p.x + q, p.y + q, p.w - 2 * q, p.h - 2 * q, p.r * 0.75); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.16)'; rounded(ctx, p.x + q * 1.5, p.y + q * 1.4, p.w - 3 * q, p.h * 0.28, p.r * 0.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; rounded(ctx, p.x + q * 1.5, p.y + q * 1.4, p.w - 3 * q, (p.h * 0.28) / tall, p.r * 0.5); ctx.fill();
+    if (b.big) { ctx.strokeStyle = edge; ctx.globalAlpha = 0.45; ctx.lineWidth = 0.05 * t; ctx.beginPath(); if (wide > 1) { ctx.moveTo(t, p.y + q); ctx.lineTo(t, p.y + p.h - q); } else { ctx.moveTo(p.x + q, p.y + p.h / 2); ctx.lineTo(p.x + p.w - q, p.y + p.h / 2); } ctx.stroke(); ctx.globalAlpha = 1; }
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2, pale = b.color === 9 || b.color === 3 ? 'rgba(70,52,10,.7)' : 'rgba(255,255,255,.85)';
     if (b.hidden) write(ctx, '?', known ? p.x + p.w * 0.8 : cx, known ? p.y + p.h * 0.27 : cy, (known ? 0.32 : 0.56) * t, '#fff', edge);
-    if ((!b.hidden || known) && b.arrow < 0) sign(ctx, b.color, cx, cy, 0.36 * t, pale);
+    if ((!b.hidden || known) && b.arrow < 0) { if (b.big) badge(ctx, cx, cy, 0.24 * t, '×2', '#fff', edge); sign(ctx, b.color, cx - (wide - 1) * 0.55 * t, cy - (tall - 1) * 0.5 * t, 0.36 * t, pale); }
   }
+  if (b.swap && (!b.hidden || known)) chameleon(ctx, b.next ?? 0, t);
   if (b.arrow >= 0) arrow(ctx, p.x + p.w / 2, p.y + p.h / 2, b.arrow, t);
   if (b.key) { const [x, y] = b.arrow >= 0 ? [0.76, 0.27] : [0.7, 0.66]; ctx.fillStyle = 'rgba(12,16,26,.72)'; ctx.beginPath(); ctx.arc(x * t, y * t, 0.2 * t, 0, TAU); ctx.fill(); drawKey(ctx, x * t, y * t, 0.3 * t, b.key); }
+}
+/** A chameleon's corner: two arrows that go round, and in them the colour it gets next. */
+function chameleon(ctx: Ctx, next: number, t: number) {
+  const x = 0.27 * t, y = 0.25 * t, r = 0.185 * t;
+  ctx.fillStyle = '#1b2130'; ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, TAU); ctx.fill();
+  if (next) drawMarble(ctx, next, x, y, r * 0.56);
+  ctx.strokeStyle = ctx.fillStyle = next ? '#fff' : '#7c88a1'; ctx.lineWidth = 0.035 * t; ctx.lineCap = 'butt';
+  for (const a of [0, Math.PI]) {
+    ctx.beginPath(); ctx.arc(x, y, r * 0.84, a + 0.35, a + 2.35); ctx.stroke();
+    ctx.save(); ctx.translate(x + Math.cos(a + 2.45) * r * 0.84, y + Math.sin(a + 2.45) * r * 0.84); ctx.rotate(a + 2.45 + Math.PI / 2);
+    ctx.beginPath(); ctx.moveTo(0.075 * t, 0); ctx.lineTo(-0.035 * t, -0.06 * t); ctx.lineTo(-0.035 * t, 0.06 * t); ctx.fill(); ctx.restore();
+  }
 }
 function arrow(ctx: Ctx, x: number, y: number, dir: number, t: number) {
   ctx.save(); ctx.translate(x, y); ctx.rotate((dir * Math.PI) / 2); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -339,6 +359,34 @@ export function drawCover(ctx: Ctx, k: ViewCover, t: number) {
     write(ctx, String(k.left), cx, cy - 0.06 * t, big * 1.75, '#fff', '#39425a');
     ctx.fillStyle = '#39425a'; rounded(ctx, cx - 0.21 * t, cy + big * 0.72, 0.42 * t, 0.14 * t, 0.04 * t); ctx.fill();
     ctx.fillStyle = '#fff'; for (const x of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(cx + x * 0.12 * t, cy + big * 0.72 + 0.07 * t, 0.042 * t, 0, TAU); ctx.fill(); }
+  } else if (k.kind === 'd') {
+    // bars that come down from a rail; open, only their tips show
+    const n = Math.round(k.w * 3.4), long = 0.16 * t + k.left * (h - 0.34 * t), at = (i: number) => ((i + 0.5) / n) * w;
+    ctx.strokeStyle = GOLD[3]; ctx.lineWidth = 0.07 * t; rounded(ctx, 0.035 * t, 0.035 * t, w - 0.07 * t, h - 0.07 * t, r); ctx.stroke();
+    ctx.strokeStyle = GOLD[1]; ctx.lineWidth = 0.03 * t; rounded(ctx, 0.035 * t, 0.035 * t, w - 0.07 * t, h - 0.07 * t, r); ctx.stroke();
+    if (k.left) { ctx.fillStyle = `rgba(14,18,32,${0.42 * k.left})`; rounded(ctx, 0.07 * t, 0.07 * t, w - 0.14 * t, h - 0.14 * t, r * 0.7); ctx.fill(); }
+    for (let i = 0; i < n; i++) {
+      const x = at(i);
+      ctx.fillStyle = STEEL[3]; rounded(ctx, x - 0.062 * t, 0.06 * t, 0.124 * t, long + 0.03 * t, 0.04 * t); ctx.fill();
+      const g = ctx.createLinearGradient(x - 0.045 * t, 0, x + 0.045 * t, 0); g.addColorStop(0, STEEL[1]); g.addColorStop(0.4, '#fff'); g.addColorStop(1, STEEL[2]);
+      ctx.fillStyle = g; rounded(ctx, x - 0.042 * t, 0.06 * t, 0.084 * t, long, 0.03 * t); ctx.fill();
+    }
+    if (k.left > 0.6) for (let y = 0.55; y < k.h - 0.2; y += 0.62) { ctx.fillStyle = STEEL[3]; ctx.fillRect(0.08 * t, y * t, w - 0.16 * t, 0.1 * t); ctx.fillStyle = STEEL[1]; ctx.fillRect(0.08 * t, y * t, w - 0.16 * t, 0.06 * t); }
+    ctx.fillStyle = GOLD[3]; rounded(ctx, 0.02 * t, 0.01 * t, w - 0.04 * t, 0.17 * t, 0.06 * t); ctx.fill();
+    ctx.fillStyle = down(ctx, 0, 0.15 * t, GOLD[0], GOLD[1]); rounded(ctx, 0.04 * t, 0.02 * t, w - 0.08 * t, 0.11 * t, 0.05 * t); ctx.fill();
+  } else if (k.kind === 'k') {
+    const [light, base, dark, edge] = TONES[k.color]!, band = 0.2 * t;
+    lid(['#ead2ac', '#cfa877', '#a67c4c', '#6b4a26']);
+    ctx.save(); rounded(ctx, m, m - 0.02 * t, w - 2 * m, h - 2 * m - D, r); ctx.clip();
+    for (const [x, y, bw, bh] of [[cx - band / 2, 0, band, h], [0, cy - band / 2, w, band]] as const) { ctx.fillStyle = dark; ctx.fillRect(x - 0.02 * t, y - 0.02 * t, bw + 0.04 * t, bh + 0.04 * t); ctx.fillStyle = base; ctx.fillRect(x, y, bw, bh); ctx.fillStyle = light; ctx.globalAlpha = 0.5; if (bw < bh) ctx.fillRect(x + band * 0.18, y, band * 0.16, bh); else ctx.fillRect(x, y + band * 0.18, bw, band * 0.16); ctx.globalAlpha = 1; }
+    ctx.restore();
+    // a box of that colour, and how many of them
+    const s = big * 1.45;
+    ctx.fillStyle = edge; rounded(ctx, cx - s, cy - s + 0.07 * t, 2 * s, 2 * s, 0.1 * t); ctx.fill();
+    ctx.fillStyle = down(ctx, cy - s, cy + s, light, base); rounded(ctx, cx - s, cy - s, 2 * s, 2 * s, 0.1 * t); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, 0.04 * t); ctx.stroke();
+    sign(ctx, k.color, cx + s * 0.6, cy - s * 0.58, s * 0.62, k.color === 9 || k.color === 3 ? 'rgba(70,52,10,.7)' : 'rgba(255,255,255,.85)');
+    write(ctx, String(k.left), cx, cy, big * 1.75, '#fff', k.color === 9 || k.color === 3 ? '#5b4306' : edge);
   } else if (k.kind === 'c') {
     lid(WOOD);
     const n = Math.max(3, Math.round((h / t) * 2.4)), step = (h - D - 0.06 * t) / n;
@@ -485,7 +533,6 @@ export function drawFoot(ctx: Ctx, g: Geometry, t: number, waiting: number[]) {
   waiting.forEach((n, l) => { if (n > 0) write(ctx, `+${n}`, g.laneX(l) * t, y + 0.18 * t, 0.24 * t, theme() === 'dark' ? '#dfe6f7' : '#ffffff', R.wallFront[1]!); });
 }
 
-/** Everything on the board but what moves: pipes, boxes, givers, ties and covers. `skip`: cells whose box is drawn elsewhere. */
 /** A double floor's empty places: in each the closed box that waits a floor lower. */
 export function drawStack(ctx: Ctx, f: ViewFloor, t: number) {
   const e = 0.02 * t, w = f.w * t, h = f.h * t;
@@ -505,6 +552,7 @@ function drawStackFrame(ctx: Ctx, f: ViewFloor, t: number) {
   ctx.lineWidth = Math.max(2, 0.075 * t); ctx.strokeStyle = '#1d2f78'; rounded(ctx, e, e, f.w * t - 2 * e, f.h * t - 2 * e, 0.16 * t); ctx.stroke();
   ctx.lineWidth = Math.max(1.5, 0.055 * t); ctx.setLineDash([0.17 * t, 0.13 * t]); ctx.strokeStyle = '#8fd8ff'; ctx.stroke(); ctx.setLineDash([]);
 }
+/** Everything on the board but what moves: pipes, boxes, givers, ties and covers. `skip`: cells whose box is drawn elsewhere, and covers (-1 less their number). */
 export function drawPieces(ctx: Ctx, v: View, t: number, skip?: Set<number>) {
   const at = (c: number, f: () => void) => { ctx.save(); ctx.translate((c % v.W) * t, Math.floor(c / v.W) * t); f(); ctx.restore(); };
   for (const c of v.tubes) at(c, () => drawTube(ctx, t));
@@ -513,7 +561,7 @@ export function drawPieces(ctx: Ctx, v: View, t: number, skip?: Set<number>) {
   for (const b of v.boxes) if (!skip?.has(b.cell)) at(b.cell, () => drawBox(ctx, b, t, v.known));
   for (const f of v.floors) { ctx.save(); ctx.translate(f.x * t, f.y * t); drawStackFrame(ctx, f, t); ctx.restore(); }
   for (const b of v.boxes) if (b.tie > b.cell) drawTie(ctx, b.cell, b.tie, v.W, t);
-  for (const k of v.covers) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, k, t); ctx.restore(); }
+  v.covers.forEach((k, i) => { if (skip?.has(-1 - i)) return; ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, k, t); ctx.restore(); });
 }
 /** The board without the machine below it. */
 export function drawField(ctx: Ctx, v: View, t: number) { drawHousing(ctx, v, t, null); drawPieces(ctx, v, t); }

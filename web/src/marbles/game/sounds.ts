@@ -16,6 +16,8 @@ export const EVENT_SOUNDS: Record<keyof Happened, Rule> = {
   raised: { id: 'gate', rate: 0.75, gain: 0.8, delay: 0.08 }, // the boxes below come up
   given: { silent: 'heard as `feeder`, `gear` or `chest`' },
   burst: { id: 'crumble', rate: 0.85 }, // a geode bursts
+  turned: { silent: 'heard as `gate`' },
+  changed: { silent: 'heard as `chameleon`' },
 };
 export const POUR: Sound = { id: 'marble-pour', delay: 0.06 };
 export const HEARD_SOUNDS: Record<Heard['kind'], Rule> = {
@@ -42,10 +44,14 @@ export const FEATURE_SOUNDS: Record<string, Rule> = {
   gear: { id: 'click', rate: 0.6, gain: 0.7, delay: 0.08 },
   glass: { id: 'crumble', rate: 1.5, gain: 0.6, delay: 0.08 },
   geode: { silent: 'heard as `burst`' },
+  gate: { id: 'gate', rate: 1.5, gain: 0.45, delay: 0.1 }, // it turns with every tap: quiet
+  chameleon: { id: 'swap', gain: 0.5, delay: 0.12 },
+  big: { id: 'marble-pour', rate: 0.88, delay: 0.16 }, // twice the marbles: a second pour
+  parcel: { id: 'peel', rate: 0.9, delay: 0.1 }, // its paper tears off; one box less to go: CRACK
 };
 /** A board of a crate breaks, glass gets a crack. */
-const CRACK: Record<string, Sound> = { c: { id: 'smash', rate: 1.3, gain: 0.5, delay: 0.08 }, g: { id: 'settle', rate: 0.75, delay: 0.08 } };
-const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'chain', b: 'bolt' };
+const CRACK: Record<string, Sound> = { c: { id: 'smash', rate: 1.3, gain: 0.5, delay: 0.08 }, g: { id: 'settle', rate: 0.75, delay: 0.08 }, k: { id: 'peel', rate: 1.5, gain: 0.5, delay: 0.1 } };
+const GONE: Record<string, string> = { p: 'plate', c: 'crate', g: 'glass', l: 'chain', b: 'bolt', k: 'parcel' };
 /** Something that cannot be opened, another box chosen with the keys, a belt with hardly any room left. */
 export const REFUSED: Sound = { id: 'bump' }, CHOSE: Sound = { id: 'marble-tick', rate: 0.8 }, WARN: Sound = { id: 'belt-warn', delay: 0.3 };
 
@@ -58,7 +64,11 @@ export function tapSounds(B: Board, before: State, after: State, ev: Happened): 
   out.push(POUR);
   const own = ev.opened.filter((o) => !ev.burst.includes(o.box));
   if (own.length > 1) add(FEATURE_SOUNDS.tied!);
-  if (own.some((o) => o.sets > 3)) add(FEATURE_SOUNDS.tube!);
+  const big = (o: { box: number }) => B.boxes[o.box]!.half >= 0;
+  if (own.some(big)) add(FEATURE_SOUNDS.big!);
+  if (own.some((o) => o.sets > 3 && !big(o))) add(FEATURE_SOUNDS.tube!);
+  if (ev.turned.length) add(FEATURE_SOUNDS.gate!);
+  if (ev.changed.length) add(FEATURE_SOUNDS.chameleon!);
   if (ev.burst.length) { add(EVENT_SOUNDS.burst); out.push({ ...POUR, delay: 0.2 }); }
   if (ev.unlocked.length) add(EVENT_SOUNDS.unlocked);
   if (ev.raised.length) add(EVENT_SOUNDS.raised);
@@ -66,7 +76,7 @@ export function tapSounds(B: Board, before: State, after: State, ev: Happened): 
   const said = new Set<string>();
   B.covers.forEach((k, i) => {
     const was = before.a[B.cov + i]!, now = after.a[B.cov + i]!;
-    if (k.kind === 's' || was === now || said.has(k.kind)) return;
+    if (k.kind === 's' || k.kind === 'd' || was === now || said.has(k.kind)) return;
     if (!now) { said.add(k.kind); add(FEATURE_SOUNDS[GONE[k.kind]!]!); } else if (CRACK[k.kind]) { said.add(k.kind); out.push(CRACK[k.kind]!); }
   });
   const free = (S: State) => new Set(openable(B, S).filter((o) => B.boxes[o.box]!.hidden).map((o) => o.box)), was = free(before);

@@ -5,10 +5,10 @@ import { resultOf } from './play.js';
 import { DAY_TIERS, generateMarblesDaily, generateMarblesHoliday, THEMES, weekTheme } from './server.js';
 import { solve } from './solver.js';
 
-test('a week has one theme, and every theme comes once in eighteen weeks', () => {
+test('a week has one theme, and every theme comes once in as many weeks as there are', () => {
   let monday = '2026-12-21';
   const all: string[] = [];
-  for (let w = 0; w < 90; w++, monday = addDays(monday, 7)) {
+  for (let w = 0; w < 5 * THEMES.length; w++, monday = addDays(monday, 7)) {
     expect(weekTheme(addDays(monday, 6))).toBe(weekTheme(monday));
     all.push(weekTheme(monday));
   }

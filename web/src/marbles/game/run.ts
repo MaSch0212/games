@@ -10,8 +10,8 @@ export type Point = [number, number];
 type Loose = { color: number; x: number; y: number; vx: number; vy: number; wait: number; r: number; way: Point[] | null; turn: number };
 type Hop = { color: number; lane: number; tray: number; hole: number; from: Point; q: number };
 export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number } | { kind: 'over' } | { kind: 'rest' };
-/** A box whose marbles run: where from, `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
-export type Pour = { color: number; cell: number; n: number; way: Point[]; wait: number };
+/** A box whose marbles run: where from (`half`: the second nine of a big one), `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
+export type Pour = { color: number; cell: number; half?: number; n: number; way: Point[]; wait: number };
 
 /** Places of the belt that pass the funnel in a second, slow enough to follow one box (more marbles than one box has, or a long way to go: faster, `move`); how long a marble jumps into its tray; how long the next tray moves up. */
 const PACE = 9, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
@@ -167,8 +167,8 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
       S = copy(next);
       goal = B.lanes.map((_, l) => next.a[B.pos + l]!);
       for (const p of pours) for (let i = 0; i < p.n; i++) {
-        const [dx, dy] = NINE[8 - (i % 9)]!, jitter = (random() - 0.5) * 0.3;
-        loose.push({ color: p.color, x: (p.cell % B.W) + dx, y: Math.floor(p.cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
+        const [dx, dy] = NINE[8 - (i % 9)]!, jitter = (random() - 0.5) * 0.3, cell = i >= 9 && p.half !== undefined ? p.half : p.cell;
+        loose.push({ color: p.color, x: (cell % B.W) + dx, y: Math.floor(cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
       }
       if (resting) since = 0;
       resting = false; still = 0;

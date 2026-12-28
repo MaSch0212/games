@@ -12,13 +12,13 @@ import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { DEPTH, drawBelt, drawBox, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawPieces, drawTray, geometryOf, GOLD, STEEL, STEP, TONES, viewOf, WOOD, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawPieces, drawTray, geometryOf, GOLD, STEEL, STEP, TONES, viewOf, WOOD, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
 
 type Ctx = CanvasRenderingContext2D;
-const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60, SHAKE_MS = 320;
+const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60, SHAKE_MS = 320, GATE_MS = 340;
 const TAU = 2 * Math.PI, MOST_ROWS = 6, LEAST_ROWS = 2;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const ease = (q: number) => 1 - (1 - q) ** 3;
@@ -38,7 +38,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
   let B: Board, S: State, view: View, g: Geometry, run: Run, tile = 40, raf = 0, due = 0, last = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
-  let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], shake: { cell: number; t0: number } | null = null;
+  let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null;
   let marks: Marks | null = null, tip = -1, cursor = -1, over = false, rewindT0 = -1e9, spin = 0, done = 0;
   let waiting: { f: () => void; timer: ReturnType<typeof setTimeout> }[] = [];
   /** the silver keys that are found and not used yet, as they are seen */
@@ -93,10 +93,14 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(housing, 0, 0);
-    const tipped = tip < 0 ? -1 : cellOf(tip), apart = new Set([...coming.map((c) => c.cell), shake?.cell ?? -1, tipped, cursor < 0 ? -1 : cellOf(cursor)].filter((c) => c >= 0)), key = [...apart].sort((a, b) => a - b).join();
-    if (resting?.view !== view || resting.key !== key) resting = { pic: layer((c) => drawPieces(c, view, t, apart), resting?.pic), view, key };
+    const tipped = tip < 0 ? -1 : cellOf(tip), apart = new Set([...coming.map((c) => c.cell), shake?.cell ?? -1, tipped, cursor < 0 ? -1 : cellOf(cursor)].filter((c) => c >= 0)), gates = turning.map((a) => -1 - a.cover), key = [...apart, ...gates].sort((a, b) => a - b).join();
+    if (resting?.view !== view || resting.key !== key) resting = { pic: layer((c) => drawPieces(c, view, t, new Set([...apart, ...gates])), resting?.pic), view, key };
     ctx.drawImage(resting.pic, 0, 0);
     place(ctx);
+    for (const a of turning) { // a gate on its way; one that shut and opened again goes there and back
+      const k = view.covers[a.cover], q = Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)), e = q * q * (3 - 2 * q);
+      if (k) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, { ...k, left: a.from === a.to ? Math.abs(a.from - Math.sin(Math.PI * q)) : a.from + (a.to - a.from) * e }, t); ctx.restore(); }
+    }
     for (const p of passing) if (!p.over && now >= p.t0) { ctx.save(); p.draw(ctx, Math.min(1, (now - p.t0) / p.ms), t); ctx.restore(); }
     for (const c of apart) {
       const b = view.boxes.find((x) => x.cell === c);
@@ -113,7 +117,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (c === tipped || b.box === cursor) { // a ring round it
         const gold = c === tipped;
         ctx.strokeStyle = gold ? `rgba(255,214,84,${0.5 + 0.5 * pulse})` : theme() === 'dark' ? '#fff' : '#1b2130'; ctx.lineWidth = 0.1 * t; ctx.shadowColor = gold ? '#ffd654' : 'transparent'; ctx.shadowBlur = gold ? 0.5 * t * pulse : 0;
-        ctx.beginPath(); ctx.roundRect(0.0 * t, 0.0 * t, t, (1 - DEPTH + 0.1) * t, 0.17 * t); ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.roundRect(0, 0, (b.big === 1 ? 2 : 1) * t, ((b.big === 2 ? 2 : 1) - DEPTH + 0.1) * t, 0.17 * t); ctx.stroke(); ctx.shadowBlur = 0;
       }
       drawBox(ctx, b, t);
       ctx.restore();
@@ -136,7 +140,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const tone = m.wrong ? '255,80,80' : '255,214,84', stroke = `rgba(${tone},${0.6 + 0.4 * pulse})`;
     const frame = (x: number, y: number, w: number, h: number, r: number) => { for (const [width, color] of [[0.13, 'rgba(20,16,30,.55)'], [0.08, stroke]] as const) { c.strokeStyle = color; c.lineWidth = width * t; c.beginPath(); c.roundRect(x * t, y * t, w * t, h * t, r * t); c.stroke(); } };
     // cells of one wide thing (a cover, a doubler) are framed together, so the frame leaves its number alone
-    const cells = m.cells ?? [], whole = cells.length > 1 && (cells.every((k) => B.tube[k]) || (!!B.over[cells[0]!] && cells.every((k) => B.over[k] === B.over[cells[0]!])));
+    const cells = m.cells ?? [], whole = cells.length > 1 && (cells.every((k) => B.tube[k]) || (cells.length === 2 && B.boxes.some((b) => b.cell === cells[0] && b.half === cells[1])) || (!!B.over[cells[0]!] && cells.every((k) => B.over[k] === B.over[cells[0]!])));
     if (whole) { const xs = cells.map((k) => k % B.W), ys = cells.map((k) => Math.floor(k / B.W)), x = Math.min(...xs), y = Math.min(...ys); frame(x + 0.02, y + 0.02, Math.max(...xs) - x + 0.96, Math.max(...ys) - y + 0.96, 0.17); }
     for (const k of whole ? [] : cells) { const x = k % B.W, y = Math.floor(k / B.W); c.fillStyle = `rgba(${tone},.07)`; c.beginPath(); c.roundRect(x * t, y * t, t, t, 0.17 * t); c.fill(); frame(x + 0.02, y + 0.02, 0.96, 0.96, 0.17); }
     for (const k of m.ring ?? []) frame((k % B.W) - 0.02, Math.floor(k / B.W) - 0.02, 1.04, 1.04, 0.2);
@@ -230,9 +234,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     passing = passing.filter((p) => now - p.t0 < p.ms);
     bits = bits.filter((p) => now - p.t0 < p.ms);
     coming = coming.filter((p) => now - p.t0 < p.ms);
+    turning = turning.filter((p) => now - p.t0 < GATE_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
     draw(now);
-    if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || shake) stale = true;
+    if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || turning.length || shake) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { if (!stale) last = performance.now(); stale = true; next(); }
@@ -248,10 +253,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const same = (a: ViewCover) => view.covers.find((b) => a.kind === b.kind && a.x === b.x && a.y === b.y);
     for (const k of was.covers) {
       const now = same(k);
-      if (now) { if (now.left !== k.left && k.kind !== 'p') burst(k.x, k.y, k.w, k.h, k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
+      if (now) { if (now.left !== k.left && k.kind !== 'p' && k.kind !== 'd') burst(k.x, k.y, k.w, k.h, k.kind === 'k' ? TONES[k.color]! : k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
       const at = (f: (c: Ctx, q: number, t: number) => void) => (c: Ctx, q: number, t: number) => { c.globalAlpha = 1 - q * q; c.translate(k.x * t, k.y * t); f(c, q, t); drawCover(c, { ...k, left: k.kind === 'p' ? 0 : 1 }, t); };
       if (k.kind === 'p') pass(420, at((c, q, t) => c.translate(0, -ease(q) * 0.9 * t)), { over: true });
-      else if (k.kind === 'c') { burst(k.x, k.y, k.w, k.h, WOOD, 12 * k.w * k.h); pass(200, at((c, q, t) => { c.translate((k.w * t) / 2, (k.h * t) / 2); c.scale(1 + 0.12 * q, 1 + 0.12 * q); c.translate((-k.w * t) / 2, (-k.h * t) / 2); })); }
+      else if (k.kind === 'c' || k.kind === 'k') { burst(k.x, k.y, k.w, k.h, k.kind === 'c' ? WOOD : ['#ead2ac', '#cfa877', TONES[k.color]![1]], 12 * k.w * k.h); pass(200, at((c, q, t) => { c.translate((k.w * t) / 2, (k.h * t) / 2); c.scale(1 + 0.12 * q, 1 + 0.12 * q); c.translate((-k.w * t) / 2, (-k.h * t) / 2); })); }
       else if (k.kind === 'g') { burst(k.x, k.y, k.w, k.h, ['#ffffff', '#cfeeff', '#9ed2f0'], 16 * k.w * k.h); }
       else if (k.kind === 'l') pass(480, at((c, q, t) => c.translate(0, q * q * 1.3 * t)), { wait: 300, over: true });
       else if (k.kind === 'b') pass(420, at((c, q, t) => c.translate([0, 1, 0, -1][k.dir]! * ease(q) * 1.1 * t, [-1, 0, 1, 0][k.dir]! * ease(q) * 1.1 * t)), { over: true });
@@ -277,7 +282,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   const fonts = document.fonts, lettered = () => { forget(); wake(); }; // the numbers, once their font is there
   fonts?.addEventListener?.('loadingdone', lettered);
 
-  const clear = () => { passing = []; bits = []; coming = []; shake = null; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
+  const clear = () => { passing = []; bits = []; coming = []; turning = []; shake = null; for (const w of waiting) clearTimeout(w.timer); waiting = []; };
   function still(state: State) { S = state; view = viewOf(B, S); run.snap(S); done = run.done(); clear(); }
 
   return {
@@ -291,11 +296,11 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       if (!ev || calm()) { still(state); if (ev) { hear({ kind: 'rest' }); } wake(); return; }
       S = state;
       view = viewOf(B, S, done);
-      const pours = ev.opened.map((o, i) => ({ color: B.boxes[o.box]!.color, cell: o.cell, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.12 }));
+      const pours = ev.opened.map((o, i) => ({ color: o.color, cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.12 }));
       ev.opened.forEach((o, i) => { // the empty box shrinks away; a key in it flies to where it is needed
-        const box = B.boxes[o.box]!, x = o.cell % B.W, y = Math.floor(o.cell / B.W);
+        const box = { ...B.boxes[o.box]!, color: o.color }, big = bigOf(B, o.box), mx = big === 1 ? 1 : 0.5, my = big === 2 ? 1 : 0.5, x = o.cell % B.W, y = Math.floor(o.cell / B.W);
         if (ev.burst.includes(o.box)) burst(x, y, 1, 1, ['#6b6874', '#8d8a94', TONES[box.color]![1]], 18, i * 120);
-        else pass(200, (c, q, t) => { c.globalAlpha = 1 - q; c.translate((x + 0.5) * t, (y + 0.5) * t); c.scale(1 - 0.3 * q, 1 - 0.3 * q); c.translate(-0.5 * t, -0.5 * t); drawBox(c, { ...box, hidden: false, free: true, key: 0 }, t); });
+        else pass(200, (c, q, t) => { c.globalAlpha = 1 - q; c.translate((x + mx) * t, (y + my) * t); c.scale(1 - 0.3 * q, 1 - 0.3 * q); c.translate(-mx * t, -my * t); drawBox(c, { ...box, big, swap: false, hidden: false, free: true, key: 0 }, t); });
         if (box.key) {
           const k = box.key === 3 ? null : was.covers.find((v) => v.key === box.key), to: [number, number] = k ? [k.x + k.w / 2, k.y + k.h / 2] : ev.unlocked.length ? [g.laneX(ev.unlocked[0]!), g.trays] : keySpot(silver() - 1);
           pass(380, (c, q, t) => { const e = q * q * (3 - 2 * q); drawKey(c, (x + 0.7 + (to[0] - x - 0.7) * e) * t, (y + 0.66 + (to[1] - y - 0.66) * e - Math.sin(Math.PI * e) * 0.5) * t, (0.3 + 0.25 * Math.sin(Math.PI * e)) * t, box.key); }, { over: true });
@@ -304,13 +309,25 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       uncover(was);
       for (const gv of ev.given) coming.push({ cell: gv.cell, from: gv.from, t0: now + 60, ms: 260, arc: B.rows[Math.floor(gv.from / B.W)] && was.givers.find((k) => k.cell === gv.from)?.kind === 'chest' ? 0.8 : 0 });
       for (const i of ev.raised) for (const cell of B.covers[i]!.cells) coming.push({ cell, from: null, t0: now + 80, ms: 300, arc: 0 });
-      // lids of the boxes that are free now
       const first = new Map(was.boxes.map((b) => [b.box, b]));
+      // gates that turn, boxes that change their colour: the old one fades from the new one
+      for (const i of new Set(ev.turned)) {
+        const g0 = B.covers[i]!, own = (v: ViewCover) => v.kind === 'd' && v.x === g0.x && v.y === g0.y, at = view.covers.findIndex(own), old = was.covers.find(own);
+        if (at >= 0 && old) turning.push({ cover: at, t0: now + 60, from: old.left, to: view.covers[at]!.left });
+      }
+      for (const i of ev.changed) {
+        const w = first.get(i), b = view.boxes.find((v) => v.box === i);
+        if (!w || !b || w.color === b.color || (b.hidden && w.hidden)) continue;
+        const x = b.cell % B.W, y = Math.floor(b.cell / B.W);
+        pass(360, (c, q, t) => { c.globalAlpha = 1 - q; c.translate(x * t, y * t); drawBox(c, { ...w, free: b.free, key: b.key }, t); });
+        burst(x + 0.2, y + 0.2, 0.6, 0.5, [TONES[b.color]![0], TONES[b.color]![1]], 6);
+      }
+      // lids of the boxes that are free now
       for (const b of view.boxes) {
         const w = first.get(b.box);
         if (!b.free || b.geode || !w || w.free) continue;
-        const x = b.cell % B.W, y = Math.floor(b.cell / B.W), side = (b.box % 2 ? 1 : -1) * 0.5;
-        pass(320, (c, q, t) => { c.globalAlpha = 1 - q; c.translate((x + 0.5 + side * q) * t, (y + 0.45 - 0.7 * ease(q)) * t); c.rotate(side * q); c.scale(1 - 0.2 * q, 1 - 0.2 * q); c.translate(-0.5 * t, -0.45 * t); drawBox(c, { ...w, arrow: -1, key: 0, under: [] }, t); }, { over: true });
+        const x = b.cell % B.W, y = Math.floor(b.cell / B.W), side = (b.box % 2 ? 1 : -1) * 0.5, mx = b.big === 1 ? 1 : 0.5, my = b.big === 2 ? 1 : 0.5;
+        pass(320, (c, q, t) => { c.globalAlpha = 1 - q; c.translate((x + mx + side * q) * t, (y + my - 0.05 - 0.7 * ease(q)) * t); c.rotate(side * q); c.scale(1 - 0.2 * q, 1 - 0.2 * q); c.translate(-mx * t, -(my - 0.05) * t); drawBox(c, { ...w, swap: false, arrow: -1, key: 0, under: [] }, t); }, { over: true });
       }
       const o = ev.opened[0];
       if (o) pim?.watch(middle(o.cell));
@@ -336,6 +353,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     cellAt(x: number, y: number): number {
       const r = canvas.getBoundingClientRect(), cx = (x - r.left) / tile + g.box.x, cy = (y - r.top) / tile + g.box.y;
       const inside = cx >= 0 && cy >= 0 && cx < B.W && cy < B.H ? Math.floor(cy) * B.W + Math.floor(cx) : -1;
+      const whole = inside < 0 ? undefined : view.boxes.find((b) => B.boxes[b.box]!.half === inside);
+      if (whole) return whole.cell;
       if (inside >= 0 && S.a[B.cells + inside]) return inside;
       let best = -1, near = 0.3;
       for (const b of view.boxes) { const bx = b.cell % B.W, by = Math.floor(b.cell / B.W), d = Math.hypot(Math.max(0, bx - cx, cx - bx - 1), Math.max(0, by - cy, cy - by - 1)); if (d < near) { near = d; best = b.cell; } }

@@ -3,8 +3,8 @@
 //
 // A state is { a, peak, taps }: `a` has everything the rest of the game depends on, a byte each (offsets on the board):
 // silver keys, chains opened (bits), trays filled (two bytes), boxes opened, the belt (threes of each colour), per lane the front
-// tray and whether its lock is open, per cover what is left of it, per dispenser how many it has given, and what stands in each
-// cell: 0 nothing, 1 something solid, else a box's number + 2.
+// tray and whether its lock is open, per cover what is left of it (a gate: 1 shut), per dispenser how many it has given, per chameleon its colour, and what stands in each
+// cell: 0 nothing, 1 something solid (also the other half of a big box), else a box's number + 2.
 import { SETS } from './board.js';
 
 const FIRST = 2;
@@ -14,7 +14,8 @@ const free = new Uint8Array(64), queue = new Uint8Array(64);
 export function start(B) {
   const a = new Uint8Array(B.size);
   a.set(B.at0, B.cells);
-  B.covers.forEach((k, i) => { a[B.cov + i] = k.kind === 'p' || k.kind === 'c' || k.kind === 'g' ? k.count : k.kind === 's' ? k.layers.length : 1; });
+  B.covers.forEach((k, i) => { a[B.cov + i] = k.kind === 'p' || k.kind === 'c' || k.kind === 'g' || k.kind === 'k' ? k.count : k.kind === 's' ? k.layers.length : k.kind === 'd' ? +k.shut : 1; });
+  B.swaps.forEach((b, i) => { a[B.hue + i] = B.boxes[b].color; });
   const S = { a, peak: 0, taps: 0 };
   settle(B, S, null);
   S.peak = load(B, S);
@@ -23,6 +24,8 @@ export function start(B) {
 export const copy = (S) => ({ a: S.a.slice(), peak: S.peak, taps: S.taps });
 
 export const filled = (B, S) => S.a[B.count] + 256 * S.a[B.count + 1];
+/** The colour of box b now (a chameleon's changes). */
+export const colorOf = (B, S, b) => { const i = B.boxes[b].swap; return i < 0 ? B.boxes[b].color : S.a[B.hue + i]; };
 /** What is on the belt, in threes. */
 export function load(B, S) { let n = 0; for (let k = 1; k <= 9; k++) n += S.a[B.belt + k]; return n; }
 export const isWon = (B, S) => S.a[B.out] === B.boxes.length;
@@ -55,9 +58,10 @@ function leads(B, way, c, d) {
 }
 function clear(B, S, way, b, c) {
   if (covered(B, S, c)) return false;
-  const d = B.boxes[b].arrow;
-  return d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0);
+  const d = B.boxes[b].arrow, half = B.boxes[b].half;
+  return out(B, way, c, d) || (half >= 0 && out(B, way, half, d));
 }
+const out = (B, way, c, d) => (d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0));
 /** The boxes that can be opened now, by cell; of two tied ones both. @returns {{ box: number, cell: number }[]} */
 export function openable(B, S) {
   const way = ways(B, S), out = [], a = S.a;
@@ -72,13 +76,15 @@ export const cellOf = (B, S, b) => S.a.indexOf(b + FIRST, B.cells) - B.cells;
 
 /** Box b in cell c is opened: its marbles on the belt, its key used, a hit on what lies beside it. */
 function open(B, S, b, c, ev) {
-  const a = S.a, box = B.boxes[b], sets = SETS * (B.twice[c] ? 2 : 1);
+  const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), sets = SETS * (B.twice[c] || box.half >= 0 ? 2 : 1);
   a[B.cells + c] = 0;
-  a[B.belt + box.color] += sets;
+  if (box.half >= 0) a[B.cells + box.half] = 0;
+  if (box.swap >= 0) a[B.hue + box.swap] = 0;
+  a[B.belt + color] += sets;
   a[B.out]++;
   if (box.key === 3) a[B.silver]++; else if (box.key) a[B.keys] |= 1 << (box.key - 1);
-  for (let i = 0; i < B.covers.length; i++) { const k = B.covers[i], s = B.cov + i; if ((k.kind === 'c' || k.kind === 'g') && a[s] && k.beside[c]) a[s]--; }
-  ev?.opened.push({ box: b, cell: c, sets });
+  for (let i = 0; i < B.covers.length; i++) { const k = B.covers[i], s = B.cov + i; if (a[s] && (k.kind === 'k' ? k.color === color : (k.kind === 'c' || k.kind === 'g') && (k.beside[c] || (box.half >= 0 && k.beside[box.half])))) a[s]--; }
+  ev?.opened.push({ box: b, cell: c, sets, color });
 }
 
 /** The front tray of lane l if it takes marbles now, or null. */
@@ -156,11 +162,26 @@ function settle(B, S, ev) {
     const way = ways(B, S);
     for (let c = 0; c < B.n; c++) { const b = a[at + c] - FIRST; if (b >= 0 && B.boxes[b].geode && clear(B, S, way, b, c)) { open(B, S, b, c, ev); ev?.burst.push(b); again = true; break; } }
   }
+  if (B.gates && !isWon(B, S) && !openable(B, S).length && turn(B, S, ev, true)) settle(B, S, ev); // nobody is ever stuck behind a gate
+}
+/** Every gate turns: open ones shut, shut ones open (`only`: those alone). Whether one did. */
+function turn(B, S, ev, only = false) {
+  let any = false;
+  B.covers.forEach((k, i) => { if (k.kind === 'd' && (!only || S.a[B.cov + i])) { S.a[B.cov + i] ^= 1; any = true; ev?.turned.push(i); } });
+  return any;
+}
+/** The colours of the chameleons that still stand move on by one. */
+function change(B, S, ev) {
+  const at = B.swaps.map((_, i) => B.hue + i).filter((i) => S.a[i]), last = S.a[at.at(-1)];
+  if (at.length < 2) return;
+  for (let k = at.length - 1; k > 0; k--) S.a[at[k]] = S.a[at[k - 1]];
+  S.a[at[0]] = last;
+  if (ev) ev.changed = at.map((i) => B.swaps[i - B.hue]);
 }
 const count = (B, a, n) => { const k = a[B.count] + 256 * a[B.count + 1] + n; a[B.count] = k & 255; a[B.count + 1] = k >> 8; };
 
 /** @returns {import('./types').Happened} */
-export const happened = () => ({ opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [] });
+export const happened = () => ({ opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [], turned: [], changed: [] });
 
 /**
  * The state after box b was opened (and the one tied to it). It must be free (`openable`). `ev` is told what happened.
@@ -171,6 +192,8 @@ export function apply(B, S, b, ev = null) {
   const next = { a: S.a.slice(), peak: S.peak, taps: S.taps + 1 }, tie = B.boxes[b].tie;
   open(B, next, b, cellOf(B, next, b), ev);
   if (tie >= 0) open(B, next, tie, cellOf(B, next, tie), ev);
+  if (B.swaps.length) change(B, next, ev);
+  if (B.gates) turn(B, next, ev);
   settle(B, next, ev);
   const now = load(B, next);
   if (now > next.peak) next.peak = now;

@@ -27,9 +27,13 @@ func TestMarblesLayouts(t *testing.T) {
 	if !validMarbles([]string{"."}, nil, nil, nil, 2) {
 		t.Fatal("refused a draft without boxes and trays")
 	}
-	if !validMarbles([]string{"ABCDEf"}, []string{"A1?^k1*=B", "B2=A", "C3ks", "DF+123", "EF!9", "fFv1"},
-		[]string{"c0022:3", "g0011:012", "l0031:1", "b0031:>", "b0013:^", "s0022:1234/4321"}, []string{"!1?2a3", "4a", ""}, 14) {
+	if !validMarbles([]string{"ABCDEf-"}, []string{"A1?^k1~*=B", "B2=A", "C3ks", "DF+123", "EF!9", "fFv1"},
+		[]string{"c0022:3", "g0011:012", "l0031:1", "b0031:>", "b0013:^", "s0022:1234/4321", "d0011:x", "k0012:39"}, []string{"!1?2a3", "4a", ""}, 14) {
 		t.Fatal("refused parts, covers and lanes in their form")
+	}
+	big := MarblesLevel{Rows: []string{"1-A", "23|"}, Parts: []string{"A4>"}, Covers: []string{"d0021:x", "k0111:32"}, Lanes: []string{"111111222", "333444444"}}
+	if !validMarbles(big.Rows, big.Parts, big.Covers, big.Lanes, 9) || !big.playable() {
+		t.Fatal("refused two big boxes, a gate and a parcel")
 	}
 	for name, change := range map[string]func(l *MarblesLevel){
 		"no rows":              func(l *MarblesLevel) { l.Rows = nil },
@@ -45,6 +49,8 @@ func TestMarblesLayouts(t *testing.T) {
 		"an unknown cover":     func(l *MarblesLevel) { l.Covers = []string{"x0011:1"} },
 		"a plate until none":   func(l *MarblesLevel) { l.Covers = []string{"p0011:0"} },
 		"a third key":          func(l *MarblesLevel) { l.Covers = []string{"l0011:3"} },
+		"a gate ajar":          func(l *MarblesLevel) { l.Covers = []string{"d0011:1"} },
+		"a parcel of none":     func(l *MarblesLevel) { l.Covers = []string{"k0011:30"} },
 		"a bolt sideways":      func(l *MarblesLevel) { l.Covers = []string{"b0021:^"} },
 		"a floor too small":    func(l *MarblesLevel) { l.Covers = []string{"s0021:12/1"} },
 		"five floors":          func(l *MarblesLevel) { l.Covers = []string{"s0011:1/1/1/1/1"} },
@@ -76,7 +82,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			t.Errorf("refused %s", l.ID)
 		}
 	}
-	// and it knows every extra
+	// and it knows every extra (four came after the campaign was made)
 	var extras []struct{ Features []string }
 	json.Unmarshal(raw, &extras)
 	used := map[string]bool{}
@@ -88,7 +94,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			}
 		}
 	}
-	if len(used) != len(marblesFeatures) {
+	if len(used) != len(marblesFeatures)-4 {
 		t.Errorf("%d of %d extras in the campaign", len(used), len(marblesFeatures))
 	}
 }
@@ -164,6 +170,7 @@ func TestMarblesSharesOnlyWhatCanBePlayed(t *testing.T) {
 		"half a doubler":      func(l *MarblesLevel) { l.Rows[1] = "12=" },
 		"a cover off the end": func(l *MarblesLevel) { l.Covers = []string{"p1131:3"} },
 		"a cover over a wall": func(l *MarblesLevel) { l.Covers = []string{"p0021:3"} },
+		"half a box of none":  func(l *MarblesLevel) { l.Rows[1] = "-21" },
 		"covers on covers":    func(l *MarblesLevel) { l.Covers = []string{"p0121:3", "g1111:2"} },
 	} {
 		l := marblesDraft(levelA)

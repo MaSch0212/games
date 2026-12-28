@@ -26,6 +26,12 @@ describe('marbles sounds', () => {
     expect(heard({ rows: ['123'], covers: ['c1011:2'], lanes: ['111', '222', '333'] }, [0, 2])).toEqual([[...plain, 'smash'], [...plain, 'smash']]);
     expect(heard({ rows: ['A2'], parts: ['A1k1'], covers: ['l1011:1'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'click']]);
   });
+  it('a gate that turns, chameleons, a big box, a parcel', () => {
+    expect(heard({ rows: ['123'], covers: ['d0011:x'], lanes: ['111', '222', '333'] }, [1])).toEqual([[...plain, 'gate']]);
+    expect(heard({ rows: ['AB3'], parts: ['A1~', 'B2~'], lanes: ['111', '222', '333'] }, [2])).toEqual([[...plain, 'swap']]);
+    expect(heard({ rows: ['1-'], lanes: ['111', '111'] }, [0])).toEqual([[...plain, 'marble-pour']]);
+    expect(heard({ rows: ['122'], covers: ['k0011:22'], lanes: ['111', '222', '222'] }, [1, 2])).toEqual([[...plain, 'peel'], [...plain, 'peel']]);
+  });
   it('a dispenser, two tied boxes, a mystery box, a belt that gets full', () => {
     expect(heard({ rows: ['F', '1'], parts: ['FFv2'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'push']]);
     expect(heard({ rows: ['AB'], parts: ['A1=B', 'B2=A'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'box-open']]);

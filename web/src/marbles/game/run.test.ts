@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { compile } from '../core/board.js';
-import { apply, isOver, openable, start } from '../core/play.js';
+import { apply, happened, isOver, openable, start } from '../core/play.js';
 import { solve } from '../core/solver.js';
-import type { Board, State } from '../core/types';
+import type { Board, Layout, State } from '../core/types';
 import { LEVELS } from '../levels';
+import { SCENES } from './help-scenes';
 import { geometryOf } from './paint';
 import { createRun, type Heard, type Pour } from './run';
 import { pathOf } from './way';
@@ -12,7 +13,7 @@ const counted = (ring: number[]) => { const n = Array(10).fill(0); for (const c 
 const wanted = (B: Board, S: State) => Array.from({ length: 10 }, (_, k) => (k ? S.a[B.belt + k]! * 3 : 0));
 const lanesOf = (B: Board, S: State) => B.lanes.map((_, l) => S.a[B.pos + l]!);
 
-function stage(level: (typeof LEVELS)[number]) {
+function stage(level: Layout) {
   const B = compile(level), heard: Heard[] = [];
   let seed = 7;
   const run = createRun(B, geometryOf(B, 4), (h) => heard.push(h), () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
@@ -21,15 +22,16 @@ function stage(level: (typeof LEVELS)[number]) {
   return {
     B, run, heard, state: () => S,
     tap(b: number) {
-      const ev = { opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [] } as Parameters<typeof apply>[3] & object, before = S;
+      const ev = happened(), before = S;
       S = apply(B, S, b, ev);
-      run.pour(S, ev.opened.map((o, i): Pour => ({ color: B.boxes[o.box]!.color, cell: o.cell, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.1 })));
+      run.pour(S, ev.opened.map((o, i): Pour => ({ color: o.color, cell: o.cell, half: B.boxes[o.box]!.half < 0 ? undefined : B.boxes[o.box]!.half, n: o.sets * 3, way: pathOf(B, before, o.cell), wait: i * 0.1 })));
     },
     /** Runs until it rests: how many seconds that took. */
     rest() { let t = 0; while (!run.resting && t < 60) { run.step(1 / 60); t += 1 / 60; } return t; },
   };
 }
-const some = LEVELS.filter((_, i) => i % 47 === 0 || i > 704);
+// levels from all over the campaign, and those of the extras it does not have yet
+const some: (Layout & { id: string })[] = [...LEVELS.filter((_, i) => i % 47 === 0 || i > 704), ...['gate', 'chameleon', 'big', 'parcel'].map((id) => ({ ...SCENES[id]!.level, id }))];
 
 test('a level played to its end, each tap awaited: the belt and the trays end up where the rules are, in a few seconds', () => {
   let longest = 0;
@@ -43,7 +45,7 @@ test('a level played to its end, each tap awaited: the belt and the trays end up
     }
   }
   expect(longest).toBeLessThan(9);
-});
+}, 30000);
 
 test('tapped as fast as one can, it ends the same way', () => {
   for (const l of some) {
@@ -52,7 +54,7 @@ test('tapped as fast as one can, it ends the same way', () => {
     expect(s.rest(), l.id).toBeLessThan(30);
     expect([s.run.shown, counted(s.run.ring)], l.id).toEqual([lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
   }
-});
+}, 30000);
 
 test('too many marbles: the belt is full and the rest runs over', () => {
   let seen = 0;

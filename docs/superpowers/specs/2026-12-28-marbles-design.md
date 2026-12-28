@@ -39,6 +39,13 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Turntable (n) | `gear` | A dispenser that fills every empty cell beside it |
 | Glass | `glass` | A box behind glass: two boxes beside it have to be opened first |
 | Geode | `geode` | Bursts by itself as soon as it is free: nine more marbles, asked for or not |
+| Gate | `gate` | Bars over cells, down or up at the start, that turn with every box opened. When nothing at all can be opened, the shut ones open by themselves, so nobody is stuck behind one |
+| Chameleons | `chameleon` | Two boxes or more; after every box opened, each that still stands gets the colour of the one before it (the first that of the last). A marble in the corner shows the next colour. None above a doubler: the trays needed would depend on the order |
+| Big box | `big` | Two cells, eighteen marbles in one tap; free when one of its halves is |
+| Parcel (n) | `parcel` | Covers cells until n boxes of its colour were opened, wherever they stand |
+
+The last four came after the campaign was made: they are in Endless, the daily and holiday levels and the editor, and get their chapters
+when the campaign is made anew (`TAUGHT` in `core/features.js`), which waits until all extras are decided.
 
 Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose colour is only seen after opening them (guessing, unfair where the belt counts for the stars).
 
@@ -46,8 +53,7 @@ Left out: crossed bolts (two bolts say the same), plain power-ups, boxes whose c
 
 Its later versions (store notes and two fan sites, read on 2026-12-28) have more than the videos show. Nothing here is decided; how some of them work is only known from one line.
 
-- **New decisions**: a gate that opens and shuts with every tap (laser, swap box); boxes that swap colours with each tap (chameleon); a box of two places
-  with eighteen marbles (tall box); a box of three colours (trio); a crate that only boxes of its colour open (package, colour panel); a tap that uncovers a whole area (zip).
+- **New decisions**: a box of three colours (trio); a tap that uncovers a whole area (zip).
 - **More of what is here**: covers that go with boxes opened beside them (ice, candy, bush, rock, fridge, pillar: as Crate and Glass); trays that open with their neighbours (chocolate, ice, rock and
   knitted trays, ropes: near Locked and Coupled trays); a picture whose pieces lie in boxes; a box that comes back until its counter is at zero (toaster: near Dispenser).
 - **Not for this game**: a fan and bomb marbles act on how marbles roll, which decides nothing here.

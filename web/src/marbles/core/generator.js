@@ -48,8 +48,10 @@ function joined(at, w, h) {
   return seen.size === at.reduce((a, b) => a + b, 0);
 }
 
-const box = (color) => ({ kind: 'box', color, hidden: false, arrow: -1, key: 0, geode: false, tie: -1 });
-const plain = (b) => b.kind === 'box' && !b.hidden && b.arrow < 0 && !b.key && !b.geode && b.tie < 0;
+const box = (color) => ({ kind: 'box', color, hidden: false, arrow: -1, key: 0, geode: false, tie: -1, swap: false, half: -1 });
+/** Whether a box says more than its colour, and so needs a letter. */
+const special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap;
+const plain = (b) => b.kind === 'box' && !special(b) && b.half < 0;
 const coverAt = (D, c) => D.covers.find((k) => c % D.W >= k.x && c % D.W < k.x + k.w && Math.floor(c / D.W) >= k.y && Math.floor(c / D.W) < k.y + k.h);
 const cellsOf = (D, k) => { const out = []; for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) out.push(y * D.W + x); return out; };
 /** Plain boxes under nothing. */
@@ -181,6 +183,40 @@ const PUT = {
     return !!r && put(D, 's', r, { layers: Array.from({ length: D.n > 24 && rng() < 0.4 ? 2 : 1 }, () => colorsFor(D, rng, r.cells.length).join('')) });
   },
   lock(D, rng, n) { const l = shuffle(rng, plains(D)).slice(0, Math.min(n, 3)); l.forEach((c) => { D.at[c].key = 3; }); return l.length > 0; },
+  gate(D, rng, n) {
+    let k = 0;
+    for (let i = 0; i < Math.min(2, n); i++) { const r = rect(D, rng, D.n < 14 ? [[1, 1], [2, 1]] : [[1, 1], [2, 1], [1, 2], [2, 2], [3, 1]]); if (r) k += +put(D, 'd', r, { shut: rng() < 0.6 }); }
+    return k > 0;
+  },
+  chameleon(D, rng, n) {
+    const l = shuffle(rng, plains(D).filter((c) => D.at[c + D.W]?.kind !== 'tube')).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
+    if (l.length < 2 || new Set(l.map((c) => D.at[c].color)).size < 2) return false;
+    l.forEach((c) => { D.at[c].swap = true; });
+    return true;
+  },
+  big(D, rng, n) {
+    const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && D.at[c + D.W]?.kind !== 'tube';
+    let k = 0;
+    for (const c of shuffle(rng, plains(D))) {
+      if (k >= n + Math.floor(D.n / 20)) break;
+      const down = rng() < 0.4, half = down ? c + D.W : c + 1;
+      if (!ok(c) || !ok(half) || (!down && half % D.W === 0)) continue;
+      D.at[c].half = half; D.at[half] = { kind: 'half', down }; k++;
+    }
+    return k > 0;
+  },
+  parcel(D, rng, n) {
+    let k = 0;
+    for (let i = 0; i < Math.min(2, n); i++) {
+      const r = rect(D, rng, D.n < 14 ? [[1, 1], [2, 1]] : [[2, 1], [1, 2], [2, 2], [2, 2]]);
+      if (!r) break;
+      const many = new Map();
+      D.at.forEach((a, c) => { if (a.kind === 'box' && !a.swap && !r.cells.includes(c)) many.set(a.color, (many.get(a.color) ?? 0) + 1); });
+      const [color, most] = pick(rng, [...many]);
+      k += +put(D, 'k', r, { color, count: randInt(rng, 1, Math.min(3, most)) });
+    }
+    return k > 0;
+  },
   geode(D, rng, n) { const l = shuffle(rng, plains(D).filter((c) => !low(D, c))).slice(0, n + 1); l.forEach((c) => { D.at[c].geode = true; }); return l.length > 0; },
 };
 
@@ -188,11 +224,11 @@ const clone = (D) => ({ ...D, at: D.at.map((a) => ({ ...a })), covers: D.covers.
 
 /** The board a draft stands for (board.js has the format), without trays. */
 export function toBoard(D) {
-  const special = [...D.at.keys()].filter((c) => ['feeder', 'gear', 'chest'].includes(D.at[c].kind) || (D.at[c].kind === 'box' && !plain(D.at[c])));
-  if (special.length > LETTERS.length) return null;
-  const letter = new Map(special.map((c, i) => [c, LETTERS[i]])), rows = [];
-  for (let y = 0; y < D.H; y++) rows.push(D.at.slice(y * D.W, y * D.W + D.W).map((a, x) => letter.get(y * D.W + x) ?? { wall: '#', empty: '.', tube: '=' }[a.kind] ?? String(a.color)).join(''));
-  const parts = special.map((c) => { const a = D.at[c]; return writePart(a.kind === 'box' ? { ...a, letter: letter.get(c), tie: a.tie >= 0 ? letter.get(a.tie) : '' } : { letter: letter.get(c), gives: a.kind, dir: a.dir, colors: a.colors }); });
+  const own = [...D.at.keys()].filter((c) => ['feeder', 'gear', 'chest'].includes(D.at[c].kind) || (D.at[c].kind === 'box' && special(D.at[c])));
+  if (own.length > LETTERS.length) return null;
+  const letter = new Map(own.map((c, i) => [c, LETTERS[i]])), rows = [];
+  for (let y = 0; y < D.H; y++) rows.push(D.at.slice(y * D.W, y * D.W + D.W).map((a, x) => letter.get(y * D.W + x) ?? { wall: '#', empty: '.', tube: '=', half: a.down ? '|' : '-' }[a.kind] ?? String(a.color)).join(''));
+  const parts = own.map((c) => { const a = D.at[c]; return writePart(a.kind === 'box' ? { ...a, letter: letter.get(c), tie: a.tie >= 0 ? letter.get(a.tie) : '' } : { letter: letter.get(c), gives: a.kind, dir: a.dir, colors: a.colors }); });
   return { rows, parts, covers: D.covers.map(writeCover), lanes: [], room: 0 };
 }
 
@@ -223,14 +259,14 @@ function draft(rng, plan, features, shape) {
 /** The boxes in an order they can be opened in when no tray is ever missing ([colour, threes, silver key]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
 function rollout(B, rng, any = false) {
   let S = start(B);
-  if (!any && (B.covers.some((k, i) => k.kind !== 's' && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === 'chest' && S.a[B.giv + i]))) return null;
+  if (!any && (B.covers.some((k, i) => k.kind !== 's' && k.kind !== 'd' && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === 'chest' && S.a[B.giv + i]))) return null;
   const out = [];
   while (!isWon(B, S)) {
     const l = taps(B, S);
     if (!l.length) return null;
     const ev = happened();
     S = apply(B, S, pick(rng, l), ev);
-    for (const o of ev.opened) out.push([B.boxes[o.box].color, o.sets, B.boxes[o.box].key === 3]);
+    for (const o of ev.opened) out.push([o.color, o.sets, B.boxes[o.box].key === 3]);
   }
   return out;
 }
@@ -304,7 +340,7 @@ function change(level, rng) {
     p.color = q.color; q.color = c;
     return { ...level, lanes: lanes.map(writeLane) };
   }
-  const spots = level.rows.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch])).filter(([x, y, ch]) => ch >= '1' && ch <= '9' && level.rows[y + 1]?.[x] !== '=');
+  const spots = level.rows.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch])).filter(([x, y, ch]) => ch >= '1' && ch <= '9' && level.rows[y + 1]?.[x] !== '=' && level.rows[y][x + 1] !== '-' && level.rows[y + 1]?.[x] !== '|');
   if (spots.length < 2) return null;
   const [p, q] = shuffle(rng, spots);
   if (p[2] === q[2]) return null;

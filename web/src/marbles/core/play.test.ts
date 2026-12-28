@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { compile } from './board.js';
-import { apply, cellOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
+import { apply, cellOf, colorOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
 import type { Layout } from './types';
 
 const lv = (l: Partial<Layout>): Layout => ({ rows: ['1'], parts: [], covers: [], lanes: ['111'], room: 14, ...l });
@@ -130,4 +130,59 @@ test('what is no level is said', () => {
   expect(errs({ covers: ['p0021:1'] })).toEqual(['covers']);
   expect(errs({ lanes: ['11'] })).toEqual(['trays']);
   expect(errs({ rows: ['.'], lanes: ['1'] })).toContain('none');
+});
+
+test('a gate turns with every tap, and opens by itself when nothing else can be opened', () => {
+  const B = board({ rows: ['123'], covers: ['d0011:x'], lanes: ['111222333'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([1, 2]);
+  S = tap(B, S, 1);
+  expect(cells(B, S)).toEqual([0, 2]);
+  const ev = happened(), T = tap(B, S, 2, ev); // it shuts, and only the box under it is left
+  expect([ev.turned, cells(B, T)]).toEqual([[0, 0], [0]]);
+  expect(cells(B, start(board({ rows: ['1'], covers: ['d0011:x'] })))).toEqual([0]);
+  // shut it also stops what comes from behind it
+  const C = board({ rows: ['1.', '#.'], covers: ['d1111:x'], lanes: ['111'] });
+  expect(cells(C, start(C))).toEqual([0]);
+});
+
+test('chameleons hand their colours on after every tap, and the trays still fit', () => {
+  const B = board({ rows: ['ABC4'], parts: ['A1~', 'B2~', 'C3~'], lanes: ['444333222111'] });
+  let S = start(B);
+  const look = () => [0, 1, 2].map((b) => colorOf(B, S, b));
+  S = tap(B, S, 3);
+  expect(look()).toEqual([3, 1, 2]);
+  const ev = happened();
+  S = tap(B, S, 0, ev);
+  expect([ev.opened[0]!.color, ev.changed, look()]).toEqual([3, [1, 2], [0, 2, 1]]);
+  S = tap(B, S, 1);
+  expect(look()).toEqual([0, 0, 1]);
+  S = tap(B, S, 2);
+  expect([isWon(B, S), load(B, S)]).toEqual([true, 0]);
+  expect(errs({ rows: ['A'], parts: ['A1~'] })).toEqual(['swap']);
+  expect(errs({ rows: ['AB', '=='], parts: ['A1~', 'B2~'], lanes: ['111111222222'] })).toEqual(['swap']);
+});
+
+test('a big box has eighteen marbles, is free with one half, and leaves both its places', () => {
+  const B = board({ rows: ['1-', '#2', '#3'], lanes: ['333222111111'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([5]);
+  S = tap(B, tap(B, S, 5), 3);
+  expect(cells(B, S)).toEqual([0]);
+  const ev = happened();
+  S = tap(B, S, 0, ev);
+  expect([ev.opened[0]!.sets, isWon(B, S), S.a[B.cells + 1]]).toEqual([6, true, 0]);
+  expect(cells(board({ rows: ['1', '|'], lanes: ['111111'] }), start(board({ rows: ['1', '|'], lanes: ['111111'] })))).toEqual([0]);
+  for (const rows of [['-1'], ['1--'], ['|']]) expect(errs({ rows, lanes: ['111111'] })).toContain('big');
+  expect(errs({ rows: ['1-'], covers: ['c0011:1'], lanes: ['111111'] })).toEqual(['big']);
+});
+
+test('a parcel asks for boxes of its colour, wherever they stand', () => {
+  const B = board({ rows: ['12343'], covers: ['k0011:32'], lanes: ['111222333333444'] });
+  let S = tap(B, start(B), 1);
+  expect([S.a[B.cov], cells(B, S).includes(0)]).toEqual([2, false]);
+  S = tap(B, S, 2);
+  expect(S.a[B.cov]).toBe(1);
+  S = tap(B, S, 4);
+  expect([S.a[B.cov], cells(B, S).includes(0)]).toEqual([0, true]);
 });

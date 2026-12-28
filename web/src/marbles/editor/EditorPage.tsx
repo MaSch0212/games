@@ -28,7 +28,7 @@ import { extraPictures, extras } from '../ui/extras';
 import { howCards } from './how';
 import { beltPicture, lanesPicture, toolPicture, toolSign, trayPicture } from './pictures';
 import { Playback } from './Playback';
-import { blank, cellCount, COLOUR_IDS, COLOURED, COVERS, coverAt, cropped, type Dealing, dealingOf, dealt, draw, faults, FIELD, isTap, LANES, MIN_FILL, MIXES, MOST_GIVEN, N, ON_BOXES, ROOMS, sheetOf, type Stroke, tap, type ToolId, TRAYS } from './tools';
+import { blank, boxAt, cellCount, COLOUR_IDS, COLOURED, COVERS, coverAt, cropped, type Dealing, dealingOf, dealt, draw, faults, FIELD, isTap, LANES, MIN_FILL, MIXES, MOST_GIVEN, N, ON_BOXES, ROOMS, sheetOf, type Stroke, tap, type ToolId, TRAYS } from './tools';
 import { isTrayTool, mended, moveTray, type Refused, type Spot, tapTray, TRAY_TOOLS } from './trays';
 import './editor.css';
 
@@ -254,7 +254,7 @@ function Board(props: BoardProps) {
     const next = tap(props.sheet, id, props.colour, c, p.erase);
     if (next === 'full') props.say(t('fullGiver', { n: MOST_GIVEN }));
     else if (next) props.onTap(next);
-    else props.say(t(id === 'tied' ? 'noPair' : 'noTarget'));
+    else props.say(t(id === 'tied' ? 'noPair' : id === 'big' && boxAt(props.sheet, c) ? 'noBig' : 'noTarget'));
   }
   onMount(() => {
     const measure = () => setSize({ w: box.clientWidth, h: box.clientHeight });
@@ -272,7 +272,7 @@ function Board(props: BoardProps) {
         if (isTrayTool(props.tool)) { props.say(t('tray.below')); return null; }
         if (isTap(props.tool)) { tapped(c, p); return null; }
         // (the right button erases; on a cover of the chosen kind it counts down)
-        const id = props.tool as Stroke['tool'], down = p.erase && (COVERS as string[]).includes(id) && coverAt(props.sheet, c)?.kind === ({ plate: 'p', crate: 'c' } as Record<string, string>)[id];
+        const id = props.tool as Stroke['tool'], down = p.erase && (COVERS as string[]).includes(id) && coverAt(props.sheet, c)?.kind === ({ plate: 'p', crate: 'c', parcel: 'k' } as Record<string, string>)[id];
         stroke = { tool: p.erase && !down ? 'erase' : id, color: props.colour };
         last = c;
         one(c, true, down);

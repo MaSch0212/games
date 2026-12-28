@@ -250,8 +250,13 @@ var gen = (function(exports) {
 		"stack",
 		"gear",
 		"glass",
-		"geode"
+		"geode",
+		"gate",
+		"chameleon",
+		"big",
+		"parcel"
 	];
+	FEATURES.slice(0, FEATURES.indexOf("gate"));
 	/** The most extras a level of a tier has when they are drawn (index: tier). */
 	var MOST = [
 		0,
@@ -286,7 +291,9 @@ var gen = (function(exports) {
 			chest: B.chests,
 			lock: B.lanes.some((l) => l.some((t) => t.lock)),
 			gear: B.givers.some((g) => g.kind === "gear"),
-			geode: B.geodes
+			geode: B.geodes,
+			chameleon: B.swaps.length > 0,
+			big: B.boxes.some((b) => b.half >= 0)
 		};
 		for (const [kind, f] of [
 			["p", "plate"],
@@ -294,7 +301,9 @@ var gen = (function(exports) {
 			["c", "crate"],
 			["b", "bolt"],
 			["s", "stack"],
-			["g", "glass"]
+			["g", "glass"],
+			["d", "gate"],
+			["k", "parcel"]
 		]) has[f] = B.covers.some((k) => k.kind === kind);
 		return FEATURES.filter((f) => has[f]);
 	}
@@ -314,9 +323,9 @@ var gen = (function(exports) {
 	];
 	var ARROWS = "^>v<";
 	var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-	var BOX = /^([A-Za-z])([1-9])(\?)?([\^>v<])?(?:k([12s]))?(\*)?(?:=([A-Za-z]))?$/;
+	var BOX = /^([A-Za-z])([1-9])(\?)?([\^>v<])?(?:k([12s]))?(~)?(\*)?(?:=([A-Za-z]))?$/;
 	var GIVER = /^([A-Za-z])F([\^>v<+!])([1-9]{1,9})$/;
-	var COVER$1 = /^([pcglbs])(\d)(\d)([1-8])([1-8]):(.+)$/;
+	var COVER$1 = /^([pcglbsdk])(\d)(\d)([1-8])([1-8]):(.+)$/;
 	var COUNT = /^\d{1,3}$/;
 	/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver. @param {string} text @returns {import('./types').Part | null} */
 	function readPart(text) {
@@ -327,8 +336,9 @@ var gen = (function(exports) {
 			hidden: !!m[3],
 			arrow: m[4] ? ARROWS.indexOf(m[4]) : -1,
 			key: m[5] ? m[5] === "s" ? 3 : Number(m[5]) : 0,
-			geode: !!m[6],
-			tie: m[7] || ""
+			swap: !!m[6],
+			geode: !!m[7],
+			tie: m[8] || ""
 		};
 		m = GIVER.exec(text);
 		return m && {
@@ -338,7 +348,7 @@ var gen = (function(exports) {
 			colors: [...m[3]].map(Number)
 		};
 	}
-	var writePart = (p) => p.letter + (p.gives ? "F" + (p.gives === "gear" ? "+" : p.gives === "chest" ? "!" : ARROWS[p.dir]) + p.colors.join("") : p.color + (p.hidden ? "?" : "") + (p.arrow >= 0 ? ARROWS[p.arrow] : "") + (p.key ? "k" + (p.key === 3 ? "s" : p.key) : "") + (p.geode ? "*" : "") + (p.tie ? "=" + p.tie : ""));
+	var writePart = (p) => p.letter + (p.gives ? "F" + (p.gives === "gear" ? "+" : p.gives === "chest" ? "!" : ARROWS[p.dir]) + p.colors.join("") : p.color + (p.hidden ? "?" : "") + (p.arrow >= 0 ? ARROWS[p.arrow] : "") + (p.key ? "k" + (p.key === 3 ? "s" : p.key) : "") + (p.swap ? "~" : "") + (p.geode ? "*" : "") + (p.tie ? "=" + p.tie : ""));
 	/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
 	function readCover(text) {
 		const m = COVER$1.exec(text);
@@ -352,7 +362,9 @@ var gen = (function(exports) {
 			count: 0,
 			key: 0,
 			dir: -1,
-			layers: []
+			layers: [],
+			color: 0,
+			shut: false
 		};
 		if (kind === "p" || kind === "c" || kind === "g") {
 			if (!COUNT.test(value) || !+value) return null;
@@ -360,6 +372,13 @@ var gen = (function(exports) {
 		} else if (kind === "l") {
 			if (value !== "1" && value !== "2") return null;
 			c.key = +value;
+		} else if (kind === "d") {
+			if (value !== "x" && value !== "o") return null;
+			c.shut = value === "x";
+		} else if (kind === "k") {
+			if (!/^[1-9]{2}$/.test(value)) return null;
+			c.color = +value[0];
+			c.count = +value[1];
 		} else if (kind === "b") {
 			c.dir = value.length === 1 ? ARROWS.indexOf(value) : -1;
 			if (c.dir < 0 || (c.dir % 2 ? c.h : c.w) !== 1) return null;
@@ -369,7 +388,7 @@ var gen = (function(exports) {
 		}
 		return c;
 	}
-	var writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === "l" ? c.key : c.kind === "b" ? ARROWS[c.dir] : c.kind === "s" ? c.layers.join("/") : c.count}`;
+	var writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === "l" ? c.key : c.kind === "b" ? ARROWS[c.dir] : c.kind === "s" ? c.layers.join("/") : c.kind === "d" ? c.shut ? "x" : "o" : c.kind === "k" ? `${c.color}${c.count}` : c.count}`;
 	/** The trays of a lane, or null: { color, hidden, lock, link }. */
 	function readLane(text) {
 		const out = [], form = /([?!]?)([1-9])([a-z]?)/y;
@@ -395,7 +414,7 @@ var gen = (function(exports) {
 		const errors = /* @__PURE__ */ new Set(), H = level.rows.length, W = level.rows[0]?.length ?? 0, n = W * H;
 		if (!W || !H || W > 8 || H > 8 || level.rows.some((r) => r.length !== W)) return { errors: ["size"] };
 		const text = level.rows.join(""), solid = new Uint8Array(n), wall = new Uint8Array(n), tube = new Uint8Array(n), at0 = new Uint8Array(n);
-		const boxes = [], givers = [], ties = [], byLetter = /* @__PURE__ */ new Map(), parts = /* @__PURE__ */ new Map();
+		const boxes = [], givers = [], ties = [], byLetter = /* @__PURE__ */ new Map(), parts = /* @__PURE__ */ new Map(), halves = [], swaps = [];
 		for (const p of level.parts) {
 			const r = readPart(p);
 			if (!r || parts.has(r.letter)) errors.add("parts");
@@ -408,7 +427,9 @@ var gen = (function(exports) {
 			arrow: -1,
 			key: 0,
 			geode: false,
-			tie: -1
+			tie: -1,
+			swap: -1,
+			half: -1
 		});
 		const add = (b) => {
 			boxes.push(b);
@@ -417,6 +438,11 @@ var gen = (function(exports) {
 		for (let c = 0; c < n; c++) {
 			const ch = text[c];
 			if (ch === ".") continue;
+			if (ch === "-" || ch === "|") {
+				at0[c] = 1;
+				halves.push(c);
+				continue;
+			}
 			if (ch >= "1" && ch <= "9") {
 				at0[c] = 2 + add(plain(+ch, c));
 				continue;
@@ -456,9 +482,19 @@ var gen = (function(exports) {
 			});
 			at0[c] = 2 + b;
 			byLetter.set(ch, b);
+			if (p.swap) {
+				boxes[b].swap = swaps.length;
+				swaps.push(b);
+			}
 			if (p.tie) ties.push([b, p.tie]);
 		}
 		if (byLetter.size !== parts.size) errors.add("parts");
+		for (const c of halves) {
+			const o = text[c] === "-" ? c % W ? c - 1 : -1 : c - W, b = o >= 0 && at0[o] >= 2 ? boxes[at0[o] - 2] : null;
+			if (!b || b.half >= 0 || b.geode || b.swap >= 0 || parts.get(text[o])?.tie || tube[c + W] || tube[o + W]) errors.add("big");
+			else b.half = c;
+		}
+		if (swaps.length === 1 || swaps.some((b) => boxes[b].geode || tube[boxes[b].cell + W])) errors.add("swap");
 		for (const [b, letter] of ties) {
 			const o = byLetter.get(letter), other = o >= 0 && boxes[o];
 			if (!other || o === b || boxes[b].geode || Math.abs(other.cell % W - boxes[b].cell % W) + Math.abs(Math.floor(other.cell / W) - Math.floor(boxes[b].cell / W)) !== 1) errors.add("tied");
@@ -510,6 +546,7 @@ var gen = (function(exports) {
 				for (const l of k.layers) for (const ch of l) add(plain(+ch, -1));
 			}
 		}
+		for (const b of boxes) if (b.half >= 0 && over[b.cell] !== over[b.half]) errors.add("big");
 		for (const b of boxes) if (b.tie >= 0 && over[b.cell] !== over[boxes[b.tie].cell]) errors.add("tied");
 		for (const key of [1, 2]) if (covers.some((k) => k.key === key) !== boxes.some((b) => b.key === key)) errors.add("keys");
 		if (boxes.length > 120) errors.add("many");
@@ -566,7 +603,7 @@ var gen = (function(exports) {
 			}
 		}
 		if (errors.size) return { errors: [...errors] };
-		const L = lanes.length, belt = 5, pos = 15, open = pos + L, cov = open + L, giv = cov + covers.length, cells = giv + givers.length;
+		const L = lanes.length, belt = 5, pos = 15, open = pos + L, cov = open + L, giv = cov + covers.length, hue = giv + givers.length, cells = hue + swaps.length;
 		return {
 			W,
 			H,
@@ -594,10 +631,13 @@ var gen = (function(exports) {
 			open,
 			cov,
 			giv,
+			hue,
+			swaps,
 			cells,
 			size: cells + n,
 			geodes: boxes.some((b) => b.geode),
 			chests: givers.some((g) => g.kind === "chest"),
+			gates: covers.some((k) => k.kind === "d"),
 			near: Array.from({ length: n }, (_, c) => [
 				0,
 				1,
@@ -617,7 +657,10 @@ var gen = (function(exports) {
 		const put = (color, c) => {
 			need[color] += 3 * (c >= 0 && B.twice[c] ? 2 : 1);
 		};
-		for (const b of B.boxes) if (b.cell >= 0) put(b.color, b.cell);
+		for (const b of B.boxes) if (b.cell >= 0) {
+			put(b.color, b.cell);
+			if (b.half >= 0) put(b.color, -1);
+		}
 		for (const g of B.givers) g.colors.forEach((color) => put(color, g.kind === "feeder" ? step(g.cell, g.dir, B.W, B.H) : -1));
 		for (const k of B.covers) if (k.kind === "s") for (const l of k.layers) [...l].forEach((ch, i) => put(+ch, k.cells[i]));
 		return need;
@@ -652,7 +695,10 @@ var gen = (function(exports) {
 		const a = new Uint8Array(B.size);
 		a.set(B.at0, B.cells);
 		B.covers.forEach((k, i) => {
-			a[B.cov + i] = k.kind === "p" || k.kind === "c" || k.kind === "g" ? k.count : k.kind === "s" ? k.layers.length : 1;
+			a[B.cov + i] = k.kind === "p" || k.kind === "c" || k.kind === "g" || k.kind === "k" ? k.count : k.kind === "s" ? k.layers.length : k.kind === "d" ? +k.shut : 1;
+		});
+		B.swaps.forEach((b, i) => {
+			a[B.hue + i] = B.boxes[b].color;
 		});
 		const S = {
 			a,
@@ -663,6 +709,11 @@ var gen = (function(exports) {
 		S.peak = load(B, S);
 		return S;
 	}
+	/** The colour of box b now (a chameleon's changes). */
+	var colorOf = (B, S, b) => {
+		const i = B.boxes[b].swap;
+		return i < 0 ? B.boxes[b].color : S.a[B.hue + i];
+	};
 	/** What is on the belt, in threes. */
 	function load(B, S) {
 		let n = 0;
@@ -709,9 +760,10 @@ var gen = (function(exports) {
 	}
 	function clear(B, S, way, b, c) {
 		if (covered(B, S, c)) return false;
-		const d = B.boxes[b].arrow;
-		return d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0);
+		const d = B.boxes[b].arrow, half = B.boxes[b].half;
+		return out(B, way, c, d) || half >= 0 && out(B, way, half, d);
 	}
+	var out = (B, way, c, d) => d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0);
 	/** The boxes that can be opened now, by cell; of two tied ones both. @returns {{ box: number, cell: number }[]} */
 	function openable(B, S) {
 		const way = ways(B, S), out = [], a = S.a;
@@ -740,20 +792,23 @@ var gen = (function(exports) {
 	var cellOf = (B, S, b) => S.a.indexOf(b + FIRST, B.cells) - B.cells;
 	/** Box b in cell c is opened: its marbles on the belt, its key used, a hit on what lies beside it. */
 	function open(B, S, b, c, ev) {
-		const a = S.a, box = B.boxes[b], sets = 3 * (B.twice[c] ? 2 : 1);
+		const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), sets = 3 * (B.twice[c] || box.half >= 0 ? 2 : 1);
 		a[B.cells + c] = 0;
-		a[B.belt + box.color] += sets;
+		if (box.half >= 0) a[B.cells + box.half] = 0;
+		if (box.swap >= 0) a[B.hue + box.swap] = 0;
+		a[B.belt + color] += sets;
 		a[B.out]++;
 		if (box.key === 3) a[B.silver]++;
 		else if (box.key) a[B.keys] |= 1 << box.key - 1;
 		for (let i = 0; i < B.covers.length; i++) {
 			const k = B.covers[i], s = B.cov + i;
-			if ((k.kind === "c" || k.kind === "g") && a[s] && k.beside[c]) a[s]--;
+			if (a[s] && (k.kind === "k" ? k.color === color : (k.kind === "c" || k.kind === "g") && (k.beside[c] || box.half >= 0 && k.beside[box.half]))) a[s]--;
 		}
 		ev?.opened.push({
 			box: b,
 			cell: c,
-			sets
+			sets,
+			color
 		});
 	}
 	/** The front tray of lane l if it takes marbles now, or null. */
@@ -895,6 +950,27 @@ var gen = (function(exports) {
 				}
 			}
 		}
+		if (B.gates && !isWon(B, S) && !openable(B, S).length && turn(B, S, ev, true)) settle(B, S, ev);
+	}
+	/** Every gate turns: open ones shut, shut ones open (`only`: those alone). Whether one did. */
+	function turn(B, S, ev, only = false) {
+		let any = false;
+		B.covers.forEach((k, i) => {
+			if (k.kind === "d" && (!only || S.a[B.cov + i])) {
+				S.a[B.cov + i] ^= 1;
+				any = true;
+				ev?.turned.push(i);
+			}
+		});
+		return any;
+	}
+	/** The colours of the chameleons that still stand move on by one. */
+	function change$1(B, S, ev) {
+		const at = B.swaps.map((_, i) => B.hue + i).filter((i) => S.a[i]), last = S.a[at.at(-1)];
+		if (at.length < 2) return;
+		for (let k = at.length - 1; k > 0; k--) S.a[at[k]] = S.a[at[k - 1]];
+		S.a[at[0]] = last;
+		if (ev) ev.changed = at.map((i) => B.swaps[i - B.hue]);
 	}
 	var count = (B, a, n) => {
 		const k = a[B.count] + 256 * a[B.count + 1] + n;
@@ -908,7 +984,9 @@ var gen = (function(exports) {
 		unlocked: [],
 		raised: [],
 		given: [],
-		burst: []
+		burst: [],
+		turned: [],
+		changed: []
 	});
 	/**
 	* The state after box b was opened (and the one tied to it). It must be free (`openable`). `ev` is told what happened.
@@ -923,6 +1001,8 @@ var gen = (function(exports) {
 		}, tie = B.boxes[b].tie;
 		open(B, next, b, cellOf(B, next, b), ev);
 		if (tie >= 0) open(B, next, tie, cellOf(B, next, tie), ev);
+		if (B.swaps.length) change$1(B, next, ev);
+		if (B.gates) turn(B, next, ev);
 		settle(B, next, ev);
 		const now = load(B, next);
 		if (now > next.peak) next.peak = now;
@@ -1193,9 +1273,13 @@ var gen = (function(exports) {
 		arrow: -1,
 		key: 0,
 		geode: false,
-		tie: -1
+		tie: -1,
+		swap: false,
+		half: -1
 	});
-	var plain = (b) => b.kind === "box" && !b.hidden && b.arrow < 0 && !b.key && !b.geode && b.tie < 0;
+	/** Whether a box says more than its colour, and so needs a letter. */
+	var special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap;
+	var plain = (b) => b.kind === "box" && !special(b) && b.half < 0;
 	var coverAt = (D, c) => D.covers.find((k) => c % D.W >= k.x && c % D.W < k.x + k.w && Math.floor(c / D.W) >= k.y && Math.floor(c / D.W) < k.y + k.h);
 	var cellsOf = (D, k) => {
 		const out = [];
@@ -1430,6 +1514,66 @@ var gen = (function(exports) {
 			});
 			return l.length > 0;
 		},
+		gate(D, rng, n) {
+			let k = 0;
+			for (let i = 0; i < Math.min(2, n); i++) {
+				const r = rect(D, rng, D.n < 14 ? [[1, 1], [2, 1]] : [
+					[1, 1],
+					[2, 1],
+					[1, 2],
+					[2, 2],
+					[3, 1]
+				]);
+				if (r) k += +put(D, "d", r, { shut: rng() < .6 });
+			}
+			return k > 0;
+		},
+		chameleon(D, rng, n) {
+			const l = shuffle(rng, plains(D).filter((c) => D.at[c + D.W]?.kind !== "tube")).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
+			if (l.length < 2 || new Set(l.map((c) => D.at[c].color)).size < 2) return false;
+			l.forEach((c) => {
+				D.at[c].swap = true;
+			});
+			return true;
+		},
+		big(D, rng, n) {
+			const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && D.at[c + D.W]?.kind !== "tube";
+			let k = 0;
+			for (const c of shuffle(rng, plains(D))) {
+				if (k >= n + Math.floor(D.n / 20)) break;
+				const down = rng() < .4, half = down ? c + D.W : c + 1;
+				if (!ok(c) || !ok(half) || !down && half % D.W === 0) continue;
+				D.at[c].half = half;
+				D.at[half] = {
+					kind: "half",
+					down
+				};
+				k++;
+			}
+			return k > 0;
+		},
+		parcel(D, rng, n) {
+			let k = 0;
+			for (let i = 0; i < Math.min(2, n); i++) {
+				const r = rect(D, rng, D.n < 14 ? [[1, 1], [2, 1]] : [
+					[2, 1],
+					[1, 2],
+					[2, 2],
+					[2, 2]
+				]);
+				if (!r) break;
+				const many = /* @__PURE__ */ new Map();
+				D.at.forEach((a, c) => {
+					if (a.kind === "box" && !a.swap && !r.cells.includes(c)) many.set(a.color, (many.get(a.color) ?? 0) + 1);
+				});
+				const [color, most] = pick(rng, [...many]);
+				k += +put(D, "k", r, {
+					color,
+					count: randInt(rng, 1, Math.min(3, most))
+				});
+			}
+			return k > 0;
+		},
 		geode(D, rng, n) {
 			const l = shuffle(rng, plains(D).filter((c) => !low(D, c))).slice(0, n + 1);
 			l.forEach((c) => {
@@ -1445,21 +1589,22 @@ var gen = (function(exports) {
 	});
 	/** The board a draft stands for (board.js has the format), without trays. */
 	function toBoard(D) {
-		const special = [...D.at.keys()].filter((c) => [
+		const own = [...D.at.keys()].filter((c) => [
 			"feeder",
 			"gear",
 			"chest"
-		].includes(D.at[c].kind) || D.at[c].kind === "box" && !plain(D.at[c]));
-		if (special.length > 52) return null;
-		const letter = new Map(special.map((c, i) => [c, LETTERS[i]])), rows = [];
+		].includes(D.at[c].kind) || D.at[c].kind === "box" && special(D.at[c]));
+		if (own.length > 52) return null;
+		const letter = new Map(own.map((c, i) => [c, LETTERS[i]])), rows = [];
 		for (let y = 0; y < D.H; y++) rows.push(D.at.slice(y * D.W, y * D.W + D.W).map((a, x) => letter.get(y * D.W + x) ?? {
 			wall: "#",
 			empty: ".",
-			tube: "="
+			tube: "=",
+			half: a.down ? "|" : "-"
 		}[a.kind] ?? String(a.color)).join(""));
 		return {
 			rows,
-			parts: special.map((c) => {
+			parts: own.map((c) => {
 				const a = D.at[c];
 				return writePart(a.kind === "box" ? {
 					...a,
@@ -1535,7 +1680,7 @@ var gen = (function(exports) {
 	/** The boxes in an order they can be opened in when no tray is ever missing ([colour, threes, silver key]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
 	function rollout(B, rng, any = false) {
 		let S = start(B);
-		if (!any && (B.covers.some((k, i) => k.kind !== "s" && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === "chest" && S.a[B.giv + i]))) return null;
+		if (!any && (B.covers.some((k, i) => k.kind !== "s" && k.kind !== "d" && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === "chest" && S.a[B.giv + i]))) return null;
 		const out = [];
 		while (!isWon(B, S)) {
 			const l = taps(B, S);
@@ -1543,7 +1688,7 @@ var gen = (function(exports) {
 			const ev = happened();
 			S = apply(B, S, pick(rng, l), ev);
 			for (const o of ev.opened) out.push([
-				B.boxes[o.box].color,
+				o.color,
 				o.sets,
 				B.boxes[o.box].key === 3
 			]);
@@ -1639,7 +1784,7 @@ var gen = (function(exports) {
 			x,
 			y,
 			ch
-		])).filter(([x, y, ch]) => ch >= "1" && ch <= "9" && level.rows[y + 1]?.[x] !== "=");
+		])).filter(([x, y, ch]) => ch >= "1" && ch <= "9" && level.rows[y + 1]?.[x] !== "=" && level.rows[y][x + 1] !== "-" && level.rows[y + 1]?.[x] !== "|");
 		if (spots.length < 2) return null;
 		const [p, q] = shuffle(rng, spots);
 		if (p[2] === q[2]) return null;

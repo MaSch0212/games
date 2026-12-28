@@ -162,7 +162,7 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 | `belt-over` (it runs over) | A thud, and marbles fall off and jump on along the floor | |
 
 Locks, chains and a turntable are `click`, plates, bolts and a double floor `gate`, a crate `smash`, a dispenser `push`, a mystery's colour `peel`,
-glass `settle` (with `crumble` when it breaks), a geode `crumble`, a refused tap `bump`.
+glass `settle` (with `crumble` when it breaks), a geode `crumble`, a gate that turns `gate` (quiet: it comes with every tap), chameleons `swap`, a parcel `peel`, a refused tap `bump`.
 
 ### The win screen
 

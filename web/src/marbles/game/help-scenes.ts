@@ -39,6 +39,10 @@ export const SCENES: Record<string, Scene> = {
   stack: { level: level(['12'], ['113344', '122234'], { covers: ['s0021:34'] }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]] }] },
   gear: { level: level(['1G2'], ['1134', '122', '234', '34'], { parts: ['GF+34'] }), steps: [{ cells: [[1, 0]] }, { arrows: [[[1, 0], [0, 0]], [[1, 0], [2, 0]]] }, { open: [[0, 0]] }, { open: [[2, 0]] }] },
   glass: { level: level(['132'], ['113', '1223', '23'], { covers: ['g1011:2'] }), steps: [{ cells: [[1, 0]], miss: [1, 0] }, { open: [[0, 0]] }, { open: [[2, 0]] }] },
+  gate: { level: level(['123'], ['111', '222', '333'], { covers: ['d0011:x'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { open: [[1, 0]] }, { open: [[0, 0]] }, { open: [[2, 0]], end: true }] },
+  chameleon: { level: level(['AB3'], ['333', '1112', '22'], { parts: ['A1~', 'B2~'] }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[2, 0]] }, { trays: [[1, 0]], open: [[1, 0]] }, { open: [[0, 0]], end: true }] },
+  big: { level: level(['2-', '#1'], ['1222', '11222'], { room: 8 }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[1, 1]] }, { open: [[0, 0]], end: true }] },
+  parcel: { level: level(['1232'], ['222111', '222333'], { covers: ['k0011:22'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { cells: [[1, 0], [3, 0]] }, { open: [[1, 0]] }, { open: [[3, 0]] }] },
   geode: { level: level(['A', '1'], ['112', '122'], { parts: ['A2*'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { open: [[0, 1]], end: true }, { belt: true }] },
 
   // ---- good to know ----

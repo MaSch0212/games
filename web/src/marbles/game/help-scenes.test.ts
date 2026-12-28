@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from '../core/board.js';
 import { FEATURES, featuresOf } from '../core/features.js';
-import { allowed, apply, isOver, isWon, load, openable, start } from '../core/play.js';
+import { allowed, apply, colorOf, isOver, isWon, load, openable, start } from '../core/play.js';
 import { solve } from '../core/solver.js';
 import type { State } from '../core/types';
 import { STRINGS } from '../strings';
@@ -67,7 +67,10 @@ describe('the help', () => {
     expect([covers('glass', 2), covers('glass', 3)]).toEqual([[1], [0]]);
     expect([covers('chain', 3), covers('bolt', 3)]).toEqual([[0], [0]]);
     expect([covers('stack', 2), covers('stack', 3)]).toEqual([[1], [0]]);
+    expect([1, 2, 3, 4].map((k) => covers('gate', k)[0])).toEqual([1, 0, 1, 0]);
+    expect([covers('parcel', 3), covers('parcel', 4)]).toEqual([[1], [0]]);
+    expect([2, 3].map((k) => { const { B, S } = at('chameleon', k); return [colorOf(B, S, 0), colorOf(B, S, 1)]; })).toEqual([[2, 1], [2, 0]]);
     const gone = (id: string, k: number) => { const { B, S } = at(id, k); return S.a[B.count]; };
-    expect([gone('tube', 3), gone('coupled', 3), gone('geode', 2)]).toEqual([6, 3, 6]);
+    expect([gone('tube', 3), gone('coupled', 3), gone('geode', 2), gone('big', 3)]).toEqual([6, 3, 6, 9]);
   });
 });

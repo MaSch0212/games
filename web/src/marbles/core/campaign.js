@@ -5,12 +5,12 @@
 // from Easy to Hard with it, the later ones together with an extra met before. Then waves of 18 levels with every extra
 // mixed: each rises from easier to a hard end and starts and ends a little harder than the one before.
 import { tierOf } from './classify.js';
-import { drawFeatures, FEATURES } from './features.js';
+import { drawFeatures, TAUGHT } from './features.js';
 import { makeRng } from './random.js';
 
 /** How many levels the campaign has (as many as the other games'). */
 export const LENGTH = 710;
-export const CHAPTERS = ['basics', ...FEATURES];
+export const CHAPTERS = ['basics', ...TAUGHT];
 export const WAVE = 18;
 
 /** The score a slot aims at (classify.js), by how its chapter's steps rise. */
@@ -33,11 +33,11 @@ const LOW = [0, 0, 7.2, 11.2, 15.2, 19.1], HIGH = [0, 5.8, 9.8, 13.8, 17.8, 22];
 export function campaignSlots(length = LENGTH) {
   const slots = [];
   CHAPTERS.forEach((chapter, c) => {
-    const own = c ? [chapter] : [], met = FEATURES.slice(0, Math.max(0, c - 1));
+    const own = c ? [chapter] : [], met = TAUGHT.slice(0, Math.max(0, c - 1));
     (c ? TEACH : FIRST).forEach((p, i) => slots.push({ key: `${chapter}-t${i + 1}`, chapter, tier: 1, aim: p.aim, features: own, teach: chapter, plan: p.plan }));
     STEPS.forEach((aim, i) => {
       const more = i >= 5 && met.length ? [met[(c * 5 + i * 3) % met.length]] : [];
-      slots.push({ key: `${chapter}-${i + 1}`, chapter, tier: tierOf(aim), aim, features: FEATURES.filter((f) => own.includes(f) || more.includes(f)) });
+      slots.push({ key: `${chapter}-${i + 1}`, chapter, tier: tierOf(aim), aim, features: TAUGHT.filter((f) => own.includes(f) || more.includes(f)) });
     });
   });
   const n = length - slots.length, waves = Math.ceil(n / WAVE);
@@ -46,7 +46,7 @@ export function campaignSlots(length = LENGTH) {
     // from the wave's start to its end, two steps up and one back; the campaign's last level is the hardest
     const low = 5.5 + 8 * q, high = 13 + 9 * q, back = k % 3 === 2 && k < last ? 1.6 : 0;
     const aim = Math.round((low + ((high - low) * k) / Math.max(1, last) - back) * 10) / 10, t = tierOf(aim);
-    slots.push({ key: `wave-${wave + 1}-${k + 1}`, chapter: 'mixed', wave: wave + 1, tier: t, aim: Math.min(Math.max(aim, LOW[t]), HIGH[t]), features: drawFeatures(makeRng(7919 * (i + 1)), Math.max(2, t)) });
+    slots.push({ key: `wave-${wave + 1}-${k + 1}`, chapter: 'mixed', wave: wave + 1, tier: t, aim: Math.min(Math.max(aim, LOW[t]), HIGH[t]), features: drawFeatures(makeRng(7919 * (i + 1)), Math.max(2, t), TAUGHT) });
   }
   return slots;
 }
