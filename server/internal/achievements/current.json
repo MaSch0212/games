@@ -192,6 +192,7 @@
   "marbles.swift": ["bronze", "silver", "gold"],
   "marbles.x-arrow": ["bronze", "silver", "gold"],
   "marbles.x-bolt": ["bronze", "silver", "gold"],
+  "marbles.x-cat": ["bronze", "silver", "gold"],
   "marbles.x-chain": ["bronze", "silver", "gold"],
   "marbles.x-chest": ["bronze", "silver", "gold"],
   "marbles.x-coupled": ["bronze", "silver", "gold"],

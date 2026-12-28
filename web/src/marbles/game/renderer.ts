@@ -11,9 +11,10 @@ import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { MOON } from '../core/board.js';
+import { catCell } from '../core/play.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawCoupling, drawCover, drawFoot, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
@@ -96,13 +97,13 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(housing, 0, 0);
-    const tipped = tip < 0 ? -1 : cellOf(tip), apart = new Set([...coming.map((c) => c.cell), shake?.cell ?? -1, tipped, cursor < 0 ? -1 : cellOf(cursor)].filter((c) => c >= 0)), gates = turning.map((a) => -1 - a.cover), key = [...apart, ...gates].sort((a, b) => a - b).join();
+    const tipped = tip < 0 ? -1 : cellOf(tip), apart = new Set([...coming.map((c) => c.cell), shake?.cell ?? -1, tipped, cursor < 0 ? -1 : cellOf(cursor)].filter((c) => c >= 0)), cat = view.covers.findIndex((k) => k.kind === 'n'), gates = [...turning.map((a) => a.cover), ...(cat < 0 ? [] : [cat])].map((i) => -1 - i), key = [...apart, ...gates].sort((a, b) => a - b).join();
     if (resting?.view !== view || resting.key !== key) resting = { pic: layer((c) => drawPieces(c, view, t, new Set([...apart, ...gates])), resting?.pic), view, key };
     ctx.drawImage(resting.pic, 0, 0);
     place(ctx);
     for (const a of turning) { // a gate or a roller on its way; a gate that shut and opened again goes there and back
       const k = view.covers[a.cover], q = Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)), e = q * q * (3 - 2 * q);
-      if (k) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, { ...k, left: a.from === a.to ? Math.abs(a.from - Math.sin(Math.PI * q)) : a.from + (a.to - a.from) * e }, t); ctx.restore(); }
+      if (k && a.cover !== cat) { ctx.save(); ctx.translate(k.x * t, k.y * t); drawCover(ctx, { ...k, left: a.from === a.to ? Math.abs(a.from - Math.sin(Math.PI * q)) : a.from + (a.to - a.from) * e }, t); ctx.restore(); }
     }
     for (const p of passing) if (!p.over && now >= p.t0) { ctx.save(); p.draw(ctx, Math.min(1, (now - p.t0) / p.ms), t); ctx.restore(); }
     for (const c of apart) {
@@ -125,6 +126,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       drawBox(ctx, b, t);
       ctx.restore();
     }
+    if (cat >= 0) { // over every box, also one that is shaken under it
+      const k = view.covers[cat]!, a = turning.find((x) => x.cover === cat), q = a ? Math.max(0, Math.min(1, (now - a.t0) / GATE_MS)) : 1, left = a ? a.from + (a.to - a.from) * q : k.left, poked = !!shake && B.over[shake.cell] === B.cat + 1 && catCell(B, S) === shake.cell;
+      ctx.save(); ctx.translate(k.x * t, k.y * t); drawTrail(ctx, k, t); if (poked) ctx.translate(Math.sin(((now - shake!.t0) / SHAKE_MS) * 18) * 0.03 * t, 0); drawCat(ctx, { ...k, left, awake: poked }, t); ctx.restore();
+    }
     drawMachine(ctx, now, t);
     if (marks) drawMarks(ctx, marks, pulse, t);
     for (const p of bits) {
@@ -143,7 +148,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const tone = m.wrong ? '255,80,80' : '255,214,84', stroke = `rgba(${tone},${0.6 + 0.4 * pulse})`;
     const frame = (x: number, y: number, w: number, h: number, r: number) => { for (const [width, color] of [[0.13, 'rgba(20,16,30,.55)'], [0.08, stroke]] as const) { c.strokeStyle = color; c.lineWidth = width * t; c.beginPath(); c.roundRect(x * t, y * t, w * t, h * t, r * t); c.stroke(); } };
     // cells of one wide thing (a cover, a doubler) are framed together, so the frame leaves its number alone
-    const cells = m.cells ?? [], whole = cells.length > 1 && (cells.every((k) => B.tube[k]) || (cells.length === 2 && B.boxes.some((b) => b.cell === cells[0] && b.half === cells[1])) || (!!B.over[cells[0]!] && cells.every((k) => B.over[k] === B.over[cells[0]!])));
+    const cells = m.cells ?? [], whole = cells.length > 1 && (cells.every((k) => B.tube[k]) || (cells.length === 2 && B.boxes.some((b) => b.cell === cells[0] && b.half === cells[1])) || (!!B.over[cells[0]!] && B.over[cells[0]!] !== B.cat + 1 && cells.every((k) => B.over[k] === B.over[cells[0]!])));
     if (whole) { const xs = cells.map((k) => k % B.W), ys = cells.map((k) => Math.floor(k / B.W)), x = Math.min(...xs), y = Math.min(...ys); frame(x + 0.02, y + 0.02, Math.max(...xs) - x + 0.96, Math.max(...ys) - y + 0.96, 0.17); }
     for (const k of whole ? [] : cells) { const x = k % B.W, y = Math.floor(k / B.W); c.fillStyle = `rgba(${tone},.07)`; c.beginPath(); c.roundRect(x * t, y * t, t, t, 0.17 * t); c.fill(); frame(x + 0.02, y + 0.02, 0.96, 0.96, 0.17); }
     for (const k of m.ring ?? []) frame((k % B.W) - 0.02, Math.floor(k / B.W) - 0.02, 1.04, 1.04, 0.2);
@@ -268,7 +273,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const same = (a: ViewCover) => view.covers.find((b) => a.kind === b.kind && a.x === b.x && a.y === b.y);
     for (const k of was.covers) {
       const now = same(k);
-      if (now) { if (now.left !== k.left && k.kind !== 'p' && k.kind !== 'd' && k.kind !== 'r') burst(k.x, k.y, k.w, k.h, k.kind === 'k' ? TONES[k.color]! : k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
+      if (now) { if (now.left !== k.left && k.kind !== 'p' && k.kind !== 'd' && k.kind !== 'r' && k.kind !== 'n') burst(k.x, k.y, k.w, k.h, k.kind === 'k' ? TONES[k.color]! : k.kind === 'c' ? WOOD : ['#eaf8ff', '#bfe3f7'], 7); continue; }
       const at = (f: (c: Ctx, q: number, t: number) => void) => (c: Ctx, q: number, t: number) => { c.globalAlpha = 1 - q * q; c.translate(k.x * t, k.y * t); f(c, q, t); drawCover(c, { ...k, left: k.kind === 'p' ? 0 : 1 }, t); };
       if (k.kind === 'r') { pass(260, (c, q, t) => { c.translate(k.x * t, k.y * t); c.globalAlpha = 1 - q * q; c.translate((k.w * t) / 2, (k.h * t) / 2); c.scale(1 + 0.1 * q, 1 + 0.1 * q); c.translate((-k.w * t) / 2, (-k.h * t) / 2); drawCover(c, { ...k, left: 1 }, t); }); burst(k.x + (k.dir === 1 ? k.w - 0.8 : 0.2), k.y + (k.dir === 2 ? k.h - 0.8 : 0.2), 0.6, 0.6, ['#f2694a', '#fff4e0', GOLD[1]], 12); }
       else if (k.kind === 'p') pass(420, at((c, q, t) => c.translate(0, -ease(q) * 0.9 * t)), { over: true });
@@ -337,6 +342,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
         const g0 = B.covers[i]!, own = (v: ViewCover) => v.kind === 'r' && v.x === g0.x && v.y === g0.y, at = view.covers.findIndex(own), old = was.covers.find(own);
         if (at >= 0 && old) turning.push({ cover: at, t0: now + 40, from: old.left, to: view.covers[at]!.left });
       }
+      if (ev.walked.length) { const at = view.covers.findIndex((v) => v.kind === 'n'), from = was.covers.find((v) => v.kind === 'n'); if (at >= 0 && from) turning.push({ cover: at, t0: now + 60, from: from.left, to: from.left + ev.walked.length }); }
       // gates that turn, boxes that change their colour: the old one fades from the new one
       for (const i of new Set(ev.turned)) {
         const g0 = B.covers[i]!, own = (v: ViewCover) => v.kind === 'd' && v.x === g0.x && v.y === g0.y, at = view.covers.findIndex(own), old = was.covers.find(own);

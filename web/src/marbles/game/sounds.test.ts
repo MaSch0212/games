@@ -36,6 +36,9 @@ describe('marbles sounds', () => {
     expect(heard({ rows: ['11', '23'], covers: ['r0021:<'], lanes: ['222', '333', '111111'] }, [3, 2])).toEqual([[...plain, 'peel'], [...plain, 'peel', 'click']]);
     expect(heard({ rows: ['A'], parts: ['A1ka'], lanes: ['A111'] }, [0])).toEqual([[...plain, 'peel']]);
   });
+  it('a cat that goes a step on', () => {
+    expect(heard({ rows: ['123'], covers: ['n0011:>>'], lanes: ['111', '222', '333'] }, [1])).toEqual([[...plain, 'step']]);
+  });
   it('a dispenser, two tied boxes, a mystery box, a belt that gets full', () => {
     expect(heard({ rows: ['F', '1'], parts: ['FFv2'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'push']]);
     expect(heard({ rows: ['AB'], parts: ['A1=B', 'B2=A'], lanes: ['111', '222'] }, [0])).toEqual([[...plain, 'box-open']]);

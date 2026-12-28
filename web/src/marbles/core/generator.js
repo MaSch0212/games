@@ -5,7 +5,7 @@
 // shaken the more has to wait on the belt. Simulated games (classify.js) tell how often a player would win with a belt of each size; the
 // size that comes nearest to the wanted score is taken (and the trays are shaken more or less until that is one of a good size), and trays move and trade colours, and boxes too, until it is near enough. At last the
 // solver has to find a way that leaves some room.
-import { compile, LETTERS, MAX_BOXES, MOON, readLane, ROOM, SETS, step, writeCover, writeLane, writePart } from './board.js';
+import { compile, DX, DY, LETTERS, MAX_BOXES, MOON, placesOf, readLane, ROOM, SETS, step, writeCover, writeLane, writePart } from './board.js';
 import { AIM, scoreAt, think, tierOf } from './classify.js';
 import { featuresOf } from './features.js';
 import { apply, happened, isWon, start, taps } from './play.js';
@@ -52,7 +52,7 @@ const box = (color) => ({ kind: 'box', color, mix: null, moon: false, hidden: fa
 /** Whether a box says more than its colour, and so needs a letter. */
 const special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap || !!b.mix || b.moon;
 const plain = (b) => b.kind === 'box' && !special(b) && b.half < 0;
-const coverAt = (D, c) => D.covers.find((k) => c % D.W >= k.x && c % D.W < k.x + k.w && Math.floor(c / D.W) >= k.y && Math.floor(c / D.W) < k.y + k.h);
+const coverAt = (D, c) => D.covers.find((k) => placesOf(k).some(([x, y]) => y * D.W + x === c));
 const cellsOf = (D, k) => { const out = []; for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) out.push(y * D.W + x); return out; };
 /** Plain boxes under nothing. */
 const plains = (D) => [...D.at.keys()].filter((c) => plain(D.at[c]) && !coverAt(D, c));
@@ -235,6 +235,20 @@ const PUT = {
   wool(D, rng, n) { const l = shuffle(rng, plains(D)).slice(0, Math.min(n, 3)); l.forEach((c, i) => { D.at[c].key = 4 + i; }); return l.length > 0; },
   icy(D, _, n) { D.icy = n; return D.lanes > 1; },
   duo(D, _, n) { D.duo = n; return D.colors.length > 1; },
+  cat(D, rng, n) {
+    const free = new Set(plains(D)), want = 2 + randInt(rng, 1, Math.min(4, n + 1));
+    for (const c of shuffle(rng, [...free])) {
+      const trail = [c], steps = [];
+      while (trail.length < want) {
+        const dirs = [0, 1, 2, 3].filter((d) => { const o = beside(D, trail.at(-1))[d]; return free.has(o) && !trail.includes(o); });
+        if (!dirs.length) break;
+        const d = pick(rng, dirs), l = trail.at(-1);
+        steps.push(d); trail.push(l + DX[d] + DY[d] * D.W);
+      }
+      if (trail.length > 2) return put(D, 'n', { ...COVER, x: c % D.W, y: Math.floor(c / D.W), w: 1, h: 1, cells: trail }, { steps });
+    }
+    return false;
+  },
   geode(D, rng, n) { const l = shuffle(rng, plains(D).filter((c) => !low(D, c))).slice(0, n + 1); l.forEach((c) => { D.at[c].geode = true; }); return l.length > 0; },
 };
 
@@ -277,7 +291,7 @@ function draft(rng, plan, features, shape) {
 /** The boxes in an order they can be opened in when no tray is ever missing ([what it pours, what it carries]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
 function rollout(B, rng, any = false) {
   let S = start(B);
-  if (!any && (B.covers.some((k, i) => k.kind !== 's' && k.kind !== 'd' && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === 'chest' && S.a[B.giv + i]))) return null;
+  if (!any && (B.covers.some((k, i) => k.kind !== 's' && k.kind !== 'd' && !S.a[B.cov + i]) || (B.cat >= 0 && S.a[B.cov + B.cat] !== 1) || S.a[B.out] || B.givers.some((g, i) => g.kind === 'chest' && S.a[B.giv + i]))) return null;
   const out = [];
   while (!isWon(B, S)) {
     const l = taps(B, S);

@@ -32,7 +32,7 @@ function stage(level: Layout) {
   };
 }
 // levels from all over the campaign, and those of the extras it does not have yet
-const some: (Layout & { id: string })[] = [...LEVELS.filter((_, i) => i % 47 === 0 || i > 704), ...['gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo'].map((id) => ({ ...SCENES[id]!.level, id })),
+const some: (Layout & { id: string })[] = [...LEVELS.filter((_, i) => i % 47 === 0 || i > 704), ...['gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo', 'cat'].map((id) => ({ ...SCENES[id]!.level, id })),
   // and larger ones, where a lot goes on at once
   ...['mixed', 'moon', 'roller', 'wool', 'icy', 'duo'].map((id, i, all) => ({ ...generate({ tier: 3, features: [id, all[(i + 2) % 6]!], seed: 5 + i, timeMs: 6000 })!.level, id: `${id}+` }))];
 

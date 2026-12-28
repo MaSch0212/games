@@ -1,25 +1,25 @@
 // What the editor's tools do to a level. The level stands on a sheet as large as a board may be, at its lower edge (the funnel is
 // there) and in the middle, all wall but for what is drawn; `cropped` is the level itself. Its trays are dealt by
 // the app (`dealt`), so they always fit the boxes; what the player does with them is in trays.ts. Nothing here changes a level: each function answers a new one, or the same when nothing happens.
-import { COLORS, compile, LETTERS, MAX_BOXES, MAX_SIDE, readCover, readLane, readPart, trimmed, writeCover, writePart } from '../core/board.js';
+import { COLORS, compile, DX, DY, LETTERS, MAX_BOXES, MAX_SIDE, placesOf, readCover, readLane, readPart, trimmed, writeCover, writePart } from '../core/board.js';
 import { dealTo } from '../core/generator.js';
 import type { BoxPart, CoverKind, CoverPart, GiverPart, Layout, Part } from '../core/types';
 import type { TrayTool } from './trays';
 
 export type FieldTool = 'box' | 'empty' | 'tube' | 'feeder' | 'gear' | 'chest' | 'erase';
 export type BoxTool = 'hidden' | 'arrow' | 'key' | 'ball' | 'tied' | 'geode' | 'chameleon' | 'big' | 'mixed' | 'moon';
-export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack' | 'gate' | 'parcel' | 'roller';
+export type CoverTool = 'plate' | 'crate' | 'glass' | 'chain' | 'bolt' | 'stack' | 'gate' | 'parcel' | 'roller' | 'cat';
 export type ToolId = FieldTool | BoxTool | CoverTool | TrayTool;
 /** Those with a picture of a little level: all but the eraser and the tray tools. */
 export type DrawnTool = Exclude<ToolId, 'erase' | TrayTool>;
 export const FIELD: FieldTool[] = ['box', 'empty', 'tube', 'feeder', 'gear', 'chest', 'erase'];
 export const ON_BOXES: BoxTool[] = ['hidden', 'arrow', 'key', 'tied', 'geode', 'chameleon', 'big', 'mixed', 'moon', 'ball'];
-export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack', 'gate', 'parcel', 'roller'];
+export const COVERS: CoverTool[] = ['plate', 'crate', 'glass', 'chain', 'bolt', 'stack', 'gate', 'parcel', 'roller', 'cat'];
 /** Those the chosen colour is for. */
 export const COLOURED: ToolId[] = ['box', 'feeder', 'gear', 'chest', 'stack', 'parcel', 'mixed'];
 export const isTap = (id: ToolId): id is BoxTool | 'feeder' | 'gear' | 'chest' => (ON_BOXES as string[]).includes(id) || id === 'feeder' || id === 'gear' || id === 'chest';
 const isCover = (id: ToolId): id is CoverTool => (COVERS as string[]).includes(id);
-const KIND: Record<CoverTool, CoverKind> = { plate: 'p', crate: 'c', glass: 'g', chain: 'l', bolt: 'b', stack: 's', gate: 'd', parcel: 'k', roller: 'r' };
+const KIND: Record<CoverTool, CoverKind> = { plate: 'p', crate: 'c', glass: 'g', chain: 'l', bolt: 'b', stack: 's', gate: 'd', parcel: 'k', roller: 'r', cat: 'n' };
 
 /** Side of the sheet. */
 export const N = MAX_SIDE;
@@ -42,8 +42,11 @@ export function boxAt(l: Layout, c: number): BoxPart | null {
 export const halfOf = (l: Layout, c: number) => (xOf(c) < N - 1 && at(l, c + 1) === '-' ? c + 1 : yOf(c) < N - 1 && at(l, c + N) === '|' ? c + N : -1);
 const wholeOf = (l: Layout, c: number) => (at(l, c) === '-' ? c - 1 : at(l, c) === '|' ? c - N : c);
 const coversOf = (l: Layout) => l.covers.flatMap((s) => { const k = readCover(s) as CoverPart | null; return k ? [k] : []; });
-const over = (k: CoverPart, c: number) => xOf(c) >= k.x && xOf(c) < k.x + k.w && yOf(c) >= k.y && yOf(c) < k.y + k.h;
-const cellsOf = (k: Pick<CoverPart, 'x' | 'y' | 'w' | 'h'>) => Array.from({ length: k.w * k.h }, (_, i) => (k.y + Math.floor(i / k.w)) * N + k.x + (i % k.w));
+/** The cells a cover lies over; a cat's trail in its order. */
+const cellsOf = (k: Pick<CoverPart, 'x' | 'y' | 'w' | 'h'> & Partial<Pick<CoverPart, 'kind' | 'steps'>>) => placesOf(k).map(([x, y]) => y * N + x);
+const over = (k: CoverPart, c: number) => cellsOf(k).includes(c);
+/** Whether a cat's trail may go over a cell: an empty one, or a box that stands for itself; one outside becomes empty. */
+const walkable = (l: Layout, c: number) => '.#'.includes(at(l, c)) || (!!boxAt(l, c) && !boxAt(l, c)!.tie && halfOf(l, c) < 0);
 export const coverAt = (l: Layout, c: number) => coversOf(l).find((k) => over(k, c));
 
 /** Only what is on the board keeps its entry; half a box is none; a cover needs its cells, a double floor its boxes. (On the sheet.) */
@@ -55,7 +58,7 @@ function tidy(l: Layout): Layout {
   // a box that lost its last extra is a digit again
   const bare = parts.filter((p) => /^[A-Za-z][1-9]$/.test(p)), rows = bare.length ? l.rows.map((r) => r.replace(/[A-Za-z]/g, (ch) => bare.find((p) => p[0] === ch)?.[1] ?? ch)) : l.rows;
   const next = { ...l, rows, parts: bare.length ? parts.filter((p) => !bare.includes(p)) : parts };
-  return { ...next, covers: coversOf(l).filter((k) => cellsOf(k).every((c) => (k.kind === 's' ? !!boxAt(next, c) : at(next, c) !== '#'))).map(writeCover) };
+  return { ...next, covers: coversOf(l).filter((k) => cellsOf(k).every((c) => (k.kind === 's' ? !!boxAt(next, c) : k.kind === 'n' ? at(next, c) !== '#' && walkable(next, c) : at(next, c) !== '#'))).map(writeCover) };
 }
 /** Puts a box or a dispenser into its cell: a plain box is a digit, everything else has an entry. Null: no letter left. */
 function setPart(l: Layout, c: number, p: Part): Layout | null {
@@ -83,7 +86,7 @@ export const cellCount = (l: Layout) => [...l.rows.join('')].filter((ch) => ch !
 // ---- strokes ----
 
 /** What a stroke goes on doing after its first cell. */
-export type Stroke = { tool: FieldTool | CoverTool; color: number; from?: number; base?: Layout; erases?: 'cover' | 'box' | 'cell'; done?: boolean };
+export type Stroke = { tool: FieldTool | CoverTool; color: number; from?: number; base?: Layout; erases?: 'cover' | 'box' | 'cell'; done?: boolean; /** a cat's */ trail?: number[] };
 export type Drawn = { level: Layout; stroke: Stroke; full?: boolean };
 
 /** Takes a cell's doubler or big box away whole. */
@@ -118,6 +121,34 @@ function erase(l: Layout, s: Stroke, c: number): Drawn {
   if (erases === 'cell' && ch === '.' && !k) return { level: clearCell(l, c, '#'), stroke };
   return { level: l, stroke };
 }
+/** A cat and its trail, cell by cell; there is only one. From a single cell it goes to one beside it, so it always has a way. */
+function drawCat(l: Layout, s: Stroke, c: number, first: boolean): Drawn {
+  if (s.done) return { level: l, stroke: s };
+  if (first) {
+    const k = coverAt(l, c);
+    if (k?.kind === 'n') { // it starts from the other end
+      const cells = cellsOf(k), end = cells.at(-1)!, back = { ...k, x: xOf(end), y: yOf(end), steps: [...k.steps].reverse().map((d) => (d + 2) % 4) };
+      return { level: { ...l, covers: l.covers.map((x) => (x === writeCover(k) ? writeCover(back) : x)) }, stroke: { ...s, done: true } };
+    }
+    if (!walkable(l, c)) return { level: l, stroke: { ...s, done: true } };
+  }
+  const base = s.base ?? l, beside = (o: number) => [1, 2, 3, 0].flatMap((d) => { const x = xOf(o) + DX[d]!, y = yOf(o) + DY[d]!; return x < 0 || y < 0 || x >= N || y >= N ? [] : [y * N + x]; });
+  let trail = s.trail ?? [c];
+  while (trail.at(-1) !== c) { // (a fast pointer leaves cells out)
+    const o = trail.at(-1)!, dx = xOf(c) - xOf(o), dy = yOf(c) - yOf(o), next = Math.abs(dx) >= Math.abs(dy) ? o + Math.sign(dx) : o + Math.sign(dy) * N, was = trail.indexOf(next);
+    if (was >= 0) trail = trail.slice(0, was + 1); // back the way it came
+    else if (trail.length > 7 || !walkable(base, next)) break;
+    else trail = [...trail, next];
+  }
+  const near = beside(trail[0]!).filter((o) => walkable(base, o)), way = trail.length > 1 ? trail : [...trail, ...[near.find((o) => at(base, o) !== '#') ?? near[0]].flatMap((o) => (o === undefined ? [] : [o]))];
+  const stroke = { ...s, base, trail };
+  if (way.length < 2) return { level: base, stroke };
+  let next = base;
+  for (const o of way) if (at(next, o) === '#') next = clearCell(next, o, '.');
+  const steps = way.slice(1).map((o, i) => [0, 1, 2, 3].find((d) => DX[d]! + DY[d]! * N === o - way[i]!)!);
+  const k: CoverPart = { kind: 'n', x: xOf(way[0]!), y: yOf(way[0]!), w: 1, h: 1, count: 0, color: 0, shut: false, key: 0, dir: -1, layers: [], steps };
+  return { level: { ...next, covers: [...coversOf(next).filter((x) => x.kind !== 'n' && !way.some((o) => over(x, o))), k].map(writeCover) }, stroke };
+}
 /** A cover of the chosen kind there is changed instead: its number, its lock, its side, the colour of a box below. */
 function changed(l: Layout, k: CoverPart, color: number, c: number, down: boolean): Layout {
   const next = { ...k }, cycle = (n: number, by: number, most: number) => { const m = n + (down ? -by : by); return m > most ? by : m < by ? most : m; };
@@ -144,12 +175,13 @@ function drawCover(l: Layout, s: Stroke, c: number, first: boolean, down: boolea
   const cells = cellsOf({ x, y, w, h });
   if (kind === 's') for (const o of cells) if (wholeOf(next, o) !== o) next = tidy(put(next, o, `${s.color}`)); // a floor lies under boxes of one place
   for (const o of cells) if (kind === 's' ? !boxAt(next, o) : at(next, o) === '#') next = clearCell(next, o, kind === 's' ? `${s.color}` : '.');
-  const k: CoverPart = { kind, x, y, w, h, count: kind === 'p' ? 3 : kind === 'c' || kind === 'g' || kind === 'k' ? 2 : 0, color: kind === 'k' ? s.color : 0, shut: kind === 'd', key: kind === 'l' ? 1 : 0, dir: kind === 'b' || kind === 'r' ? (w > 1 ? 3 : h > 1 ? 0 : 1) : -1, layers: kind === 's' ? [`${s.color}`.repeat(w * h)] : [] };
+  const k: CoverPart = { kind, x, y, w, h, count: kind === 'p' ? 3 : kind === 'c' || kind === 'g' || kind === 'k' ? 2 : 0, color: kind === 'k' ? s.color : 0, shut: kind === 'd', key: kind === 'l' ? 1 : 0, dir: kind === 'b' || kind === 'r' ? (w > 1 ? 3 : h > 1 ? 0 : 1) : -1, layers: kind === 's' ? [`${s.color}`.repeat(w * h)] : [], steps: [] };
   const free = coversOf(next).filter((o) => !cells.some((q) => over(o, q)));
   return { level: { ...next, covers: [...free, k].map(writeCover) }, stroke };
 }
 /** One cell of a stroke. `down`: the right button. */
 export function draw(l: Layout, s: Stroke, c: number, first: boolean, down = false): Drawn {
+  if (s.tool === 'cat') return drawCat(l, s, c, first);
   if (isCover(s.tool)) return drawCover(l, s, c, first, down);
   switch (s.tool) {
     case 'box': return drawBox(l, s, c);
@@ -205,7 +237,7 @@ export function tap(l: Layout, tool: BoxTool | 'feeder' | 'gear' | 'chest', colo
 function grow(l: Layout, c: number, box: BoxPart): Layout | null {
   const was = halfOf(l, c), base = was < 0 ? l : put(l, was, '.'), below = (o: number) => yOf(o) < N - 1 && at(base, o + N) === '=', over = (o: number) => { const k = coverAt(base, o); return k && writeCover(k); };
   if (box.geode || box.swap || box.tie || box.mix || box.moon || below(c)) return null;
-  const fits = (o: number) => over(o) === over(c) && coverAt(base, c)?.kind !== 's' && !below(o) && ('.#'.includes(at(base, o)) || (!!boxAt(base, o) && halfOf(base, o) < 0));
+  const fits = (o: number) => over(o) === over(c) && !'sn'.includes(coverAt(base, c)?.kind ?? '-') && !below(o) && ('.#'.includes(at(base, o)) || (!!boxAt(base, o) && halfOf(base, o) < 0));
   const right = xOf(c) < N - 1 && was < 0 && fits(c + 1), down = yOf(c) < N - 1 && was !== c + N && fits(c + N);
   if (!right && !down) return was < 0 ? null : tidy(base);
   return tidy(right ? put(base, c + 1, '-') : put(base, c + N, '|'));

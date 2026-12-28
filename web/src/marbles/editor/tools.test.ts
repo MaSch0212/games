@@ -124,6 +124,19 @@ describe('taps', () => {
     r = stroke(r, 'roller', 1, [at(1, 3)]);
     expect(cropped(r).covers).toEqual(['r0321:>']);
   });
+  it('a cat walks where it is drawn, turns round with a tap, and there is only one', () => {
+    let l = stroke(two, 'cat', 1, [at(0, 3), at(1, 3), at(1, 2)]);
+    expect(cropped(l).covers).toEqual(['n0311:>^']);
+    expect(faults(cropped(dealt(l, PLAIN)))).toEqual([]);
+    l = stroke(l, 'cat', 1, [at(1, 3)]);
+    expect(cropped(l).covers).toEqual(['n1211:v<']);
+    expect(cropped(stroke(l, 'erase', 1, [at(0, 3)])).covers).toEqual([]);
+    l = stroke(blank(), 'cat', 1, [at(3, 0)]); // from a single cell to one beside it
+    expect(cropped(l).covers).toEqual(['n3011:v']);
+    expect(cropped(stroke(l, 'cat', 1, [at(0, 0), at(2, 0), at(1, 0)])).covers).toEqual(['n0011:>']);
+    // a dispenser put on its trail takes the cat away
+    expect((tap(l, 'feeder', 1, at(3, 1)) as Layout).covers).toEqual([]);
+  });
   it('fill a dispenser and turn it; an extra needs a box', () => {
     let l = tap(blank(), 'feeder', 2, at(1, 1)) as Layout;
     l = tap(l, 'feeder', 3, at(1, 1)) as Layout;

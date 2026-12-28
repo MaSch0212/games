@@ -260,7 +260,8 @@ var gen = (function(exports) {
 		"roller",
 		"wool",
 		"icy",
-		"duo"
+		"duo",
+		"cat"
 	];
 	FEATURES.slice(0, FEATURES.indexOf("gate"));
 	/** The most extras a level of a tier has when they are drawn (index: tier). */
@@ -315,7 +316,8 @@ var gen = (function(exports) {
 			["g", "glass"],
 			["d", "gate"],
 			["k", "parcel"],
-			["r", "roller"]
+			["r", "roller"],
+			["n", "cat"]
 		]) has[f] = B.covers.some((k) => k.kind === kind);
 		return FEATURES.filter((f) => has[f]);
 	}
@@ -345,7 +347,7 @@ var gen = (function(exports) {
 	] : b.moon ? [[color, 2], [10, 1]] : [[color, 3]];
 	var BOX = /^([A-Za-z])([1-9])(?:\+([1-9])([1-9])|(o))?(\?)?([\^>v<])?(?:k([12sabc]))?(~)?(\*)?(?:=([A-Za-z]))?$/;
 	var GIVER = /^([A-Za-z])F([\^>v<+!])([1-9]{1,9})$/;
-	var COVER$1 = /^([pcglbsdkr])(\d)(\d)([1-8])([1-8]):(.+)$/;
+	var COVER$1 = /^([pcglbsdkrn])(\d)(\d)([1-8])([1-8]):(.+)$/;
 	var COUNT = /^\d{1,3}$/;
 	/** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver, 4 to 6 balls of wool. @param {string} text @returns {import('./types').Part | null} */
 	function readPart(text) {
@@ -371,7 +373,7 @@ var gen = (function(exports) {
 		};
 	}
 	var writePart = (p) => p.letter + (p.gives ? "F" + (p.gives === "gear" ? "+" : p.gives === "chest" ? "!" : ARROWS[p.dir]) + p.colors.join("") : p.color + (p.mix ? "+" + p.mix.join("") : p.moon ? "o" : "") + (p.hidden ? "?" : "") + (p.arrow >= 0 ? ARROWS[p.arrow] : "") + (p.key ? "k" + CARRIED[p.key] : "") + (p.swap ? "~" : "") + (p.geode ? "*" : "") + (p.tie ? "=" + p.tie : ""));
-	/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
+	/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers, steps }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
 	function readCover(text) {
 		const m = COVER$1.exec(text);
 		if (!m) return null;
@@ -386,7 +388,8 @@ var gen = (function(exports) {
 			dir: -1,
 			layers: [],
 			color: 0,
-			shut: false
+			shut: false,
+			steps: []
 		};
 		if (kind === "p" || kind === "c" || kind === "g") {
 			if (!COUNT.test(value) || !+value) return null;
@@ -394,6 +397,9 @@ var gen = (function(exports) {
 		} else if (kind === "l") {
 			if (value !== "1" && value !== "2") return null;
 			c.key = +value;
+		} else if (kind === "n") {
+			if (c.w * c.h !== 1 || !/^[\^>v<]{1,7}$/.test(value)) return null;
+			c.steps = [...value].map((s) => ARROWS.indexOf(s));
 		} else if (kind === "d") {
 			if (value !== "x" && value !== "o") return null;
 			c.shut = value === "x";
@@ -410,7 +416,17 @@ var gen = (function(exports) {
 		}
 		return c;
 	}
-	var writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === "l" ? c.key : c.kind === "b" || c.kind === "r" ? ARROWS[c.dir] : c.kind === "s" ? c.layers.join("/") : c.kind === "d" ? c.shut ? "x" : "o" : c.kind === "k" ? `${c.color}${c.count}` : c.count}`;
+	var writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === "l" ? c.key : c.kind === "b" || c.kind === "r" ? ARROWS[c.dir] : c.kind === "s" ? c.layers.join("/") : c.kind === "n" ? c.steps.map((d) => ARROWS[d]).join("") : c.kind === "d" ? c.shut ? "x" : "o" : c.kind === "k" ? `${c.color}${c.count}` : c.count}`;
+	/** The places a cover lies over, from the left and the top, [x, y]; a cat's trail from its start. @returns {[number, number][]} */
+	function placesOf(k) {
+		if (k.kind !== "n") return Array.from({ length: k.w * k.h }, (_, i) => [k.x + i % k.w, k.y + Math.floor(i / k.w)]);
+		const out = [[k.x, k.y]];
+		for (const d of k.steps) {
+			const [x, y] = out.at(-1);
+			out.push([x + DX[d], y + DY[d]]);
+		}
+		return out;
+	}
 	/** The trays of a lane, or null: { color, two, hidden, lock, ice, wool, link } (two: its other colour, 0: none; wool: 1 to 3, 0: none). */
 	function readLane(text) {
 		const out = [], form = /([?!*ABC]?)([1-9])(?:\/([1-9]))?([a-z]?)/y;
@@ -551,8 +567,11 @@ var gen = (function(exports) {
 				errors.add("covers");
 				continue;
 			}
-			const cells = [];
-			for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) cells.push(y * W + x);
+			const places = placesOf(k), cells = places.map(([x, y]) => y * W + x);
+			if (k.kind === "n" && (covers.some((o) => o.kind === "n") || new Set(cells).size < cells.length || places.some(([x, y]) => x < 0 || y < 0 || x >= W || y >= H) || cells.some((c) => solid[c] || at0[c] === 1 || at0[c] > 1 && (boxes[at0[c] - 2].half >= 0 || boxes[at0[c] - 2].tie >= 0)))) {
+				errors.add("cat");
+				continue;
+			}
 			if (cells.some((c) => over[c]) || cells.some((c) => k.kind === "s" ? at0[c] < 2 : wall[c])) errors.add("covers");
 			const cover = {
 				...k,
@@ -686,6 +705,7 @@ var gen = (function(exports) {
 			geodes: boxes.some((b) => b.geode),
 			chests: givers.some((g) => g.kind === "chest"),
 			gates: covers.some((k) => k.kind === "d"),
+			cat: covers.findIndex((k) => k.kind === "n"),
 			moons: boxes.reduce((s, b) => s + (b.moon ? twice[b.cell] ? 2 : 1 : 0), 0),
 			icy: lanes.some((l) => l.some((t) => t.ice)),
 			near: Array.from({ length: n }, (_, c) => [
@@ -771,11 +791,23 @@ var gen = (function(exports) {
 		return n;
 	}
 	var isWon = (B, S) => S.a[B.out] === B.boxes.length;
-	/** Whether something lies over cell c now (a double floor lies under it). */
+	/** Whether something lies over cell c now (a double floor lies under it, a cat only on a box: marbles roll past it). */
 	var covered = (B, S, c) => {
 		const k = B.over[c];
-		return k > 0 && B.covers[k - 1].kind !== "s" && S.a[B.cov + k - 1] > B.covers[k - 1].rank[c];
+		return k > 0 && B.covers[k - 1].kind !== "s" && B.covers[k - 1].kind !== "n" && S.a[B.cov + k - 1] > B.covers[k - 1].rank[c];
 	};
+	/** How many steps a cat goes until it is back where it was; the place on its trail (of `n` cells) after `gone` steps. */
+	var roundOf = (n) => 2 * (n - 1);
+	var placeOn = (n, gone) => {
+		const k = gone % roundOf(n);
+		return k < n ? k : roundOf(n) - k;
+	};
+	/** The cell the cat sleeps in, or -1. */
+	function catCell(B, S) {
+		if (B.cat < 0) return -1;
+		const { cells } = B.covers[B.cat];
+		return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)];
+	}
 	/** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
 	function ways(B, S) {
 		const { W, n, near } = B, a = S.a, at = B.cells;
@@ -816,11 +848,11 @@ var gen = (function(exports) {
 	var out = (B, way, c, d) => d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0);
 	/** The boxes that can be opened now, by cell; of two tied ones both. @returns {{ box: number, cell: number }[]} */
 	function openable(B, S) {
-		const way = ways(B, S), out = [], a = S.a;
+		const way = ways(B, S), out = [], a = S.a, cat = catCell(B, S);
 		let any = false;
 		for (let c = 0; c < B.n; c++) {
 			const b = a[B.cells + c] - FIRST;
-			if (b >= 0 && clear(B, S, way, b, c)) {
+			if (b >= 0 && c !== cat && clear(B, S, way, b, c)) {
 				out.push({
 					box: b,
 					cell: c
@@ -1033,10 +1065,10 @@ var gen = (function(exports) {
 				}
 			}
 			if (again || !B.geodes) continue;
-			const way = ways(B, S);
+			const way = ways(B, S), cat = catCell(B, S);
 			for (let c = 0; c < B.n; c++) {
 				const b = a[at + c] - FIRST;
-				if (b >= 0 && B.boxes[b].geode && clear(B, S, way, b, c)) {
+				if (b >= 0 && c !== cat && B.boxes[b].geode && clear(B, S, way, b, c)) {
 					open(B, S, b, c, ev);
 					ev?.burst.push(b);
 					again = true;
@@ -1053,6 +1085,22 @@ var gen = (function(exports) {
 			if (any) settle(B, S, ev);
 		}
 		if (B.gates && !isWon(B, S) && !openable(B, S).length && turn(B, S, ev, true)) settle(B, S, ev);
+		if (B.cat >= 0 && !isWon(B, S) && !openable(B, S).length) {
+			const c = catCell(B, S), b = a[at + c] - FIRST;
+			if (b >= 0 && clear(B, S, ways(B, S), b, c)) {
+				walk(B, S, ev);
+				settle(B, S, ev);
+			}
+		}
+	}
+	/** The cat goes a step on. */
+	function walk(B, S, ev) {
+		const s = B.cov + B.cat, from = catCell(B, S);
+		S.a[s] = 1 + S.a[s] % roundOf(B.covers[B.cat].cells.length);
+		ev?.walked.push({
+			from,
+			to: catCell(B, S)
+		});
 	}
 	/** Every gate turns: open ones shut, shut ones open (`only`: those alone). Whether one did. */
 	function turn(B, S, ev, only = false) {
@@ -1090,6 +1138,7 @@ var gen = (function(exports) {
 		turned: [],
 		changed: [],
 		rolled: [],
+		walked: [],
 		unwound: [],
 		iced: [],
 		collected: 0
@@ -1109,6 +1158,7 @@ var gen = (function(exports) {
 		if (tie >= 0) open(B, next, tie, cellOf(B, next, tie), ev);
 		if (B.swaps.length) change$1(B, next, ev);
 		if (B.gates) turn(B, next, ev);
+		if (B.cat >= 0) walk(B, next, ev);
 		settle(B, next, ev);
 		const now = load(B, next);
 		if (now > next.peak) next.peak = now;
@@ -1388,7 +1438,7 @@ var gen = (function(exports) {
 	/** Whether a box says more than its colour, and so needs a letter. */
 	var special = (b) => b.hidden || b.arrow >= 0 || !!b.key || b.geode || b.tie >= 0 || b.swap || !!b.mix || b.moon;
 	var plain = (b) => b.kind === "box" && !special(b) && b.half < 0;
-	var coverAt = (D, c) => D.covers.find((k) => c % D.W >= k.x && c % D.W < k.x + k.w && Math.floor(c / D.W) >= k.y && Math.floor(c / D.W) < k.y + k.h);
+	var coverAt = (D, c) => D.covers.find((k) => placesOf(k).some(([x, y]) => y * D.W + x === c));
 	var cellsOf = (D, k) => {
 		const out = [];
 		for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) out.push(y * D.W + x);
@@ -1724,6 +1774,36 @@ var gen = (function(exports) {
 			D.duo = n;
 			return D.colors.length > 1;
 		},
+		cat(D, rng, n) {
+			const free = new Set(plains(D)), want = 2 + randInt(rng, 1, Math.min(4, n + 1));
+			for (const c of shuffle(rng, [...free])) {
+				const trail = [c], steps = [];
+				while (trail.length < want) {
+					const dirs = [
+						0,
+						1,
+						2,
+						3
+					].filter((d) => {
+						const o = beside(D, trail.at(-1))[d];
+						return free.has(o) && !trail.includes(o);
+					});
+					if (!dirs.length) break;
+					const d = pick(rng, dirs), l = trail.at(-1);
+					steps.push(d);
+					trail.push(l + DX[d] + DY[d] * D.W);
+				}
+				if (trail.length > 2) return put(D, "n", {
+					...COVER,
+					x: c % D.W,
+					y: Math.floor(c / D.W),
+					w: 1,
+					h: 1,
+					cells: trail
+				}, { steps });
+			}
+			return false;
+		},
 		geode(D, rng, n) {
 			const l = shuffle(rng, plains(D).filter((c) => !low(D, c))).slice(0, n + 1);
 			l.forEach((c) => {
@@ -1832,7 +1912,7 @@ var gen = (function(exports) {
 	/** The boxes in an order they can be opened in when no tray is ever missing ([what it pours, what it carries]), or null when some never can; what has to wait must do so from the start (`any`: or not). */
 	function rollout(B, rng, any = false) {
 		let S = start(B);
-		if (!any && (B.covers.some((k, i) => k.kind !== "s" && k.kind !== "d" && !S.a[B.cov + i]) || S.a[B.out] || B.givers.some((g, i) => g.kind === "chest" && S.a[B.giv + i]))) return null;
+		if (!any && (B.covers.some((k, i) => k.kind !== "s" && k.kind !== "d" && !S.a[B.cov + i]) || B.cat >= 0 && S.a[B.cov + B.cat] !== 1 || S.a[B.out] || B.givers.some((g, i) => g.kind === "chest" && S.a[B.giv + i]))) return null;
 		const out = [];
 		while (!isWon(B, S)) {
 			const l = taps(B, S);

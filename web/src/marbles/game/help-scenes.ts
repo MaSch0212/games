@@ -49,6 +49,7 @@ export const SCENES: Record<string, Scene> = {
   wool: { level: level(['1A'], ['A1A12', '221'], { parts: ['A2ka'] }), steps: [{ trays: [[0, 0], [0, 1]] }, { cells: [[1, 0]] }, { open: [[1, 0]] }, { open: [[0, 0]], end: true }] },
   icy: { level: level(['123'], ['12', '*311', '2233']), steps: [{ trays: [[1, 0]] }, { trays: [[0, 0], [2, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]] }, { open: [[2, 0]], end: true }] },
   duo: { level: level(['12'], ['1/2', '1122']), steps: [{ trays: [[0, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]], end: true }] },
+  cat: { level: level(['123'], ['111', '222', '333'], { covers: ['n0011:>>'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { cells: [[0, 0], [1, 0], [2, 0]] }, { open: [[2, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]], end: true }] },
   geode: { level: level(['A', '1'], ['112', '122'], { parts: ['A2*'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { open: [[0, 1]], end: true }, { belt: true }] },
 
   // ---- good to know ----

@@ -28,12 +28,12 @@ const (
 var (
 	marblesBox   = regexp.MustCompile(`^[A-Za-z][1-9](\+[1-9][1-9]|o)?\??[\^>v<]?(k[12sabc])?~?\*?(=[A-Za-z])?$`)
 	marblesGiver = regexp.MustCompile(`^[A-Za-z]F[\^>v<+!][1-9]{1,9}$`)
-	// a plate, a crate or glass with its count, a chain with its key, a bolt or a roller along its line, a gate, a parcel with its colour and count
-	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|[br]\d\d(1[1-8]:[\^v]|[1-8]1:[><])|d\d\d[1-8][1-8]:[xo]|k\d\d[1-8][1-8]:[1-9][1-9])$`)
+	// a plate, a crate or glass with its count, a chain with its key, a bolt or a roller along its line, a gate, a parcel with its colour and count, a cat with the steps of its trail
+	marblesCover = regexp.MustCompile(`^([pcg]\d\d[1-8][1-8]:([1-9]\d{0,2}|0[1-9]\d?|00[1-9])|l\d\d[1-8][1-8]:[12]|[br]\d\d(1[1-8]:[\^v]|[1-8]1:[><])|d\d\d[1-8][1-8]:[xo]|k\d\d[1-8][1-8]:[1-9][1-9]|n\d\d11:[\^>v<]{1,7})$`)
 	// a double floor with its layers
 	marblesFloor    = regexp.MustCompile(`^s\d\d[1-8][1-8]:[1-9]+(/[1-9]+){0,3}$`)
 	marblesLane     = regexp.MustCompile(`^([?!*ABC]?[1-9](/[1-9])?[a-z]?)*$`)
-	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode", "gate", "chameleon", "big", "parcel", "mixed", "moon", "roller", "wool", "icy", "duo"}
+	marblesFeatures = []string{"hidden", "feeder", "veiled", "tied", "arrow", "plate", "tube", "chain", "coupled", "chest", "crate", "lock", "bolt", "stack", "gear", "glass", "geode", "gate", "chameleon", "big", "parcel", "mixed", "moon", "roller", "wool", "icy", "duo", "cat"}
 )
 
 // MarblesCheck is what the app's solver found for a level. Status as in Check; when "ok": how full the belt gets at
@@ -277,7 +277,31 @@ func (l MarblesLevel) playable() bool {
 		return false
 	}
 	covered := map[[2]int]bool{}
+	cats := 0
 	for _, c := range l.Covers {
+		if c[0] == 'n' { // its trail: empty cells and boxes, one cell each and not tied
+			cats++
+			x, y := int(c[1]-'0'), int(c[2]-'0')
+			for i := 5; i < len(c); i++ {
+				switch c[i] { // (at 5 the colon: where it starts)
+				case '^':
+					y--
+				case '>':
+					x++
+				case 'v':
+					y++
+				case '<':
+					x--
+				}
+				p := l.part(at(x, y))
+				if strings.IndexByte("#=-|", at(x, y)) >= 0 || at(x+1, y) == '-' || at(x, y+1) == '|' || strings.Contains(p, "F") || strings.Contains(p, "=") ||
+					covered[[2]int{x, y}] || cats > 1 {
+					return false
+				}
+				covered[[2]int{x, y}] = true
+			}
+			continue
+		}
 		cx, cy, cw, ch := int(c[1]-'0'), int(c[2]-'0'), int(c[3]-'0'), int(c[4]-'0')
 		for y := cy; y < cy+ch; y++ {
 			for x := cx; x < cx+cw; x++ {

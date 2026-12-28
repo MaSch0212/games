@@ -34,6 +34,9 @@
 //             k0022:32 a parcel of colour 3, until 2 boxes of that colour were opened anywhere
 //             r0031:>  a roller over a line of cells, its head at the end on that side: every box opened beside what is left of it winds it
 //                      up by one cell from the other end, the head last
+//             n2011:<<v a cat asleep on the cell, and the steps of its trail from there on: it goes one step with every tap, at the end of the trail
+//                      back again, and on by itself when nothing but the box under it could be opened; nothing else is over its trail,
+//                      which goes over empty cells and boxes that stand for themselves (one cat at most)
 //             s0022:1234/4321   a double floor: once its cells are empty, the next boxes come up (this is under the cells, not over them)
 //   lanes   the trays of each lane, the front one first: a colour, or two (1/2: a tray for three marbles of each); before it one of
 //             ?        its colour shows at the front
@@ -58,7 +61,7 @@ const CARRIED = ' 12sabc';
 export const poursOf = (b, color = b.color) => (b.mix ? [[color, 1], [b.mix[0], 1], [b.mix[1], 1]] : b.moon ? [[color, 2], [MOON, 1]] : [[color, SETS]]);
 
 const BOX = /^([A-Za-z])([1-9])(?:\+([1-9])([1-9])|(o))?(\?)?([\^>v<])?(?:k([12sabc]))?(~)?(\*)?(?:=([A-Za-z]))?$/, GIVER = /^([A-Za-z])F([\^>v<+!])([1-9]{1,9})$/;
-const COVER = /^([pcglbsdkr])(\d)(\d)([1-8])([1-8]):(.+)$/;
+const COVER = /^([pcglbsdkrn])(\d)(\d)([1-8])([1-8]):(.+)$/;
 const COUNT = /^\d{1,3}$/;
 
 /** What an entry of `parts` says, or null. Keys: 0 none, 1 and 2 a chain's, 3 silver, 4 to 6 balls of wool. @param {string} text @returns {import('./types').Part | null} */
@@ -72,20 +75,29 @@ export const writePart = (p) => p.letter + (p.gives
   ? 'F' + (p.gives === 'gear' ? '+' : p.gives === 'chest' ? '!' : ARROWS[p.dir]) + p.colors.join('')
   : p.color + (p.mix ? '+' + p.mix.join('') : p.moon ? 'o' : '') + (p.hidden ? '?' : '') + (p.arrow >= 0 ? ARROWS[p.arrow] : '') + (p.key ? 'k' + CARRIED[p.key] : '') + (p.swap ? '~' : '') + (p.geode ? '*' : '') + (p.tie ? '=' + p.tie : ''));
 
-/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
+/** What an entry of `covers` says: { kind, x, y, w, h, count, key, dir, layers, steps }, or null. @param {string} text @returns {import('./types').CoverPart | null} */
 export function readCover(text) {
   const m = COVER.exec(text);
   if (!m) return null;
-  const [, kind, x, y, w, h, value] = m, c = { kind, x: +x, y: +y, w: +w, h: +h, count: 0, key: 0, dir: -1, layers: [], color: 0, shut: false };
+  const [, kind, x, y, w, h, value] = m, c = { kind, x: +x, y: +y, w: +w, h: +h, count: 0, key: 0, dir: -1, layers: [], color: 0, shut: false, steps: [] };
   if (kind === 'p' || kind === 'c' || kind === 'g') { if (!COUNT.test(value) || !+value) return null; c.count = +value; }
   else if (kind === 'l') { if (value !== '1' && value !== '2') return null; c.key = +value; }
+  else if (kind === 'n') { if (c.w * c.h !== 1 || !/^[\^>v<]{1,7}$/.test(value)) return null; c.steps = [...value].map((s) => ARROWS.indexOf(s)); }
   else if (kind === 'd') { if (value !== 'x' && value !== 'o') return null; c.shut = value === 'x'; }
   else if (kind === 'k') { if (!/^[1-9]{2}$/.test(value)) return null; c.color = +value[0]; c.count = +value[1]; }
   else if (kind === 'b' || kind === 'r') { c.dir = value.length === 1 ? ARROWS.indexOf(value) : -1; if (c.dir < 0 || (c.dir % 2 ? c.h : c.w) !== 1) return null; }
   else { c.layers = value.split('/'); if (c.layers.length > 4 || c.layers.some((l) => l.length !== c.w * c.h || !/^[1-9]+$/.test(l))) return null; }
   return c;
 }
-export const writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === 'l' ? c.key : c.kind === 'b' || c.kind === 'r' ? ARROWS[c.dir] : c.kind === 's' ? c.layers.join('/') : c.kind === 'd' ? (c.shut ? 'x' : 'o') : c.kind === 'k' ? `${c.color}${c.count}` : c.count}`;
+export const writeCover = (c) => `${c.kind}${c.x}${c.y}${c.w}${c.h}:${c.kind === 'l' ? c.key : c.kind === 'b' || c.kind === 'r' ? ARROWS[c.dir] : c.kind === 's' ? c.layers.join('/') : c.kind === 'n' ? c.steps.map((d) => ARROWS[d]).join('') : c.kind === 'd' ? (c.shut ? 'x' : 'o') : c.kind === 'k' ? `${c.color}${c.count}` : c.count}`;
+
+/** The places a cover lies over, from the left and the top, [x, y]; a cat's trail from its start. @returns {[number, number][]} */
+export function placesOf(k) {
+  if (k.kind !== 'n') return Array.from({ length: k.w * k.h }, (_, i) => [k.x + (i % k.w), k.y + Math.floor(i / k.w)]);
+  const out = [[k.x, k.y]];
+  for (const d of k.steps) { const [x, y] = out.at(-1); out.push([x + DX[d], y + DY[d]]); }
+  return /** @type {[number, number][]} */ (out);
+}
 
 /** The trays of a lane, or null: { color, two, hidden, lock, ice, wool, link } (two: its other colour, 0: none; wool: 1 to 3, 0: none). */
 export function readLane(text) {
@@ -153,8 +165,8 @@ export function compile(level, { free = false } = {}) {
   for (const t of level.covers) {
     const k = readCover(t);
     if (!k || k.x + k.w > W || k.y + k.h > H) { errors.add('covers'); continue; }
-    const cells = [];
-    for (let y = k.y; y < k.y + k.h; y++) for (let x = k.x; x < k.x + k.w; x++) cells.push(y * W + x);
+    const places = placesOf(k), cells = places.map(([x, y]) => y * W + x);
+    if (k.kind === 'n' && (covers.some((o) => o.kind === 'n') || new Set(cells).size < cells.length || places.some(([x, y]) => x < 0 || y < 0 || x >= W || y >= H) || cells.some((c) => solid[c] || (at0[c] === 1) || (at0[c] > 1 && (boxes[at0[c] - 2].half >= 0 || boxes[at0[c] - 2].tie >= 0))))) { errors.add('cat'); continue; }
     if (cells.some((c) => over[c]) || cells.some((c) => (k.kind === 's' ? at0[c] < 2 : wall[c]))) errors.add('covers');
     const cover = { ...k, cells, target: -1, beside: new Uint8Array(n), rank: new Uint8Array(n), first: 0 };
     covers.push(cover);
@@ -205,7 +217,7 @@ export function compile(level, { free = false } = {}) {
   return /** @type {any} */ ({
     W, H, n, rows: level.rows, wall, solid, tube, twice, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
     silver: 0, keys: 1, count: 2, out: 4, belt, pos, open, cov, giv, hue, swaps, cells, size: cells + n,
-    geodes: boxes.some((b) => b.geode), chests: givers.some((g) => g.kind === 'chest'), gates: covers.some((k) => k.kind === 'd'),
+    geodes: boxes.some((b) => b.geode), chests: givers.some((g) => g.kind === 'chest'), gates: covers.some((k) => k.kind === 'd'), cat: covers.findIndex((k) => k.kind === 'n'),
     moons: boxes.reduce((s, b) => s + (b.moon ? (twice[b.cell] ? 2 : 1) : 0), 0), icy: lanes.some((l) => l.some((t) => t.ice)),
     near: Array.from({ length: n }, (_, c) => [0, 1, 2, 3].map((d) => step(c, d, W, H))),
   });

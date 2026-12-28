@@ -19,6 +19,7 @@ export const EVENT_SOUNDS: Record<keyof Happened, Rule> = {
   turned: { silent: 'heard as `gate`' },
   changed: { silent: 'heard as `chameleon`' },
   rolled: { id: 'peel', rate: 0.75, gain: 0.7, delay: 0.08 }, // the cloth runs onto its drum
+  walked: { silent: 'heard as `cat`' },
   unwound: { silent: 'heard as `wool`' },
   iced: { silent: 'heard when it is seen to crack (HEARD_SOUNDS.crack)' },
   collected: { silent: 'heard when they fly off (HEARD_SOUNDS.moons)' },
@@ -60,6 +61,7 @@ export const FEATURE_SOUNDS: Record<string, Rule> = {
   wool: { id: 'peel', rate: 1.1, delay: 0.36 }, // it comes off as the ball gets there
   icy: { silent: 'heard as `crack`' },
   duo: { silent: 'fills like any tray' },
+  cat: { id: 'step', rate: 1.3, gain: 0.5, delay: 0.14 }, // on soft paws, with every tap: quiet
 };
 /** A board of a crate breaks, glass gets a crack. */
 const CRACK: Record<string, Sound> = { c: { id: 'smash', rate: 1.3, gain: 0.5, delay: 0.08 }, g: { id: 'settle', rate: 0.75, delay: 0.08 }, k: { id: 'peel', rate: 1.5, gain: 0.5, delay: 0.1 } };
@@ -81,6 +83,7 @@ export function tapSounds(B: Board, before: State, after: State, ev: Happened): 
   if (own.some((o) => o.sets > 3 && !big(o))) add(FEATURE_SOUNDS.tube!);
   if (ev.turned.length) add(FEATURE_SOUNDS.gate!);
   if (ev.changed.length) add(FEATURE_SOUNDS.chameleon!);
+  if (ev.walked.length) add(FEATURE_SOUNDS.cat!);
   if (ev.burst.length) { add(EVENT_SOUNDS.burst); out.push({ ...POUR, delay: 0.2 }); }
   if (ev.rolled.length) add(EVENT_SOUNDS.rolled);
   if (ev.unwound.length) add(FEATURE_SOUNDS.wool!);
@@ -90,7 +93,7 @@ export function tapSounds(B: Board, before: State, after: State, ev: Happened): 
   const said = new Set<string>();
   B.covers.forEach((k, i) => {
     const was = before.a[B.cov + i]!, now = after.a[B.cov + i]!;
-    if (k.kind === 's' || k.kind === 'd' || was === now || said.has(k.kind)) return;
+    if (k.kind === 's' || k.kind === 'd' || k.kind === 'n' || was === now || said.has(k.kind)) return;
     if (!now) { said.add(k.kind); add(FEATURE_SOUNDS[GONE[k.kind]!]!); } else if (CRACK[k.kind]) { said.add(k.kind); out.push(CRACK[k.kind]!); }
   });
   const free = (S: State) => new Set(openable(B, S).filter((o) => B.boxes[o.box]!.hidden).map((o) => o.box)), was = free(before);

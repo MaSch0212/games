@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { compile, readLane, writeLane } from './board.js';
-import { apply, cellOf, colorOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
+import { compile, readCover, readLane, writeCover, writeLane } from './board.js';
+import { apply, catCell, cellOf, colorOf, happened, isOver, isWon, load, openable, replay, resultOf, start, taps } from './play.js';
 import type { Layout } from './types';
 
 const lv = (l: Partial<Layout>): Layout => ({ rows: ['1'], parts: [], covers: [], lanes: ['111'], room: 14, ...l });
@@ -254,6 +254,46 @@ test('a tray for two colours takes each when it comes, and goes when both are th
   expect(errs({ rows: ['1'], lanes: ['1/111'] })).toEqual(['lanes']);
   const text = ['?1/2a', '*3', 'A4B5C6/7b', '!8'];
   expect(text.map((l) => writeLane(readLane(l)!))).toEqual(text);
+});
+
+test('a cat keeps the box it sleeps on shut, and goes a step of its trail with every tap, there and back', () => {
+  const B = board({ rows: ['1234'], covers: ['n0011:>>'], lanes: ['111222333444'] });
+  let S = start(B);
+  expect([catCell(B, S), cells(B, S)]).toEqual([0, [1, 2, 3]]);
+  const ev = happened();
+  S = tap(B, S, 3, ev);
+  expect([ev.walked, cells(B, S)]).toEqual([[{ from: 0, to: 1 }], [0, 2]]);
+  S = tap(B, S, 0);
+  expect([catCell(B, S), cells(B, S)]).toEqual([2, [1]]);
+  S = tap(B, S, 1); // it turned round; an empty cell is as good to it
+  expect([catCell(B, S), cells(B, S)]).toEqual([1, [2]]);
+  expect(isWon(B, tap(B, S, 2))).toBe(true);
+});
+test('nobody is stuck under a cat: it goes on when only its box is left', () => {
+  const B = board({ rows: ['12'], covers: ['n0011:>'], lanes: ['111222'] });
+  const ev = happened();
+  let S = tap(B, start(B), 1, ev); // (it comes to the empty cell)
+  expect([ev.walked.length, cells(B, S)]).toEqual([1, [0]]);
+  const long = board({ rows: ['123'], covers: ['n0011:>>'], lanes: ['111222333'] }), two = happened();
+  S = tap(long, tap(long, start(long), 1), 0, two); // to the third cell, where the last box is, and on
+  expect([two.walked.map((w) => w.to), cells(long, S)]).toEqual([[2, 1], [2]]);
+  // a geode under it waits as well
+  const G = board({ rows: ['A2.'], parts: ['A1*'], covers: ['n0011:>>'], lanes: ['111222'] });
+  expect([cells(G, start(G)), isWon(G, tap(G, start(G), 1))]).toEqual([[1], true]);
+  // marbles roll past it
+  expect(cells(board({ rows: ['1', '.'], covers: ['n0111:^'], lanes: ['111'] }), start(board({ rows: ['1', '.'], covers: ['n0111:^'], lanes: ['111'] })))).toEqual([0]);
+});
+test('a cat needs a trail over empty cells and boxes of their own', () => {
+  const bad = (rows: string[], covers: string[], parts: string[] = []) => errs({ rows, covers, parts, lanes: ['111'] });
+  expect(bad(['11'], ['n0011:<'])).toEqual(['cat']);
+  expect(bad(['11'], ['n0011:><'])).toEqual(['cat']);
+  expect(bad(['1#'], ['n0011:>'])).toEqual(['cat']);
+  expect(bad(['1-1'], ['n2011:<'])).toEqual(['cat']);
+  expect(bad(['AB1'], ['n2011:<'], ['A1=B', 'B1=A'])).toContain('cat');
+  expect(bad(['11', '11'], ['n0011:>', 'n0111:>'])).toEqual(['cat']);
+  expect(bad(['11'], ['n0021:>'])).toEqual(['covers']);
+  expect(bad(['11'], ['n0011:>', 'p1011:3'])).toEqual(['covers']);
+  expect(writeCover(readCover('n2111:<<v^')!)).toBe('n2111:<<v^');
 });
 
 test('a parcel asks for boxes of its colour, wherever they stand', () => {

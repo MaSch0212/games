@@ -7,9 +7,9 @@
 import { aside, drawFloor, room } from '../../crates/game/paint.js';
 import { colourShapes } from '../../shared/prefs';
 import { theme } from '../../shared/theme';
-import { compile, ICE, MOON, readCover, readLane, readPart } from '../core/board.js';
-import { colorOf, filled, openable, start } from '../core/play.js';
-import type { Board, CoverKind, Layout, State } from '../core/types';
+import { compile, ICE, MOON, placesOf, readCover, readLane, readPart } from '../core/board.js';
+import { colorOf, filled, openable, placeOn, start } from '../core/play.js';
+import type { Board, CoverKind, CoverPart, Layout, State } from '../core/types';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = 2 * Math.PI;
@@ -34,8 +34,8 @@ const INK = '#1b2130';
 export type ViewBox = { box: number; cell: number; color: number; mix?: number[] | null; moon?: boolean; hidden: boolean; free: boolean; arrow: number; key: number; geode: boolean; tie: number; under: number[]; /** a big box: its other half is to the right (1) or below (2) */ big: Big; /** a chameleon: the colour it gets when another box is opened; 0: none any more */ next: number; swap: boolean };
 export type Big = 0 | 1 | 2;
 export type ViewGiver = { kind: 'feeder' | 'gear' | 'chest'; cell: number; dir: number; left: number[] };
-/** `left`: what it still counts; a gate: how far it is shut, 0 to 1; a roller: cells, counted from its head; `lines`: bolts and chains lie along their longer side. */
-export type ViewCover = { kind: CoverKind; x: number; y: number; w: number; h: number; left: number; key: number; dir: number; color: number };
+/** `left`: what it still counts; a gate: how far it is shut, 0 to 1; a roller: cells, counted from its head; a cat: 1 and the steps it has gone (a part of one: on its way); `trail`: the cells it goes over, from its first; `lines`: bolts and chains lie along their longer side. */
+export type ViewCover = { kind: CoverKind; x: number; y: number; w: number; h: number; left: number; key: number; dir: number; color: number; trail?: [number, number][]; /** a cat that was poked */ awake?: boolean };
 /** A double floor: `next`: the colours waiting right below its places, in reading order; `pits`: its places that are empty already, where they can be seen. */
 export type ViewFloor = { x: number; y: number; w: number; h: number; next: number[]; pits: number[] };
 /** `two`: its other colour; `ice`: trays it still waits for; `wool`: which lies over it. 0: none. */
@@ -62,7 +62,7 @@ export function viewOf(B: Board, S: State, done = filled(B, S)): View {
     givers: B.givers.flatMap((g, i) => (a[B.cells + g.cell] ? [{ kind: g.kind, cell: g.cell, dir: g.dir, left: g.colors.slice(a[B.giv + i]!) }] : [])),
     covers: B.covers.flatMap((k, i) => {
       const left = k.kind === 'p' ? Math.max(0, k.count - done) : a[B.cov + i]!;
-      return k.kind === 's' || (!left && k.kind !== 'd') ? [] : [{ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left, key: k.key, dir: k.dir, color: k.color }];
+      return k.kind === 's' || (!left && k.kind !== 'd') ? [] : [{ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left, key: k.key, dir: k.dir, color: k.color, trail: trailOf(k) }];
     }),
     floors: B.covers.flatMap((k, i) => {
       const left = a[B.cov + i]!;
@@ -71,6 +71,7 @@ export function viewOf(B: Board, S: State, done = filled(B, S)): View {
     lanes: B.lanes.map((l, k) => l.map(({ color, two, hidden, lock, ice, wool, lane, other }, i) => ({ color, two, hidden, lock, ice: !ice ? 0 : i === a[B.pos + k] ? Math.max(0, ICE - (a[B.open + k]! >> 3)) : ICE, wool: wool && !(a[B.keys]! & (4 << wool)) ? wool : 0, lane, other }))), pos: B.lanes.map((_, l) => a[B.pos + l]!),
   };
 }
+const trailOf = (k: CoverPart) => (k.kind === 'n' ? placesOf(k).map(([x, y]): [number, number] => [x - k.x, y - k.y]) : undefined);
 const tubesOf = (tube: ArrayLike<number>) => { const out: number[] = []; for (let c = 0; c < tube.length; c++) if (tube[c]) { out.push(c); c++; } return out; };
 
 /** A layout as it is written, right or wrong (the editor draws what does not make a level yet). `known`: what a player has to find out is shown too. */
@@ -80,7 +81,7 @@ export function viewOfLayout(l: Layout, known = false): View {
   for (const s of l.covers) {
     const k = readCover(s);
     if (!k) continue;
-    if (k.kind !== 's') { covers.push({ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left: k.kind === 'd' ? Number(k.shut) : k.kind === 'r' ? k.w * k.h : k.count || 1, key: k.key, dir: k.dir, color: k.color }); continue; }
+    if (k.kind !== 's') { covers.push({ kind: k.kind, x: k.x, y: k.y, w: k.w, h: k.h, left: k.kind === 'd' ? Number(k.shut) : k.kind === 'r' ? k.w * k.h : k.count || 1, key: k.key, dir: k.dir, color: k.color, trail: trailOf(k) }); continue; }
     floors.push({ x: k.x, y: k.y, w: k.w, h: k.h, next: [...k.layers[0]!].map(Number), pits: [] });
     for (let i = 0; i < k.w * k.h; i++) under.set((k.y + Math.floor(i / k.w)) * W + k.x + (i % k.w), k.layers.map((x: string) => Number(x[i])));
   }
@@ -379,6 +380,7 @@ export function drawTie(ctx: Ctx, a: number, b: number, W: number, t: number) {
 
 /** What lies over cells, at (0, 0) with its size. */
 export function drawCover(ctx: Ctx, k: ViewCover, t: number) {
+  if (k.kind === 'n') { drawTrail(ctx, k, t); drawCat(ctx, k, t); return; }
   const w = k.w * t, h = k.h * t, m = 0.02 * t, D = 0.1 * t, r = 0.1 * t, cx = w / 2, cy = (h - D) / 2, big = Math.min(0.3, 0.2 + 0.04 * Math.min(k.w, k.h)) * t;
   const lid = (tones: readonly string[]) => {
     ctx.fillStyle = 'rgba(0,0,0,.35)'; rounded(ctx, m, m + 0.06 * t, w - m, h - m, r); ctx.fill();
@@ -480,6 +482,71 @@ export function drawCover(ctx: Ctx, k: ViewCover, t: number) {
     ctx.fillStyle = GOLD[1]; ctx.strokeStyle = GOLD[3]; ctx.lineWidth = 0.03 * t; ctx.beginPath(); ctx.moveTo(-0.13 * t, y0 + 0.04 * t); ctx.lineTo(0, y0 - 0.1 * t); ctx.lineTo(0.13 * t, y0 + 0.04 * t); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
+}
+
+/** The paw prints between the cells of a cat's trail: away from it, those it goes over next in gold. */
+export function drawTrail(ctx: Ctx, k: ViewCover, t: number) {
+  const trail = k.trail!, gone = Math.round(k.left) - 1, p = placeOn(trail.length, gone), to = placeOn(trail.length, gone + 1);
+  for (let i = 0; i + 1 < trail.length; i++) {
+    const [a, b] = i >= p ? [trail[i]!, trail[i + 1]!] : [trail[i + 1]!, trail[i]!], next = Math.min(p, to) === i, dx = b[0] - a[0], dy = b[1] - a[1], s = next ? 1.2 : 1, on = next ? 0.58 : 0.5; // (out from under it)
+    ctx.save(); ctx.translate((a[0] + dx * on + 0.5) * t, (a[1] + dy * on + 0.47) * t); ctx.rotate(Math.atan2(dx, -dy));
+    for (const side of [-1, 1]) for (const [fill, more] of [['#3a2416', 0.03], [next ? GOLD[1] : '#fff4df', 0]] as const) {
+      const x = side * 0.105 * t, y = -side * 0.1 * t;
+      ctx.fillStyle = fill;
+      ctx.beginPath(); ctx.ellipse(x, y + 0.035 * t, (0.062 * s + more) * t, (0.05 * s + more) * t, 0, 0, TAU); ctx.fill();
+      for (const [tx, ty] of [[-0.062, -0.028], [0, -0.056], [0.062, -0.028]]) { ctx.beginPath(); ctx.arc(x + tx! * s * t, y + ty! * s * t, (0.026 * s + more) * t, 0, TAU); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+}
+const FUR = ['#fffaf0', '#f3e3c8', '#d9bd95', '#4a2d1a'] as const, GINGER = ['#f7ab5c', '#dd8433', '#b5611d'] as const;
+/** The cat: curled up where it sleeps, or on its way to the next cell. */
+export function drawCat(ctx: Ctx, k: ViewCover, t: number) {
+  const trail = k.trail!, gone = k.left - 1, q = gone - Math.floor(gone), [ax, ay] = trail[placeOn(trail.length, Math.floor(gone))]!, [bx, by] = trail[placeOn(trail.length, Math.floor(gone) + 1)]!;
+  const shape = (fill: string | CanvasGradient, path: () => void, line = 0.035) => { ctx.beginPath(); path(); ctx.lineJoin = 'round'; ctx.lineWidth = 2 * line * t; ctx.strokeStyle = FUR[3]; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); };
+  const oval = (x: number, y: number, rx: number, ry: number, turn = 0) => () => ctx.ellipse(x * t, y * t, rx * t, ry * t, turn, 0, TAU);
+  const curve = (points: number[], width: number, color: string) => { const [x0, y0, x1, y1, x2, y2, x3, y3] = points.map((v) => v * t); ctx.beginPath(); ctx.moveTo(x0!, y0!); ctx.bezierCurveTo(x1!, y1!, x2!, y2!, x3!, y3!); ctx.lineCap = 'round'; ctx.lineWidth = width * t; ctx.strokeStyle = color; ctx.stroke(); };
+  /** Its head, its middle at (x, y). */
+  const head = (x: number, y: number, open: boolean) => {
+    for (const s of [-1, 1]) {
+      shape(s < 0 ? GINGER[0] : FUR[1], () => { ctx.moveTo((x + s * 0.165) * t, (y - 0.03) * t); ctx.lineTo((x + s * 0.155) * t, (y - 0.225) * t); ctx.lineTo((x + s * 0.025) * t, (y - 0.13) * t); ctx.closePath(); });
+      ctx.fillStyle = '#f0a0a0'; ctx.beginPath(); ctx.moveTo((x + s * 0.137) * t, (y - 0.08) * t); ctx.lineTo((x + s * 0.133) * t, (y - 0.175) * t); ctx.lineTo((x + s * 0.065) * t, (y - 0.12) * t); ctx.closePath(); ctx.fill();
+    }
+    shape(down(ctx, (y - 0.15) * t, (y + 0.15) * t, FUR[0], FUR[1]), oval(x, y, 0.185, 0.155));
+    ctx.save(); ctx.beginPath(); oval(x, y, 0.185, 0.155)(); ctx.clip(); ctx.fillStyle = GINGER[0]; ctx.beginPath(); oval(x - 0.13, y - 0.1, 0.13, 0.11, 0.5)(); ctx.fill(); ctx.restore();
+    ctx.lineCap = 'round'; ctx.strokeStyle = ctx.fillStyle = FUR[3]; ctx.lineWidth = Math.max(1, 0.022 * t);
+    for (const s of [-1, 1]) { ctx.beginPath(); if (open) { ctx.arc((x + s * 0.075) * t, (y + 0.005) * t, 0.026 * t, 0, TAU); ctx.fill(); } else { ctx.arc((x + s * 0.078) * t, (y - 0.005) * t, 0.037 * t, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); } }
+    ctx.fillStyle = '#e8788a'; ctx.beginPath(); ctx.moveTo((x - 0.022) * t, (y + 0.045) * t); ctx.lineTo((x + 0.022) * t, (y + 0.045) * t); ctx.lineTo(x * t, (y + 0.07) * t); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = Math.max(0.8, 0.012 * t); for (const s of [-1, 1]) for (const dy of [-0.012, 0.018]) { ctx.beginPath(); ctx.moveTo((x + s * 0.105) * t, (y + 0.055 + dy / 2) * t); ctx.lineTo((x + s * 0.215) * t, (y + 0.05 + 2 * dy) * t); ctx.stroke(); }
+  };
+  ctx.save();
+  ctx.translate((ax + (bx - ax) * q) * t, (ay + (by - ay) * q) * t);
+  if (q) { // side on, in one long leap
+    const up = Math.sin(Math.PI * q), left = bx < ax || (bx === ax && ay > by), swing = 0.09 * Math.sin(q * 2 * TAU);
+    if (left) { ctx.translate(t, 0); ctx.scale(-1, 1); }
+    ctx.fillStyle = `rgba(0,0,0,${0.32 - 0.12 * up})`; ctx.beginPath(); oval(0.5, 0.82, 0.32 - 0.05 * up, 0.07)(); ctx.fill();
+    ctx.translate(0, -0.16 * up * t);
+    for (const [w, c] of [[0.13, FUR[3]], [0.065, GINGER[1]]] as const) curve([0.24, 0.52, 0.02, 0.46, 0.1, 0.26, 0.04, 0.12], w, c);
+    for (const [x, s] of [[0.27, 1], [0.38, -1], [0.62, -1], [0.72, 1]] as const) for (const [w, c] of [[0.145, FUR[3]], [0.08, FUR[1]]] as const) curve([x, 0.62, x, 0.68, x + s * swing, 0.72, x + s * swing, 0.77], w, c);
+    shape(down(ctx, 0.36 * t, 0.7 * t, FUR[0], FUR[1]), oval(0.48, 0.55, 0.3, 0.155));
+    ctx.save(); ctx.beginPath(); oval(0.48, 0.55, 0.3, 0.155)(); ctx.clip(); ctx.fillStyle = GINGER[0]; ctx.beginPath(); oval(0.36, 0.44, 0.19, 0.12)(); ctx.fill(); ctx.restore();
+    head(0.76, 0.42, true);
+    ctx.restore();
+    return;
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.34)'; ctx.beginPath(); oval(0.52, 0.6, 0.42, 0.29)(); ctx.fill();
+  const body = oval(0.53, 0.48, 0.37, 0.275);
+  shape(down(ctx, 0.2 * t, 0.76 * t, FUR[0], FUR[1], FUR[2]), body, 0.04);
+  ctx.save(); ctx.beginPath(); body(); ctx.clip();
+  ctx.fillStyle = GINGER[0]; ctx.beginPath(); oval(0.68, 0.3, 0.27, 0.2, 0.35)(); ctx.fill();
+  for (const [x, y] of [[0.6, 0.22], [0.71, 0.25], [0.81, 0.32]]) curve([x!, y!, x! + 0.03, y! + 0.04, x! + 0.02, y! + 0.09, x! - 0.01, y! + 0.13], 0.035, GINGER[2]);
+  ctx.restore();
+  // its tail comes round in front, up to its chin
+  for (const [w, c] of [[0.19, FUR[3]], [0.12, GINGER[1]]] as const) curve([0.85, 0.52, 0.86, 0.76, 0.62, 0.78, 0.46, 0.725], w, c);
+  curve([0.52, 0.742, 0.5, 0.738, 0.48, 0.73, 0.46, 0.725], 0.12, FUR[0]);
+  head(0.32, 0.5, !!k.awake);
+  if (!k.awake) for (const [x, y, s] of [[0.52, 0.2, 0.2], [0.66, 0.08, 0.27]]) write(ctx, 'z', x! * t, y! * t, s! * t, '#fff', FUR[3]);
+  ctx.restore();
 }
 
 /** A tray whose middle is at (0, 0) of its top. `open`: it is at the front and takes marbles; `has` lie in it, `more` in the half of its second colour; `on`: the wool goes on over the next one. */

@@ -3,7 +3,7 @@
 //
 // A state is { a, peak, taps }: `a` has everything the rest of the game depends on, a byte each (offsets on the board):
 // silver keys, chains opened and wool unwound (bits), trays filled (two bytes), boxes opened, the belt (threes of each colour, then of moons), per lane the front
-// tray and what happened to it (1: its lock is open, 2 and 4: the first and the second of its two colours is there, from 8 on: trays filled beside its ice), per cover what is left of it (a gate: 1 shut; a roller: cells), per dispenser how many it has given, per chameleon its colour, and what stands in each
+// tray and what happened to it (1: its lock is open, 2 and 4: the first and the second of its two colours is there, from 8 on: trays filled beside its ice), per cover what is left of it (a gate: 1 shut; a roller: cells; a cat: 1 and the steps it has gone, there and back), per dispenser how many it has given, per chameleon its colour, and what stands in each
 // cell: 0 nothing, 1 something solid (also the other half of a big box), else a box's number + 2.
 import { ICE, MOON, poursOf } from './board.js';
 
@@ -30,8 +30,14 @@ export const colorOf = (B, S, b) => { const i = B.boxes[b].swap; return i < 0 ? 
 export function load(B, S) { let n = 0; for (let k = 1; k <= MOON; k++) n += S.a[B.belt + k]; return n; }
 export const isWon = (B, S) => S.a[B.out] === B.boxes.length;
 export const isOver = (B, S) => load(B, S) > B.room;
-/** Whether something lies over cell c now (a double floor lies under it). */
-export const covered = (B, S, c) => { const k = B.over[c]; return k > 0 && B.covers[k - 1].kind !== 's' && S.a[B.cov + k - 1] > B.covers[k - 1].rank[c]; };
+/** Whether something lies over cell c now (a double floor lies under it, a cat only on a box: marbles roll past it). */
+export const covered = (B, S, c) => { const k = B.over[c]; return k > 0 && B.covers[k - 1].kind !== 's' && B.covers[k - 1].kind !== 'n' && S.a[B.cov + k - 1] > B.covers[k - 1].rank[c]; };
+
+/** How many steps a cat goes until it is back where it was; the place on its trail (of `n` cells) after `gone` steps. */
+export const roundOf = (n) => 2 * (n - 1);
+export const placeOn = (n, gone) => { const k = gone % roundOf(n); return k < n ? k : roundOf(n) - k; };
+/** The cell the cat sleeps in, or -1. */
+export function catCell(B, S) { if (B.cat < 0) return -1; const { cells } = B.covers[B.cat]; return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)]; }
 
 /** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
 export function ways(B, S) {
@@ -64,9 +70,9 @@ function clear(B, S, way, b, c) {
 const out = (B, way, c, d) => (d >= 0 ? leads(B, way, c, d) : leads(B, way, c, 2) || leads(B, way, c, 1) || leads(B, way, c, 3) || leads(B, way, c, 0));
 /** The boxes that can be opened now, by cell; of two tied ones both. @returns {{ box: number, cell: number }[]} */
 export function openable(B, S) {
-  const way = ways(B, S), out = [], a = S.a;
+  const way = ways(B, S), out = [], a = S.a, cat = catCell(B, S);
   let any = false;
-  for (let c = 0; c < B.n; c++) { const b = a[B.cells + c] - FIRST; if (b >= 0 && clear(B, S, way, b, c)) { out.push({ box: b, cell: c }); any ||= B.boxes[b].tie >= 0; } }
+  for (let c = 0; c < B.n; c++) { const b = a[B.cells + c] - FIRST; if (b >= 0 && c !== cat && clear(B, S, way, b, c)) { out.push({ box: b, cell: c }); any ||= B.boxes[b].tie >= 0; } }
   if (any) for (const o of [...out]) { const t = B.boxes[o.box].tie; if (t >= 0 && !out.some((x) => x.box === t)) out.push({ box: t, cell: cellOf(B, S, t) }); }
   return out;
 }
@@ -183,12 +189,22 @@ function settle(B, S, ev) {
       }
     }
     if (again || !B.geodes) continue;
-    const way = ways(B, S);
-    for (let c = 0; c < B.n; c++) { const b = a[at + c] - FIRST; if (b >= 0 && B.boxes[b].geode && clear(B, S, way, b, c)) { open(B, S, b, c, ev); ev?.burst.push(b); again = true; break; } }
+    const way = ways(B, S), cat = catCell(B, S);
+    for (let c = 0; c < B.n; c++) { const b = a[at + c] - FIRST; if (b >= 0 && c !== cat && B.boxes[b].geode && clear(B, S, way, b, c)) { open(B, S, b, c, ev); ev?.burst.push(b); again = true; break; } }
   }
   // once every box is open, no ice keeps the last marbles waiting
   if (B.icy && isWon(B, S)) { let any = false; for (let l = 0; l < B.L; l++) if (!empty(B, S, l) && B.lanes[l][a[B.pos + l]].ice && a[B.open + l] >> 3 < ICE) { crack(B, S, l, ICE, ev); any = true; } if (any) settle(B, S, ev); }
   if (B.gates && !isWon(B, S) && !openable(B, S).length && turn(B, S, ev, true)) settle(B, S, ev); // nobody is ever stuck behind a gate
+  if (B.cat >= 0 && !isWon(B, S) && !openable(B, S).length) { // nor under a cat
+    const c = catCell(B, S), b = a[at + c] - FIRST;
+    if (b >= 0 && clear(B, S, ways(B, S), b, c)) { walk(B, S, ev); settle(B, S, ev); }
+  }
+}
+/** The cat goes a step on. */
+function walk(B, S, ev) {
+  const s = B.cov + B.cat, from = catCell(B, S);
+  S.a[s] = 1 + (S.a[s] % roundOf(B.covers[B.cat].cells.length));
+  ev?.walked.push({ from, to: catCell(B, S) });
 }
 /** Every gate turns: open ones shut, shut ones open (`only`: those alone). Whether one did. */
 function turn(B, S, ev, only = false) {
@@ -207,7 +223,7 @@ function change(B, S, ev) {
 const count = (B, a, n) => { const k = a[B.count] + 256 * a[B.count + 1] + n; a[B.count] = k & 255; a[B.count + 1] = k >> 8; };
 
 /** @returns {import('./types').Happened} */
-export const happened = () => ({ opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [], turned: [], changed: [], rolled: [], unwound: [], iced: [], collected: 0 });
+export const happened = () => ({ opened: [], filled: [], unlocked: [], raised: [], given: [], burst: [], turned: [], changed: [], rolled: [], walked: [], unwound: [], iced: [], collected: 0 });
 
 /**
  * The state after box b was opened (and the one tied to it). It must be free (`openable`). `ev` is told what happened.
@@ -220,6 +236,7 @@ export function apply(B, S, b, ev = null) {
   if (tie >= 0) open(B, next, tie, cellOf(B, next, tie), ev);
   if (B.swaps.length) change(B, next, ev);
   if (B.gates) turn(B, next, ev);
+  if (B.cat >= 0) walk(B, next, ev);
   settle(B, next, ev);
   const now = load(B, next);
   if (now > next.peak) next.peak = now;

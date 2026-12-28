@@ -1,5 +1,5 @@
 // The extras a level can have on top of plain boxes and trays, in the order the campaign teaches them.
-export const FEATURES = ['hidden', 'feeder', 'veiled', 'tied', 'arrow', 'plate', 'tube', 'chain', 'coupled', 'chest', 'crate', 'lock', 'bolt', 'stack', 'gear', 'glass', 'geode', 'gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo'];
+export const FEATURES = ['hidden', 'feeder', 'veiled', 'tied', 'arrow', 'plate', 'tube', 'chain', 'coupled', 'chest', 'crate', 'lock', 'bolt', 'stack', 'gear', 'glass', 'geode', 'gate', 'chameleon', 'big', 'parcel', 'mixed', 'moon', 'roller', 'wool', 'icy', 'duo', 'cat'];
 /** Those the shipped campaign has: the newer ones get their chapters when it is made anew. */
 export const TAUGHT = FEATURES.slice(0, FEATURES.indexOf('gate'));
 
@@ -25,6 +25,6 @@ export function featuresOf(B) {
     chameleon: B.swaps.length > 0, big: B.boxes.some((b) => b.half >= 0),
     mixed: B.boxes.some((b) => b.mix), moon: B.moons > 0, wool: B.lanes.some((l) => l.some((t) => t.wool)), icy: B.icy, duo: B.lanes.some((l) => l.some((t) => t.two)),
   };
-  for (const [kind, f] of [['p', 'plate'], ['l', 'chain'], ['c', 'crate'], ['b', 'bolt'], ['s', 'stack'], ['g', 'glass'], ['d', 'gate'], ['k', 'parcel'], ['r', 'roller']]) has[f] = B.covers.some((k) => k.kind === kind);
+  for (const [kind, f] of [['p', 'plate'], ['l', 'chain'], ['c', 'crate'], ['b', 'bolt'], ['s', 'stack'], ['g', 'glass'], ['d', 'gate'], ['k', 'parcel'], ['r', 'roller'], ['n', 'cat']]) has[f] = B.covers.some((k) => k.kind === kind);
   return FEATURES.filter((f) => has[f]);
 }

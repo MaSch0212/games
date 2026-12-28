@@ -26,7 +26,7 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   tip: { group: 'Levels', what: 'An idea', uses: [crates('A tip shown'), hive('A tip shown'), hive('A tip charged', 1.335), jewels('A tip shown'), escape('A tip shown'), marbles('A tip shown')] },
   stuck: { group: 'Levels', what: 'It cannot be won any more', uses: [crates('No solution from here'), bubbles('No win from here'), escape('No solution from here'), marbles('No solution from here')] },
 
-  step: { group: 'Crates', what: 'A step', uses: [crates('Every move without a box')] },
+  step: { group: 'Crates', what: 'A step', uses: [crates('Every move without a box'), marbles('The cat goes a step on', 1.3, 0.5)] },
   push: { group: 'Crates', what: 'A box moves', uses: [crates('A box pushed or pulled'), crates('The daily challenge solved: on its picture'), marbles('A dispenser pushes its next box out', 1.1, 0.8)] },
   bump: { group: 'Crates', what: 'It does not go there', uses: [crates('A wall or a box in the way'), hive('A wrong guess'), jewels('A swap that lines up nothing', undefined, 0.6), jewels('Something that cannot be moved'), escape('A block that cannot move, or an exit that does not take it'), marbles('A box that is not free')] },
   zap: { group: 'Crates', what: 'A laser in the way', uses: [crates('A move into a beam')] },

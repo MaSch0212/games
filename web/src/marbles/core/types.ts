@@ -6,9 +6,9 @@ export type Layout = { rows: string[]; parts: string[]; covers: string[]; lanes:
 export type BoxPart = { letter: string; color: number; /** the other two colours of a mixed box */ mix: number[] | null; /** with moon marbles */ moon: boolean; hidden: boolean; arrow: number; key: number; swap: boolean; geode: boolean; tie: string; gives?: undefined };
 export type GiverPart = { letter: string; gives: 'feeder' | 'gear' | 'chest'; dir: number; colors: number[] };
 export type Part = BoxPart | GiverPart;
-/** p plate, c crate, g glass, l chain, b bolt, s double floor, d gate, k parcel, r roller */
-export type CoverKind = 'p' | 'c' | 'g' | 'l' | 'b' | 's' | 'd' | 'k' | 'r';
-export type CoverPart = { kind: CoverKind; x: number; y: number; w: number; h: number; count: number; key: number; dir: number; layers: string[]; /** a parcel's */ color: number; /** a gate's at the start */ shut: boolean };
+/** p plate, c crate, g glass, l chain, b bolt, s double floor, d gate, k parcel, r roller, n cat */
+export type CoverKind = 'p' | 'c' | 'g' | 'l' | 'b' | 's' | 'd' | 'k' | 'r' | 'n';
+export type CoverPart = { kind: CoverKind; x: number; y: number; w: number; h: number; count: number; key: number; dir: number; layers: string[]; /** a parcel's */ color: number; /** a gate's at the start */ shut: boolean; /** the directions of a cat's trail */ steps: number[] };
 /** two: the other colour of a tray for two, wool: which one lies over it (1 to 3); 0: none */
 export type TrayPart = { color: number; two: number; hidden: boolean; lock: boolean; ice: boolean; wool: number; link: string };
 
@@ -24,7 +24,7 @@ export type Board = {
   W: number; H: number; n: number; rows: string[]; wall: Uint8Array; solid: Uint8Array; tube: Uint8Array; twice: Uint8Array; at0: Uint8Array;
   boxes: Box[]; givers: Giver[]; covers: Cover[]; over: Uint8Array; lanes: Tray[][]; L: number; free: boolean; room: number;
   silver: number; keys: number; count: number; out: number; belt: number; pos: number; open: number; cov: number; giv: number; hue: number; swaps: number[]; cells: number; size: number;
-  geodes: boolean; chests: boolean; gates: boolean; /** all the moons there are, in threes */ moons: number; icy: boolean; near: number[][];
+  geodes: boolean; chests: boolean; gates: boolean; /** the number of the cat's cover, or -1 */ cat: number; /** all the moons there are, in threes */ moons: number; icy: boolean; near: number[][];
 };
 
 export type State = { a: Uint8Array; peak: number; taps: number };
@@ -42,6 +42,8 @@ export type Happened = {
   burst: number[];
   /** gates that opened or shut, by cover (twice: shut and, as nothing else could be opened, open again); chameleons with another colour */
   turned: number[]; changed: number[];
+  /** the steps of the cat, from cell to cell (two: nothing else could be opened, so it went on) */
+  walked: { from: number; to: number }[];
   /** rollers wound up by a cell; wool that came off (1 to 3); how much of the moons went, when all were there */
   rolled: number[]; unwound: number[]; collected: number;
   /** cracks in the ice of a lane's tray, and how many trays the lanes to its left and right had filled then */

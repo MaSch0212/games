@@ -24,6 +24,7 @@ const OF: Record<DrawnTool, (c: number) => Part> = {
   bolt: () => [{ rows: ['....', '.22.', '4444'], covers: ['b1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }], chameleon: () => [{ rows: ['....', '.AB.', '....'], parts: ['A1~', 'B2~'] }, ONE], big: () => [{ rows: ['....', '.2-.', '....'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   mixed: (c) => shut(`${c}+${(c % 9) + 1}${((c + 2) % 9) + 1}`), moon: () => one('2o'), ball: () => one('1ka'),
   roller: () => [{ rows: ['....', '.22.', '4444'], covers: ['r1121:<'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
+  cat: () => [{ rows: ['....', '.22.', '4444'], covers: ['n1111:>'] }, { x: 0.9, y: 0.4, w: 2.2, h: 2.2 }],
   gate: () => cover('d1111:x'), parcel: (c) => cover(`k1111:${c}2`), stack: (c) => [{ rows: ['...', '.2.', '...'], covers: [`s1111:${c}`] }, ONE],
 };
 const NOTHING: Layout = { rows: [], parts: [], covers: [], lanes: [], room: 9 };

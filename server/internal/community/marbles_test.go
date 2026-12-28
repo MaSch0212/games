@@ -40,7 +40,20 @@ func TestMarblesLayouts(t *testing.T) {
 	if !validMarbles(more.Rows, more.Parts, more.Covers, more.Lanes, 9) || !more.playable() {
 		t.Fatal("refused a mixed box, moons, wool, a roller, ice and a tray for two")
 	}
+	cat := func(rows []string, parts []string, covers ...string) bool {
+		l := MarblesLevel{Rows: rows, Parts: parts, Covers: covers, Lanes: []string{"111222"}}
+		return validMarbles(l.Rows, l.Parts, l.Covers, l.Lanes, 9) && l.playable()
+	}
+	if !cat([]string{"12.", "..."}, nil, "n0011:>>v<") || !cat([]string{"F1"}, []string{"FF^2"}, "p0011:1") {
+		t.Fatal("refused a cat")
+	}
+	if cat([]string{"12"}, nil, "n0011:<") || cat([]string{"12"}, nil, "n0011:><") || cat([]string{"12#"}, nil, "n0011:>>") || cat([]string{"12."}, nil, "n0011:>", "n2011:<") ||
+		cat([]string{"AB."}, []string{"A1=B", "B2=A"}, "n2011:<") || cat([]string{"F1."}, []string{"FF^2"}, "n1011:<") || cat([]string{"12"}, nil, "n0011:>", "p1011:3") {
+		t.Fatal("took a cat that has no way")
+	}
 	for name, change := range map[string]func(l *MarblesLevel){
+		"a cat at rest":        func(l *MarblesLevel) { l.Covers = []string{"n0011:"} },
+		"a cat too far":        func(l *MarblesLevel) { l.Covers = []string{"n0011:>>>>>>>>"} },
 		"no rows":              func(l *MarblesLevel) { l.Rows = nil },
 		"empty rows":           func(l *MarblesLevel) { l.Rows = []string{"", ""} },
 		"an unknown cell":      func(l *MarblesLevel) { l.Rows[1] = "10." },
@@ -91,7 +104,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			t.Errorf("refused %s", l.ID)
 		}
 	}
-	// and it knows every extra (ten came after the campaign was made)
+	// and it knows every extra (eleven came after the campaign was made)
 	var extras []struct{ Features []string }
 	json.Unmarshal(raw, &extras)
 	used := map[string]bool{}
@@ -103,7 +116,7 @@ func TestMarblesTakesTheCampaign(t *testing.T) {
 			}
 		}
 	}
-	if len(used) != len(marblesFeatures)-10 {
+	if len(used) != len(marblesFeatures)-11 {
 		t.Errorf("%d of %d extras in the campaign", len(used), len(marblesFeatures))
 	}
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from '../core/board.js';
 import { FEATURES, featuresOf } from '../core/features.js';
-import { allowed, apply, colorOf, isOver, isWon, load, openable, start } from '../core/play.js';
+import { allowed, apply, catCell, colorOf, isOver, isWon, load, openable, start } from '../core/play.js';
 import { solve } from '../core/solver.js';
 import type { State } from '../core/types';
 import { STRINGS } from '../strings';
@@ -72,6 +72,7 @@ describe('the help', () => {
     expect([2, 3].map((k) => { const { B, S } = at('chameleon', k); return [colorOf(B, S, 0), colorOf(B, S, 1)]; })).toEqual([[2, 1], [2, 0]]);
     expect([2, 3, 4].map((k) => covers('roller', k)[0])).toEqual([2, 1, 0]);
     expect([at('roller', 2).free, at('roller', 3).free, at('roller', 4).free]).toEqual([[2], [1], [0]]);
+    expect([0, 3, 4].map((k) => at('cat', k)).map(({ B, S, free }) => [catCell(B, S), free])).toEqual([[0, [1, 2]], [1, [0]], [2, [1]]]);
     expect([at('moon', 2).load, at('moon', 3).load, at('mixed', 3).load]).toEqual([1, 0, 0]);
     expect([3, 4].map((k) => at('icy', k)).map(({ B, S }) => S.a[B.open + 1]! >> 3)).toEqual([1, 2]);
     expect([at('wool', 0).S, at('wool', 3).S].map((S) => S.a[board('wool').keys])).toEqual([0, 8]);
