@@ -622,6 +622,27 @@ var gen = (function(exports) {
 		for (const k of B.covers) if (k.kind === "s") for (const l of k.layers) [...l].forEach((ch, i) => put(+ch, k.cells[i]));
 		return need;
 	}
+	/**
+	* A level without the outer rows and columns that are all wall (its boxes keep their numbers); null when there is nothing but wall.
+	* @template {import('./types').Layout} T @param {T} level @returns {T | null}
+	*/
+	function trimmed(level) {
+		const ys = level.rows.flatMap((r, y) => /[^#]/.test(r) ? [y] : []), y0 = ys[0];
+		if (y0 === void 0) return null;
+		const x0 = Math.min(...ys.map((y) => level.rows[y].search(/[^#]/))), x1 = Math.max(...ys.map((y) => level.rows[y].replace(/#+$/, "").length));
+		return {
+			...level,
+			rows: level.rows.slice(y0, ys.at(-1) + 1).map((r) => r.slice(x0, x1)),
+			covers: level.covers.map((c) => {
+				const k = readCover(c);
+				return k ? writeCover({
+					...k,
+					x: k.x - x0,
+					y: k.y - y0
+				}) : c;
+			})
+		};
+	}
 	// web/src/marbles/core/play.js
 	var FIRST = 2;
 	var free = /* @__PURE__ */ new Uint8Array(64);
@@ -1704,9 +1725,9 @@ var gen = (function(exports) {
 		return best;
 	}
 	// web/src/marbles/core/level.js
-	/** A generated level (generator.js) as it is kept: its layout, par, tier and extras. */
+	/** A generated level (generator.js) as it is kept: its layout without outer walls, par, tier and extras. */
 	var shape = (g) => ({
-		...g.level,
+		...trimmed(g.level),
 		par: g.par,
 		tier: g.rating.tier,
 		features: g.rating.features

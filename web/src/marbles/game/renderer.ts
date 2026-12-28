@@ -135,7 +135,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   function drawMarks(c: Ctx, m: Marks, pulse: number, t: number) {
     const tone = m.wrong ? '255,80,80' : '255,214,84', stroke = `rgba(${tone},${0.6 + 0.4 * pulse})`;
     const frame = (x: number, y: number, w: number, h: number, r: number) => { for (const [width, color] of [[0.13, 'rgba(20,16,30,.55)'], [0.08, stroke]] as const) { c.strokeStyle = color; c.lineWidth = width * t; c.beginPath(); c.roundRect(x * t, y * t, w * t, h * t, r * t); c.stroke(); } };
-    for (const k of m.cells ?? []) { const x = k % B.W, y = Math.floor(k / B.W); c.fillStyle = `rgba(${tone},.07)`; c.beginPath(); c.roundRect(x * t, y * t, t, t, 0.17 * t); c.fill(); frame(x + 0.02, y + 0.02, 0.96, 0.96, 0.17); }
+    // cells of one wide thing (a cover, a doubler) are framed together, so the frame leaves its number alone
+    const cells = m.cells ?? [], whole = cells.length > 1 && (cells.every((k) => B.tube[k]) || (!!B.over[cells[0]!] && cells.every((k) => B.over[k] === B.over[cells[0]!])));
+    if (whole) { const xs = cells.map((k) => k % B.W), ys = cells.map((k) => Math.floor(k / B.W)), x = Math.min(...xs), y = Math.min(...ys); frame(x + 0.02, y + 0.02, Math.max(...xs) - x + 0.96, Math.max(...ys) - y + 0.96, 0.17); }
+    for (const k of whole ? [] : cells) { const x = k % B.W, y = Math.floor(k / B.W); c.fillStyle = `rgba(${tone},.07)`; c.beginPath(); c.roundRect(x * t, y * t, t, t, 0.17 * t); c.fill(); frame(x + 0.02, y + 0.02, 0.96, 0.96, 0.17); }
     for (const k of m.ring ?? []) frame((k % B.W) - 0.02, Math.floor(k / B.W) - 0.02, 1.04, 1.04, 0.2);
     for (const [l, i] of m.trays ?? []) frame(g.laneX(l) - 0.52, g.trays + i * STEP - 0.3, 1.04, 0.7, 0.14);
     if (m.belt) { const q = 0.4 + g.r + 0.05; frame(g.x0 - q, (g.top + g.low) / 2 - q, g.straight + 2 * q, 2 * q, q); }

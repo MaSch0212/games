@@ -31,7 +31,8 @@ function make(slot, index, avoid) {
   if (!best) return null;
   const r = solve(compile(best.level), undefined, { beam: BEAM, ms: 60000, limit: Math.max(1, best.par / 3) });
   if (r.status === 'solved') best.par = resultOf(r);
-  return { exact: best.exact, level: { id: levelId(best.level), slot: slot.key, chapter: slot.chapter, ...(slot.wave ? { wave: slot.wave } : {}), ...(slot.teach ? { teach: slot.teach } : {}), ...shape(best) } };
+  const level = shape(best);
+  return { exact: best.exact, level: { id: levelId(level), slot: slot.key, chapter: slot.chapter, ...(slot.wave ? { wave: slot.wave } : {}), ...(slot.teach ? { teach: slot.teach } : {}), ...level } };
 }
 
 if (!isMainThread) {

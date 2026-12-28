@@ -1,4 +1,5 @@
 // What a finished level is made of, for the campaign, Endless, the server and the Workshop alike.
+import { trimmed } from './board.js';
 import { LABELS } from './classify.js';
 import { drawFeatures, FEATURES } from './features.js';
 import { generate } from './generator.js';
@@ -14,8 +15,8 @@ export function levelId(l) {
   return 'm' + (a >>> 0).toString(36) + (b >>> 0).toString(36).slice(-3);
 }
 
-/** A generated level (generator.js) as it is kept: its layout, par, tier and extras. */
-export const shape = (g) => ({ ...g.level, par: g.par, tier: g.rating.tier, features: g.rating.features });
+/** A generated level (generator.js) as it is kept: its layout without outer walls, par, tier and extras. */
+export const shape = (g) => ({ ...trimmed(g.level), par: g.par, tier: g.rating.tier, features: g.rating.features });
 
 /**
  * A level of `tier`, its extras drawn (`allow`: from these; `pick`: these alone, one at least) or given (`features`).

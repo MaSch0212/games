@@ -1,7 +1,7 @@
 // What the editor's tools do to a level. The level stands on a sheet as large as a board may be, at its lower edge (the funnel is
 // there) and in the middle, all wall but for what is drawn; `cropped` is the level itself. Its trays are not drawn but dealt by
 // the app (`dealt`), so they always fit the boxes. Nothing here changes a level: each function answers a new one, or the same when nothing happens.
-import { COLORS, compile, LETTERS, MAX_BOXES, MAX_SIDE, readCover, readLane, readPart, writeCover, writePart } from '../core/board.js';
+import { COLORS, compile, LETTERS, MAX_BOXES, MAX_SIDE, readCover, readLane, readPart, trimmed, writeCover, writePart } from '../core/board.js';
 import { dealTo } from '../core/generator.js';
 import type { BoxPart, CoverKind, CoverPart, GiverPart, Layout, Part } from '../core/types';
 
@@ -70,11 +70,7 @@ function moved(l: Layout, w: number, h: number, dx: number, dy: number): Layout 
 /** A level on the sheet: its last row on the last one. */
 export const sheetOf = (l: Layout): Layout => { const w = l.rows[0]?.length ?? 0; return moved(l, N, N, Math.floor((N - w) / 2), N - l.rows.length); };
 /** The level on the sheet without the wall it does not need. */
-export function cropped(l: Layout): Layout {
-  let x0 = N, y0 = N, x1 = -1, y1 = -1;
-  for (let c = 0; c < N * N; c++) if (at(l, c) !== '#') { x0 = Math.min(x0, xOf(c)); x1 = Math.max(x1, xOf(c)); y0 = Math.min(y0, yOf(c)); y1 = Math.max(y1, yOf(c)); }
-  return x1 < 0 ? { ...NONE, rows: ['.'], lanes: [], room: l.room } : moved(l, x1 - x0 + 1, y1 - y0 + 1, -x0, -y0);
-}
+export const cropped = (l: Layout): Layout => trimmed(l) ?? { ...NONE, rows: ['.'], room: l.room };
 export const cellCount = (l: Layout) => [...l.rows.join('')].filter((ch) => ch !== '#').length;
 
 // ---- strokes ----

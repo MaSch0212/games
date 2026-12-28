@@ -1,17 +1,17 @@
-// Marbles' week: seven blocks on a field, each of its own colour and shape. A solved day's has left and only its place is
-// there; those to come are still under ice.
+// Marbles' week: seven marbles on the belt, each of its own colour. A solved day's has found its tray and only its place is
+// there; those to come are still of glass without a colour.
 import { Index, Show } from 'solid-js';
 import { DayBox, DayFace, type Day } from '../../shared/hub/Day';
 import './marbles-week.css';
 
-const Block = (props: { day: Day }) => (
+const Marble = (props: { day: Day }) => (
   <DayBox day={props.day} class="marbles-day">
     <span class="marbles-place" />
-    <Show when={props.day.state !== 'solved' || props.day.fresh}><span class="marbles-block" /></Show>
+    <Show when={props.day.state !== 'solved' || props.day.fresh}><span class="marbles-ball" /></Show>
     <DayFace day={props.day} />
   </DayBox>
 );
 
 export const MarblesWeek = (props: { days: Day[] }) => (
-  <div class="marbles-week"><Index each={props.days}>{(day) => <Block day={day()} />}</Index></div>
+  <div class="marbles-week"><Index each={props.days}>{(day) => <Marble day={day()} />}</Index></div>
 );
