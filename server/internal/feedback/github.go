@@ -234,7 +234,7 @@ type Issue struct {
 // Post opens the issue.
 func (c *Client) Post(ctx context.Context, r Report) (Issue, error) {
 	var made Issue
-	err := c.as(ctx, http.MethodPost, "/repos/"+c.Repo+"/issues", map[string]any{"title": r.issueTitle(), "body": r.body(), "labels": []string{labels[r.Kind]}}, &made)
+	err := c.as(ctx, http.MethodPost, "/repos/"+c.Repo+"/issues", map[string]any{"title": r.issueTitle(), "body": r.body(), "labels": r.labels()}, &made)
 	if err != nil {
 		return Issue{}, err
 	}

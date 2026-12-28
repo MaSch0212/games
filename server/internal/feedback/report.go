@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 // Report is what a player sends, and who they are.
@@ -41,6 +43,16 @@ const (
 var ErrInvalid = errors.New("invalid feedback")
 
 var labels = map[string]string{"bug": "bug", "change": "enhancement"}
+
+// labels are the kind's and the game's, its id. GitHub makes a label it does not have yet, so only a game there is
+// gets one: what is sent must not make up labels.
+func (r Report) labels() []string {
+	all := []string{labels[r.Kind]}
+	if g, ok := games.ByID(strings.ToLower(r.Game)); ok {
+		all = append(all, g.ID)
+	}
+	return all
+}
 
 // Clean trims the report and refuses one that cannot be posted.
 func (r *Report) Clean() error {

@@ -121,7 +121,7 @@ log at start whether that works. With only one of the two set, it stops at start
 
 - The issue holds what the player wrote, their username (or "Anonymous"), where they were, version, browser and screen, and from
   a play area the level and what was played as JSON. The dialog shows all of it, and that it is public, before it is sent. It gets the
-  label `bug` or `enhancement`.
+  label `bug` or `enhancement`, and the game's (`crates`, `hive`, ...); GitHub makes those that are missing.
 - What players write cannot mention anyone, link or format (`server/internal/feedback/report.go`). An address can send five an
   hour, all players together 50 a day; what is over that is refused, not kept.
 - **Settings → Account** lists what a player sent and whether it is open, done or closed (asked of GitHub every ten minutes at most).

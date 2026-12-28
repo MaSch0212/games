@@ -112,7 +112,7 @@ func TestPostsWithATokenOfItsOwn(t *testing.T) {
 	if g.tokens != 1 {
 		t.Fatalf("%d tokens for two issues", g.tokens)
 	}
-	if got := g.issues[0]; got["title"] != "Hive: More levels" || fmt.Sprint(got["labels"]) != "[enhancement]" {
+	if got := g.issues[0]; got["title"] != "Hive: More levels" || fmt.Sprint(got["labels"]) != "[enhancement hive]" {
 		t.Fatalf("posted %v", got)
 	}
 	g.valid = "" // the app was installed anew
@@ -216,6 +216,14 @@ func TestFromEnv(t *testing.T) {
 	for _, bad := range [][3]string{{"1", "", ""}, {"", file, ""}, {"", "", "o/r"}, {"1", file, "https://github.com/o/r"}, {"1", filepath.Join(dir, "none"), ""}} {
 		if _, err := from(bad[0], bad[1], bad[2]); err == nil {
 			t.Errorf("%q is taken", bad)
+		}
+	}
+}
+
+func TestLabels(t *testing.T) {
+	for game, want := range map[string]string{"Crates": "[bug crates]", "": "[bug]", "wontfix": "[bug]", "Hive-Legacy": "[bug]"} {
+		if got := fmt.Sprint(Report{Kind: "bug", Game: game}.labels()); got != want {
+			t.Errorf("labels for %q: %s, want %s", game, got, want)
 		}
 	}
 }

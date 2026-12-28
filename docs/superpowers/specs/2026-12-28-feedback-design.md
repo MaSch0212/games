@@ -18,7 +18,7 @@ takes to reproduce them.
 
 The player's words, their username (from the session, never from the app) or "Anonymous", where it was opened, game,
 level, page, versions, browser, language, window, screen, pixel density, layout, touch or mouse. In a play area also the
-level and what was played (moves, board) as JSON. Label `bug` or `enhancement`.
+level and what was played (moves, board) as JSON. Labels: `bug` or `enhancement`, and the game's id.
 
 ## Players who are here already
 
