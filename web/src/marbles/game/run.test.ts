@@ -39,6 +39,7 @@ test('a level played to its end, each tap awaited: the belt and the trays end up
       s.tap(b);
       longest = Math.max(longest, s.rest());
       expect([s.run.shown, counted(s.run.ring)], l.id).toEqual([lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
+      expect(s.run.going, `${l.id}: a full tray stopped halfway out`).toEqual([]);
     }
   }
   expect(longest).toBeLessThan(9);

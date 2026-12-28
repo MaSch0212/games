@@ -136,7 +136,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     for (const m of spilt) { if (m.wait > 0) { m.wait -= dt; continue; } m.vy += GRAVITY * 0.8 * dt; m.x += m.vx * dt; m.y += m.vy * dt; }
     spilt = spilt.filter((m) => m.y < g.foot + 1);
 
-    if (!resting && !behind() && !hops.length && !entering.size && !loose.some((m) => m.way) && shown.every((s, l) => s === pos[l]) && !slide.some(Boolean)) {
+    if (!resting && !behind() && !hops.length && !going.length && !entering.size && !loose.some((m) => m.way) && shown.every((s, l) => s === pos[l]) && !slide.some(Boolean)) {
       if (!loose.length) rest();
       else if (ring.every(Boolean)) { // more than it holds: it runs over
         over = true;

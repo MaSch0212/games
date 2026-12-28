@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Achievements } from '../achievements/store';
-import { C, marblesSource, tapDone, undone, type World } from './achievements';
+import sprite from '../shared/icons.svg?raw';
+import { C, DEFS, marblesSource, tapDone, undone, type World } from './achievements';
 import type { MarblesLevel } from './levels';
 
 const lv = (id: string, tier: number, features: string[] = []) => ({ id, tier, features, rows: [], parts: [], covers: [], lanes: [], room: 6, par: 5, label: 'Easy' }) as MarblesLevel;
@@ -43,4 +44,8 @@ test('a tap raises the most trays filled by one box, and counts a belt emptied o
   undone(3, store);
   expect(vi.mocked(store.raise).mock.calls).toEqual([[C.cascade, 6]]);
   expect(vi.mocked(store.bump).mock.calls).toEqual([[C.sweep], [C.brink], [C.undo, 3]]);
+});
+
+test('every achievement has an icon that is in the sprite', () => {
+  expect(DEFS.filter((d) => !sprite.includes(`<symbol id="${d.icon}"`)).map((d) => d.id)).toEqual([]);
 });
