@@ -1495,6 +1495,7 @@ var gen = (function(exports) {
 			lanes: randInt(rng, ...plan.lanes),
 			veiled: false,
 			coupled: 0,
+			uneven: rng() < .35 ? randInt(rng, 2, 6) : 0,
 			colors: shuffle(rng, [
 				1,
 				2,
@@ -1554,8 +1555,8 @@ var gen = (function(exports) {
 		const l = toBoard(D), B = l && compile(l, { free: true });
 		return !!B && !B.errors && !!rollout(B, makeRng(1));
 	}
-	/** The trays for a board: in the order `order` needs them, shaken. */
-	function deal(rng, order, { lanes, shake, veiled = false, coupled = 0 }) {
+	/** The trays for a board: in the order `order` needs them, shaken. `uneven`: how many trays more than another a lane may have at any time. */
+	function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, uneven = 0 }) {
 		const list = [], locks = [];
 		order.forEach(([color, sets, silver], i) => {
 			for (let k = 0; k < sets; k++) list.push({
@@ -1568,7 +1569,7 @@ var gen = (function(exports) {
 		const out = Array.from({ length: lanes }, () => []);
 		for (const t of list) {
 			const least = Math.min(...out.map((l) => l.length));
-			pick(rng, out.filter((l) => l.length <= least + (rng() < .15 ? 1 : 0))).push({
+			pick(rng, out.filter((l) => l.length <= least + (uneven ? randInt(rng, 0, uneven) : rng() < .15 ? 1 : 0))).push({
 				color: t.color,
 				at: t.at,
 				hidden: false,
@@ -1607,9 +1608,22 @@ var gen = (function(exports) {
 		}
 		return out.map(writeLane);
 	}
-	/** One small change of a finished level that keeps its trays and marbles even: two trays or two boxes trade colours. */
+	/** A plain tray somewhere else, in its lane or another one, as an author may drag it (joined and locked ones stay: their places belong to others). */
+	function moveTray(level, rng) {
+		const lanes = level.lanes.map(readLane), from = pick(rng, lanes.flatMap((x, i) => x.length > 1 ? x.flatMap((t, j) => t.lock || t.link ? [] : [[i, j]]) : []).concat([[-1, -1]]));
+		if (from[0] < 0) return null;
+		const [t] = lanes[from[0]].splice(from[1], 1), to = lanes[randInt(rng, 0, lanes.length - 1)];
+		to.splice(Math.max(0, Math.min(to.length, from[1] + randInt(rng, -5, 5))), 0, t);
+		return {
+			...level,
+			lanes: lanes.map(writeLane)
+		};
+	}
+	/** One small change of a finished level that keeps its trays and marbles even: a tray moves to any other place, or two trays or two boxes trade colours. */
 	function change(level, rng) {
-		if (rng() < .65) {
+		const kind = rng();
+		if (kind < .25) return moveTray(level, rng);
+		if (kind < .7) {
 			const lanes = level.lanes.map((l) => readLane(l).map((t) => t)), l = lanes.flatMap((x, i) => x.map((t, j) => [i, j]));
 			const [i, j] = pick(rng, l), p = lanes[i][j], [a, b] = pick(rng, l.filter(([x, y]) => Math.abs(y - j) <= 4 && lanes[x][y].color !== p.color).concat([[-1, -1]]));
 			if (a < 0) return null;
@@ -1690,7 +1704,8 @@ var gen = (function(exports) {
 					lanes: D.lanes,
 					shake,
 					veiled: D.veiled,
-					coupled: D.coupled
+					coupled: D.coupled,
+					uneven: D.uneven
 				});
 				const n = lanes && look({
 					...board,

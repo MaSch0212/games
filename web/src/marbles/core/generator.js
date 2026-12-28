@@ -3,7 +3,7 @@
 // A board is drawn and filled with boxes, the extras go on it, and it is opened once in a random order as if every tray were
 // there when it is needed. That order, shaken up a little, is the order of the trays: so the level has a way through, and the more it is
 // shaken the more has to wait on the belt. Simulated games (classify.js) tell how often a player would win with a belt of each size; the
-// size that comes nearest to the wanted score is taken (and the trays are shaken more or less until that is one of a good size), and trays and boxes trade colours until it is near enough. At last the
+// size that comes nearest to the wanted score is taken (and the trays are shaken more or less until that is one of a good size), and trays move and trade colours, and boxes too, until it is near enough. At last the
 // solver has to find a way that leaves some room.
 import { compile, LETTERS, MAX_BOXES, readLane, ROOM, SETS, step, writeCover, writeLane, writePart } from './board.js';
 import { AIM, scoreAt, think, tierOf } from './classify.js';
@@ -202,7 +202,7 @@ function draft(rng, plan, features, shape) {
   // the extras bring boxes of their own
   const more = features.reduce((n, f) => n + ({ feeder: 2 * plan.amount, gear: 3, chest: 2, stack: 3 }[f] ?? 0), 0);
   const at = shape?.at ?? drawShape(rng, W, H, Math.max(Math.min(4, plan.boxes[1]), boxes - Math.min(more, boxes >> 1)));
-  const D = { W, H, n: boxes, covers: [], lanes: randInt(rng, ...plan.lanes), veiled: false, coupled: 0, colors: shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, randInt(rng, ...plan.colors)) };
+  const D = { W, H, n: boxes, covers: [], lanes: randInt(rng, ...plan.lanes), veiled: false, coupled: 0, uneven: rng() < 0.35 ? randInt(rng, 2, 6) : 0, colors: shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, randInt(rng, ...plan.colors)) };
   // colours lie together more or less
   const near = rng() * 0.45;
   D.at = [];
@@ -240,13 +240,13 @@ function opens(D) {
   return !!B && !B.errors && !!rollout(B, makeRng(1));
 }
 
-/** The trays for a board: in the order `order` needs them, shaken. */
-export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0 }) {
+/** The trays for a board: in the order `order` needs them, shaken. `uneven`: how many trays more than another a lane may have at any time. */
+export function deal(rng, order, { lanes, shake, veiled = false, coupled = 0, uneven = 0 }) {
   const list = [], locks = [];
   order.forEach(([color, sets, silver], i) => { for (let k = 0; k < sets; k++) list.push({ color, at: i + rng() * shake + 0.01 * k }); if (silver) locks.push(i); });
   list.sort((a, b) => a.at - b.at);
   const out = Array.from({ length: lanes }, () => []);
-  for (const t of list) { const least = Math.min(...out.map((l) => l.length)); pick(rng, out.filter((l) => l.length <= least + (rng() < 0.15 ? 1 : 0))).push({ color: t.color, at: t.at, hidden: false, lock: false, link: '' }); }
+  for (const t of list) { const least = Math.min(...out.map((l) => l.length)); pick(rng, out.filter((l) => l.length <= least + (uneven ? randInt(rng, 0, uneven) : rng() < 0.15 ? 1 : 0))).push({ color: t.color, at: t.at, hidden: false, lock: false, link: '' }); }
   // a lock comes to the front after its key could be there
   for (const i of locks) {
     const l = out.flat().filter((t) => !t.lock && t.at > i + 0.5), all = l.length ? l : out.map((x) => x.at(-1)).filter((t) => t && !t.lock);
@@ -283,9 +283,20 @@ export function dealTo(level, { lanes = 4, shake = 4, veiled = false, coupled = 
   return { errors: ['closed'] };
 }
 
-/** One small change of a finished level that keeps its trays and marbles even: two trays or two boxes trade colours. */
+/** A plain tray somewhere else, in its lane or another one, as an author may drag it (joined and locked ones stay: their places belong to others). */
+function moveTray(level, rng) {
+  const lanes = level.lanes.map(readLane), from = pick(rng, lanes.flatMap((x, i) => (x.length > 1 ? x.flatMap((t, j) => (t.lock || t.link ? [] : [[i, j]])) : [])).concat([[-1, -1]]));
+  if (from[0] < 0) return null;
+  const [t] = lanes[from[0]].splice(from[1], 1), to = lanes[randInt(rng, 0, lanes.length - 1)];
+  to.splice(Math.max(0, Math.min(to.length, from[1] + randInt(rng, -5, 5))), 0, t);
+  return { ...level, lanes: lanes.map(writeLane) };
+}
+
+/** One small change of a finished level that keeps its trays and marbles even: a tray moves to any other place, or two trays or two boxes trade colours. */
 function change(level, rng) {
-  if (rng() < 0.65) {
+  const kind = rng();
+  if (kind < 0.25) return moveTray(level, rng);
+  if (kind < 0.7) {
     const lanes = level.lanes.map((l) => readLane(l).map((t) => t)), l = lanes.flatMap((x, i) => x.map((t, j) => [i, j]));
     const [i, j] = pick(rng, l), p = lanes[i][j], [a, b] = pick(rng, l.filter(([x, y]) => Math.abs(y - j) <= 4 && lanes[x][y].color !== p.color).concat([[-1, -1]]));
     if (a < 0) return null;
@@ -332,7 +343,7 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, aim = 
     // shaken so much that a belt of this size gives the score
     const size = randInt(rng, ...plan.room);
     for (let i = 0, shake = 1 + D.n / 10, by = 1.7; i < 9 && !over(); i++) {
-      const order = rollout(F, rng), lanes = order && deal(rng, order, { lanes: D.lanes, shake, veiled: D.veiled, coupled: D.coupled });
+      const order = rollout(F, rng), lanes = order && deal(rng, order, { lanes: D.lanes, shake, veiled: D.veiled, coupled: D.coupled, uneven: D.uneven });
       const n = lanes && look({ ...board, lanes }, size);
       if (!n) continue;
       if (!cur || n.off < cur.off) cur = n;
