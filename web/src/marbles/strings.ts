@@ -71,8 +71,8 @@ export const STRINGS = {
     'trays.title': 'The trays to come', 'trays.text': 'The trays at the top are next.', 'trays.lane': 'Lane {n}',
     'scene.stars.title': 'Stars',
     'scene.stars.1': 'You never have to hurry. For the stars, only the belt counts.',
-    'scene.stars.2': 'The bar in the middle of the belt shows how full it is. Here nine marbles have to wait, and the bar passes a star.',
-    'scene.stars.3': 'A star you pass goes out, and it stays out when the belt gets empty again. Pass none, and you get all three.',
+    'scene.stars.2': 'The bar in the middle of the belt starts full. Here nine marbles have to wait: the fuller the belt gets, the shorter the bar becomes.',
+    'scene.stars.3': 'You keep the stars the bar still reaches. It doesn’t grow again when the belt gets empty, only Undo brings it back.',
     'scene.stars.4': 'There are two badges as well. Three stars without Undo and without a tip make the level Flawless.',
     'scene.stars.5': 'If the belt also stays as empty as it possibly can, it is Optimal. That is for experts: you don’t need it for three stars.',
 
@@ -339,8 +339,8 @@ export const STRINGS = {
     'trays.title': 'Die nächsten Schalen', 'trays.text': 'Die obersten Schalen sind als Nächste dran.', 'trays.lane': 'Reihe {n}',
     'scene.stars.title': 'Sterne',
     'scene.stars.1': 'Du musst dich nie beeilen. Für die Sterne zählt nur das Band.',
-    'scene.stars.2': 'Der Balken in der Mitte des Bandes zeigt, wie voll es ist. Hier müssen neun Murmeln warten, und der Balken kommt an einem Stern vorbei.',
-    'scene.stars.3': 'Ein Stern, an dem er vorbei ist, geht aus. Er bleibt aus, auch wenn das Band wieder leer wird. Bleiben alle an, bekommst du drei Sterne.',
+    'scene.stars.2': 'Der Balken in der Mitte des Bandes ist am Anfang voll. Hier müssen neun Murmeln warten: Je voller das Band wird, desto kürzer wird der Balken.',
+    'scene.stars.3': 'Du behältst die Sterne, die der Balken noch erreicht. Er wächst nicht wieder, wenn das Band leer wird. Nur Rückgängig bringt ihn zurück.',
     'scene.stars.4': 'Dazu gibt es zwei Abzeichen. Drei Sterne ohne Rückgängig und ohne Tipp machen das Level makellos.',
     'scene.stars.5': 'Bleibt das Band dabei so leer, wie es nur geht, ist es optimal. Das ist etwas für Profis: Für drei Sterne brauchst du es nicht.',
 

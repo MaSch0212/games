@@ -935,7 +935,7 @@ marbles of its colour, then makes room for the next one. What finds no tray stay
 has room for, the level is lost. A box can only be opened once its way down is free. There is no clock, and undo is
 free and unlimited. A level's result is the most marbles that lay on the belt after a tap; par is the fewest the solver found. Three stars
 reach two thirds of the way from par to a full belt, two stars mean it was never full (`core/stars.js`, and `marblesStars` on the server). A bar in the belt's
-middle shows how full it is, with a star at each limit that goes out once it is passed. A tap on the lanes (or V) shows every tray to come (`game/TraysDialog.tsx`). The badges are Flawless and
+middle starts full and gets shorter the fuller the belt was at its fullest (`gaugeOf` in `game/paint.ts`): a win has the stars it still reaches. A tap on the lanes (or V) shows every tray to come (`game/TraysDialog.tsx`). The badges are Flawless and
 Optimal (par itself), as in Crates. The rules of every extra and why the game is as it is:
 `docs/superpowers/specs/2026-12-28-marbles-design.md`.
 

@@ -713,21 +713,37 @@ export function drawBelt(ctx: Ctx, g: Geometry, t: number, phase: number) {
   for (let i = 0; i < g.n; i++) { const [x, y] = g.at(i + phase); ctx.moveTo((x + g.r * 0.72) * t, y * t); ctx.arc(x * t, y * t, g.r * 0.72 * t, 0, TAU); }
   ctx.fill();
 }
-/** How full the belt is and was (`now`, `peak`, in marbles) on a bar in its middle, with a star at the most for three stars and at that for two: it goes out once the belt was fuller. `low`: the bar gives way to the moons above it. */
-export function drawGauge(ctx: Ctx, g: Geometry, t: number, now: number, peak: number, stars: { three: number; two: number }, low: boolean) {
-  const x = (g.x0 + 0.02) * t, w = (g.straight - 0.04) * t, h = (low ? 0.1 : 0.15) * t, y = ((g.top + g.low) / 2 + (low ? 0.13 : 0)) * t - h / 2, at = (n: number) => x + (Math.min(n, g.n) / g.n) * w;
-  const tone = now <= stars.three ? ['#8fe8a4', '#3fae62'] as const : now <= stars.two ? ['#ffe07a', '#e0a020'] as const : ['#ff9a8a', '#e0483c'] as const;
+/** Where the stars stand on the bar in the belt's middle, the same on every level. */
+export const STARS_AT = [0, 0.38, 0.76];
+/**
+ * How far that bar reaches, 0 to 1 of its length, and which stars are lit: it is full while the belt was
+ * always empty, and the fuller the belt was at its fullest, the shorter it gets. A star it still reaches is one a win has. `n`: the
+ * belt's places, `peak`: the most marbles so far.
+ */
+export function gaugeOf(n: number, peak: number, stars: { three: number; two: number }) {
+  const [, second, third] = STARS_AT as [number, number, number];
+  // what is left of the belt's room, and how far the bar reaches then (never below a star that no win can lose)
+  const points: [number, number][] = [[0, stars.three >= n ? third : stars.two >= n ? second : 0]];
+  if (stars.two < n) points.push([n - stars.two, second]);
+  if (stars.three < n) points.push([n - stars.three, third]);
+  points.push([n, 1]);
+  const left = Math.min(n, Math.max(0, n - peak)), i = Math.max(1, points.findIndex(([x]) => left <= x)), [a, from] = points[i - 1]!, [b, to] = points[i]!;
+  return { lit: [peak <= n, peak <= stars.two, peak <= stars.three], reach: from + ((to - from) * (left - a)) / (b - a) };
+}
+/** That bar. `shown`: the most marbles as they are drawn, on their way to `peak`; `low`: it gives way to the moons above it. */
+export function drawGauge(ctx: Ctx, g: Geometry, t: number, shown: number, peak: number, stars: { three: number; two: number }, low: boolean) {
+  const x = (g.x0 + 0.02) * t, w = (g.straight - 0.04) * t, h = (low ? 0.1 : 0.15) * t, y = ((g.top + g.low) / 2 + (low ? 0.13 : 0)) * t - h / 2, r = (low ? 0.12 : 0.17) * t;
+  const { lit } = gaugeOf(g.n, peak, stars), { reach } = gaugeOf(g.n, shown, stars);
   ctx.fillStyle = 'rgba(10,14,30,.6)'; rounded(ctx, x, y, w, h, h / 2); ctx.fill();
-  if (now > 0.05) { ctx.save(); rounded(ctx, x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = down(ctx, y, y + h, tone[0], tone[1]); ctx.fillRect(x, y, at(now) - x, h); ctx.restore(); }
-  for (const most of [stars.three, stars.two]) {
-    if (most >= g.n) continue; // never passed by a level that is won
-    const cx = at(most), cy = y + h / 2, r = (low ? 0.12 : 0.17) * t, lit = peak <= most;
+  if (peak <= g.n) { ctx.fillStyle = down(ctx, y, y + h, '#ffe07a', '#e0a020'); rounded(ctx, x, y, Math.min(w, reach * (w - 2 * r) + 2 * r), h, h / 2); ctx.fill(); }
+  STARS_AT.forEach((k, n) => {
+    const cx = x + r + k * (w - 2 * r), cy = y + h / 2;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.5 : r; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
     ctx.closePath(); ctx.lineJoin = 'round';
     ctx.strokeStyle = '#141a2e'; ctx.lineWidth = 0.07 * t; ctx.stroke();
-    ctx.fillStyle = lit ? '#ffc93c' : '#59617c'; ctx.fill();
-  }
+    ctx.fillStyle = lit[n] ? '#ffc93c' : '#59617c'; ctx.fill();
+  });
 }
 /** The cover over the lanes' lower end: the trays that wait behind it, counted. */
 export function drawFoot(ctx: Ctx, g: Geometry, t: number, waiting: number[]) {

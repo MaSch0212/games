@@ -11,7 +11,7 @@ import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { MOON } from '../core/board.js';
-import { catCell, load } from '../core/play.js';
+import { catCell } from '../core/play.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
 import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawFoot, drawGauge, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, LANE, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
@@ -40,7 +40,7 @@ export type Marks = { cells?: number[]; trays?: [number, number][]; belt?: boole
 /** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there); `festive`: the board shows the holiday; `rows`: trays seen of each lane, when it is not for the room to say; `hear`: what the marbles do. */
 export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas, festive = false, rows: fixed, hear = () => {} }: { max?: number; pim?: HTMLCanvasElement; festive?: boolean; rows?: number; hear?: (h: Heard) => void } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
-  let stars: { three: number; two: number } | null = null, gauge = 0;
+  let stars: { three: number; two: number } | null = null, gauge = -1;
   let B: Board, S: State, view: View, g: Geometry, run: Run, tile = 40, raf = 0, due = 0, last = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let housing: HTMLCanvasElement | null = null, resting: { pic: HTMLCanvasElement; view: View; key: string } | null = null;
   let passing: Passing[] = [], bits: Bit[] = [], coming: Coming[] = [], turning: { cover: number; t0: number; from: number; to: number }[] = [], shake: { cell: number; t0: number } | null = null, hissT0 = -Infinity, petT0 = -Infinity, heartT0 = -Infinity;
@@ -260,10 +260,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     coming = coming.filter((p) => now - p.t0 < p.ms);
     turning = turning.filter((p) => now - p.t0 < GATE_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
-    const lying = Math.min(g.n, load(B, S) * 3);
-    gauge = calm() || Math.abs(lying - gauge) < 0.05 ? lying : gauge + (lying - gauge) * Math.min(1, dt * 7);
+    const most = Math.min(g.n, S.peak * 3);
+    gauge = gauge < 0 || calm() || Math.abs(most - gauge) < 0.05 ? most : gauge + (most - gauge) * Math.min(1, dt * 7);
     draw(now);
-    if (stars && gauge !== lying) stale = true;
+    if (stars && gauge !== most) stale = true;
     if (now - rewindT0 < REWIND_MS || run.lively || passing.length || bits.length || coming.length || turning.length || shake || now - hissT0 < HISS_MS || now - petT0 < PET_MS) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
@@ -317,6 +317,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
 
   return {
     load(b: Board, state: State) {
+      gauge = -1;
       B = b; view = viewOf(B, state); g = geometryOf(view, fixed ?? 4); run = createRun(B, g, heard);
       still(state); tip = -1; rewindT0 = -1e9; resize(); wake();
     },
@@ -410,7 +411,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       return Math.floor(cx) === c % B.W && Math.floor(cy) === Math.floor(c / B.W) ? [cx, cy] : null;
     },
     setTip(b: number) { tip = b; pim?.pointAt(b < 0 ? null : middle(cellOf(b))); wake(); },
-    /** The most marbles for three and for two stars: shown on the belt, with how full it is. */
+    /** The most marbles for three and for two stars: shown on the belt, on a bar that gets shorter the fuller the belt was. */
     setStars(m: { three: number; two: number } | null) { stars = m; wake(); },
     /** Whether a point of the window is over the lanes with the trays. */
     onTrays(x: number, y: number): boolean {

@@ -20,8 +20,8 @@ that is sold there.** No level is copied: all are made by our own generator. It 
   number of taps, so taps say nothing. Par is the lowest the solver knows. Three stars reach
   two thirds of the way from par to a full belt, two stars mean the belt was never full; a step is three marbles at least, as they lie on the belt in threes
   (`core/stars.js`). Flawless is three stars without undo or a tip, Optimal par itself without them. At first three stars reached three marbles above par, but
-  the solver knows every tray and a player does not: on level 9 nobody simulated got them (2026-12-28). So the limits are wider, stand on the belt as two stars that go
-  out, and a tap on the lanes shows every tray to come, a mystery tray still as a `?`.
+  the solver knows every tray and a player does not: on level 9 nobody simulated got them (2026-12-28). So the limits are wider, stand on the belt: a bar
+  that starts full and gets shorter the fuller the belt was, and a win has the stars it still reaches (as in Bubbles and Jewels a covered star is one you have; a bar that filled up and put stars out confused the owner), and a tap on the lanes shows every tray to come, a mystery tray still as a `?`.
   For a while Swift (Flawless within a target time) stood in its place, but it asked for haste where the stars ask for care, so the
   owner dropped the clock (2026-12-28). A lower number is better, so the server treats it as Crates' moves.
 - Undo is free and unlimited.
