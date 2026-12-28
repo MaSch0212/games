@@ -260,12 +260,16 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			}
 			// moves over par: the better the player, the closer
 			extra := int(r.ExpFloat64() * (1.2 - p.Skill) * float64(max(l.par, 4)) * 0.35)
+			near := max(1, l.par/5) // how far above par three stars reach
+			if strings.HasPrefix(l.collection, "marbles-") {
+				extra, near = (extra+1)/3*3, 3 // marbles lie on the belt in threes
+			}
 			moves := l.par + extra
 			var best, assisted any = moves, nil
 			if r.Float64() < 0.15*(1-p.Skill) {
 				best, assisted = nil, moves // solved only with a tip
 			}
-			flawless := best != nil && extra <= max(1, l.par/5) && r.Float64() < 0.4+0.6*p.Skill
+			flawless := best != nil && extra <= near && r.Float64() < 0.4+0.6*p.Skill
 			optimal := flawless && extra == 0
 			onTime := (l.collection == "daily" || l.collection == "escape-daily" || l.collection == "marbles-daily") && r.Float64() < 0.7
 			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, best, assisted, flawless, optimal, on_time, updated_at)

@@ -153,7 +153,7 @@ func solvers(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 				r.seconds, r.Seconds = int(seconds.Int64), int(seconds.Int64)
 			}
 		default:
-			r.Stars = starsFor(r.Moves, l.Par)
+			r.Stars = movesStars(g, r.Moves, l.Par)
 		}
 		if g.Swift {
 			r.Swift, r.Optimal = r.Optimal, false

@@ -189,7 +189,7 @@
   "marbles.rethink": ["bronze", "silver", "gold"],
   "marbles.starry": ["bronze", "silver", "gold"],
   "marbles.sweep": ["bronze", "silver", "gold"],
-  "marbles.swift": ["bronze", "silver", "gold"],
+  "marbles.optimal": ["bronze", "silver", "gold"],
   "marbles.x-arrow": ["bronze", "silver", "gold"],
   "marbles.x-bolt": ["bronze", "silver", "gold"],
   "marbles.x-cat": ["bronze", "silver", "gold"],

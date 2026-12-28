@@ -9,6 +9,14 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
+func TestMarblesStarsFollowTheApp(t *testing.T) {
+	for _, c := range [][3]int{{1, 1, 3}, {3, 1, 3}, {6, 1, 2}, {9, 1, 1}, {12, 9, 3}, {15, 9, 2}, {18, 9, 1}, {24, 15, 2}, {27, 15, 1}} {
+		if got := movesStars(games.Marbles, c[0], c[1]); got != c[2] {
+			t.Errorf("%d marbles at par %d: %d stars, want %d", c[0], c[1], got, c[2])
+		}
+	}
+}
+
 // Marbles' progress syncs on its own, earns what Crates' levels earn, and adds into the overall board.
 func TestMarblesProgressAndBoard(t *testing.T) {
 	d := setup(t)

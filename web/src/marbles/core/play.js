@@ -251,5 +251,5 @@ export function replay(B, list) {
   return isOver(B, S) ? null : S;
 }
 
-/** What a level's result counts: the most marbles that lay on the belt after a tap (at least 1, so every win has a result); its stars are those of the games of moves (crates/core/engine.js starLimits). */
+/** What a level's result counts: the most marbles that lay on the belt after a tap (at least 1, so every win has a result); its stars: stars.js. */
 export const resultOf = (S) => Math.max(1, S.peak * 3);

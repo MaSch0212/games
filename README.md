@@ -932,10 +932,10 @@ can be won gets its par and difficulty and can be played and shared for good (`/
 
 A sorting puzzle: tap a box, and its nine marbles roll through the funnel onto the belt. The first tray of each lane below takes three
 marbles of its colour, then makes room for the next one. What finds no tray stays on the belt, and when more is left than it
-has room for, the level is lost. A box can only be opened once its way down is free. The clock costs nothing, and undo is
-free and unlimited. A level's result is the most marbles that lay on the belt after a tap; par is the fewest the solver found, and stars
-and the Flawless badge are given for it as Crates gives them for moves (`starLimits`). The second badge, Swift, asks for Flawless within a target time
-(`core/swift.js`; saved and sent as `optimal`). The rules of every extra and why the game is as it is:
+has room for, the level is lost. A box can only be opened once its way down is free. There is no clock, and undo is
+free and unlimited. A level's result is the most marbles that lay on the belt after a tap; par is the fewest the solver found. Three stars
+allow three marbles more than par, two stars six or 60 % (`core/stars.js`, and `marblesStars` on the server); the badges are Flawless and
+Optimal (par itself), as in Crates. The rules of every extra and why the game is as it is:
 `docs/superpowers/specs/2026-12-28-marbles-design.md`.
 
 `core/` is plain JavaScript like the other games' (`tools/marbles/*.mjs` import it without a build):
@@ -946,7 +946,7 @@ and the Flawless badge are given for it as Crates gives them for moves (`starLim
 | `play.js` | The rules: which boxes can be opened, what opening one does. The game, the solver and the generator all use these |
 | `solver.js` | A way through with as few marbles on the belt as possible |
 | `classify.js` | The difficulty as one score |
-| `swift.js` | The target time of the Swift badge |
+| `stars.js` | The stars of a result |
 | `generator.js` | One level: a board with its extras, opened once from below, its trays dealt in that order, then mixed and moved one by one until the score is right |
 | `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra, then waves that rise |
 | `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |

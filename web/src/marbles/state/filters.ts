@@ -1,4 +1,4 @@
-// Marbles's level filter (shared/LevelFilters.tsx): 3 stars, Flawless and Swift (in Optimal's place, 'optimal' here).
+// Marbles's level filter (shared/LevelFilters.tsx): 3 stars, Flawless and Optimal.
 import type { MarblesLevel } from '../levels';
 import { save } from './save';
 

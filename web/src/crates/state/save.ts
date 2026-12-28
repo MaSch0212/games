@@ -16,8 +16,8 @@ export type Data = {
 const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, boolean> : {});
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
-/** `key`: where it is kept (Escape saves the same things, under a key of its own). */
-export function createSave(storage?: Storage, key = KEY) {
+/** `key`: where it is kept (Escape and Marbles save the same things, under keys of their own). `starsOfResult`: the stars of a result (Marbles has its own rule). */
+export function createSave(storage?: Storage, key = KEY, starsOfResult: (result: number, par: number) => number = starsFor) {
   const parse = (stored: unknown): Data => {
     const s = stored as Partial<Data> | null;
     if (s && typeof s === 'object') {
@@ -81,7 +81,7 @@ export function createSave(storage?: Storage, key = KEY) {
   /** The result shown for a level: the best win without tips, else the best win with one. */
   const shown = (id: string): number | undefined => data.best[id] ?? data.assisted[id];
   const isDone = (lv: { id: string }) => shown(lv.id) != null;
-  const starsOf = (def: { id: string; par: number }): number => (shown(def.id) == null ? 0 : starsFor(shown(def.id)!, def.par));
+  const starsOf = (def: { id: string; par: number }): number => (shown(def.id) == null ? 0 : starsOfResult(shown(def.id)!, def.par));
 
   return {
     best: shown,
@@ -105,11 +105,10 @@ export function createSave(storage?: Storage, key = KEY) {
     /**
      * A win with a tip is kept only while the level has no win without one, and never earns a badge. Optimal also
      * needs a win without undo: it comes only with Flawless.
-     * second: whether the game's own second badge is earned, if it is not Optimal (Marbles' Swift, in its place).
      * newBest compares with the result shown before. onTime: a daily challenge won on its own day.
      */
-    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false, second?: boolean) {
-      const stars: number = starsFor(moves, def.par);
+    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
+      const stars: number = starsOfResult(moves, def.par);
       if (onTime) setData('onTime', def.id, true);
       if (usedTip) {
         const prev = shown(def.id);
@@ -121,7 +120,7 @@ export function createSave(storage?: Storage, key = KEY) {
       const prev = data.best[def.id];
       const isBest = prev == null || moves < prev;
       const flawless = !usedUndo && stars === 3;
-      const optimal = flawless && (second ?? (def.par > 0 && moves <= def.par));
+      const optimal = flawless && def.par > 0 && moves <= def.par;
       if (isBest) setData('best', def.id, moves);
       if (flawless) setData('flawless', def.id, true);
       if (optimal) setData('optimal', def.id, true);

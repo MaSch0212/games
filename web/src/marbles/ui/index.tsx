@@ -23,7 +23,7 @@ const INTRO = LEVELS.findIndex((l) => l.chapter === 'mixed');
 
 export const marbles: HubGame = {
   id: 'marbles', title: t('title'), mark: t('beta'), path: '/marbles',
-  badges: { first: t('flawless'), second: t('swift'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotSwift'), whySecond: t('hubWhySwift'), goSecond: t('hubGoSwift') },
+  badges: { first: t('flawless'), second: t('optimal'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotOptimal'), whySecond: t('hubWhyOptimal'), goSecond: t('hubGoOptimal') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), tip: save.assisted(l.id), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),

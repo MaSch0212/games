@@ -21,7 +21,7 @@ const { t } = createI18n({
     'starry.title': 'Star Sorter', 'starry.text': 'Earn 3 stars on {n} levels of the campaign, without a tip.',
     'master.title': 'Master of Marbles', 'master.text': 'Solve {n} Master levels without a tip.', 'master.text1': 'Solve a Master level without a tip.',
     'flawless.title': 'Smooth Operator', 'flawless.text': 'Earn the Flawless badge on {n} levels of Medium or harder.', 'flawless.text1': 'Earn the Flawless badge on a level of Medium or harder.',
-    'swift.title': 'On a Roll', 'swift.text': 'Earn the Swift badge on {n} levels of Medium or harder.', 'swift.text1': 'Earn the Swift badge on a level of Medium or harder.',
+    'optimal.title': 'Clear the Belt', 'optimal.text': 'Earn the Optimal badge on {n} levels of Medium or harder.', 'optimal.text1': 'Earn the Optimal badge on a level of Medium or harder.',
     'all-extras.title': 'Seen It All', 'all-extras.text': 'Solve levels with {n} different extras.',
     'x.text': 'Solve {n} levels with {x}.',
     'x.hidden': 'What’s in the Box?', 'x.feeder': 'Refill', 'x.veiled': 'Lifting the Veil', 'x.tied': 'Joined at the Hip', 'x.arrow': 'One Way', 'x.plate': 'Heavy Metal', 'x.tube': 'Double Trouble', 'x.chain': 'Unchained', 'x.coupled': 'Two of a Kind', 'x.chest': 'Treasure Hunter', 'x.crate': 'Unboxing', 'x.lock': 'Locksmith', 'x.bolt': 'Lightning Bolt', 'x.stack': 'Second Floor', 'x.gear': 'Merry-Go-Round', 'x.glass': 'Glass Cannon', 'x.geode': 'Rockhound', 'x.gate': 'Gatecrasher', 'x.chameleon': 'True Colours', 'x.big': 'Big Business', 'x.parcel': 'Special Delivery', 'x.mixed': 'Mixed Bag', 'x.moon': 'Over the Moon', 'x.roller': 'On a Roller', 'x.wool': 'Knit Picker', 'x.icy': 'Icebreaker', 'x.duo': 'Two-Tone', 'x.cat': 'Cat Nap',
@@ -46,7 +46,7 @@ const { t } = createI18n({
     'starry.title': 'Sternstunde', 'starry.text': 'Hole 3 Sterne in {n} Leveln der Kampagne, ohne Tipp.',
     'master.title': 'Murmelmeister', 'master.text': 'Löse {n} Meister-Level ohne Tipp.', 'master.text1': 'Löse ein Meister-Level ohne Tipp.',
     'flawless.title': 'Wie geschmiert', 'flawless.text': 'Hole das Abzeichen Makellos in {n} Leveln ab Mittel.', 'flawless.text1': 'Hole das Abzeichen Makellos in einem Level ab Mittel.',
-    'swift.title': 'Flotte Kugel', 'swift.text': 'Hole das Abzeichen Flink in {n} Leveln ab Mittel.', 'swift.text1': 'Hole das Abzeichen Flink in einem Level ab Mittel.',
+    'optimal.title': 'Freie Bahn', 'optimal.text': 'Hole das Abzeichen Optimal in {n} Leveln ab Mittel.', 'optimal.text1': 'Hole das Abzeichen Optimal in einem Level ab Mittel.',
     'all-extras.title': 'Alles gesehen', 'all-extras.text': 'Löse Level mit {n} verschiedenen Extras.',
     'x.text': 'Löse {n} Level mit {x}.',
     'x.hidden': 'Wundertüte', 'x.feeder': 'Nachschub', 'x.veiled': 'Schleier gelüftet', 'x.tied': 'Unzertrennlich', 'x.arrow': 'Einbahnstraße', 'x.plate': 'Schwermetall', 'x.tube': 'Doppelt hält besser', 'x.chain': 'Entfesselt', 'x.coupled': 'Im Doppelpack', 'x.chest': 'Schatzsucher', 'x.crate': 'Ausgepackt', 'x.lock': 'Schlüsseldienst', 'x.bolt': 'Riegel vorgeschoben', 'x.stack': 'Zweiter Stock', 'x.gear': 'Karussell', 'x.glass': 'Scherben bringen Glück', 'x.geode': 'Steinsammler', 'x.gate': 'Offene Gitter', 'x.chameleon': 'Farbe bekennen', 'x.big': 'Großes Kaliber', 'x.parcel': 'Paketdienst', 'x.mixed': 'Bunte Mischung', 'x.moon': 'Mondsüchtig', 'x.roller': 'Aufgerollt', 'x.wool': 'Wollknäuel', 'x.icy': 'Eisbrecher', 'x.duo': 'Zweierlei', 'x.cat': 'Katzensprung',
@@ -92,7 +92,7 @@ export const DEFS: Def[] = [
 
   def({ name: 'master', group: 'skill', icon: 'medal', tiers: tiers(1, 25, 100) }),
   def({ name: 'flawless', group: 'skill', icon: 'badge-check', tiers: tiers(1, 50, 250) }),
-  def({ name: 'swift', group: 'skill', icon: 'badge-star', tiers: tiers(1, 25, 150) }),
+  def({ name: 'optimal', group: 'skill', icon: 'badge-star', tiers: tiers(1, 25, 150) }),
 
   def({ name: 'all-extras', group: 'extras', icon: 'sparkles', tiers: tiers(5, 14, 28) }),
   ...FEATURES.map((f: string): Def => ({
@@ -151,7 +151,7 @@ export function marblesSource(world: World = defaultWorld()): Source {
       v['marbles.starry'] = count(campaign, (l) => clean(l.id) && world.save.starsOf(l) >= 3);
       v['marbles.master'] = count(all, (l) => l.tier >= 5 && clean(l.id));
       v['marbles.flawless'] = count(all, (l) => l.tier >= 2 && !!s.flawless[l.id]);
-      v['marbles.swift'] = count(all, (l) => l.tier >= 2 && !!s.optimal[l.id]);
+      v['marbles.optimal'] = count(all, (l) => l.tier >= 2 && !!s.optimal[l.id]);
       for (const f of FEATURES) v['marbles.x-' + f] = per[f] ?? 0;
       v['marbles.all-extras'] = Object.keys(per).length;
       v['marbles.endless'] = count(endlessLevels, (l) => won(l.id));

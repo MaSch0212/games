@@ -103,6 +103,29 @@ func starsFor(moves, par int) int {
 	return 1
 }
 
+// marblesStars is Marbles' rule (web/src/marbles/core/stars.js): three stars up to three marbles above par, as marbles lie on
+// the belt in threes, two within 6 or 60 %. A par of 1 stands for a belt that was always empty.
+func marblesStars(made, par int) int {
+	if par <= 1 {
+		par = 0
+	}
+	if made <= par+3 {
+		return 3
+	}
+	if made <= par+max(6, int(math.Floor(float64(par)*0.6+0.5))) {
+		return 2
+	}
+	return 1
+}
+
+// movesStars are the stars of a result in g, a game of moves.
+func movesStars(g games.Game, moves, par int) int {
+	if g.ID == games.Marbles.ID {
+		return marblesStars(moves, par)
+	}
+	return starsFor(moves, par)
+}
+
 func crates(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	return movesStats(ctx, d, games.Crates)
 }
@@ -111,7 +134,7 @@ func escape(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	return movesStats(ctx, d, games.Escape)
 }
 
-// marbles: the result is how full the belt ever was, by the same rule as moves.
+// marbles: the result is how full the belt ever was, with stars by a rule of its own.
 func marbles(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	return movesStats(ctx, d, games.Marbles)
 }
@@ -151,7 +174,7 @@ func movesStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, 
 			continue
 		}
 		tier = min(max(tier, 1), 5)
-		s := Stats{Solved: 1, Stars: starsFor(int(moves.Int64), par)}
+		s := Stats{Solved: 1, Stars: movesStars(g, int(moves.Int64), par)}
 		s.Score = tier*pointsPerTier + s.Stars*pointsPerStar
 		if !best.Valid {
 			s.Score -= tier * pointsPerTier / 2

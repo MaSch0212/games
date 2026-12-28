@@ -111,21 +111,14 @@ test('once won, More opens a copy of the level in the editor', async () => {
   await waitFor(() => expect(location.pathname).toBe(`/marbles/editor/${copy.id}`));
 });
 
-test('too slow for the target time: three stars and Flawless, but not Swift; the clock stands still while More is open', async () => {
-  const clock = vi.spyOn(performance, 'now');
-  let at = 1000;
-  clock.mockImplementation(() => at);
-  const slow = level({ id: 'slow' });
-  await open(slow);
-  expect(document.querySelector('.ui-play')!.textContent).toContain('0:15'); // the target: 5 s and 3 s a box, in steps of 5
-  keys('e', 'Enter');
+test('three marbles more than the best: three stars and Flawless, but not Optimal', async () => {
+  const near = level({ id: 'near', par: 6 });
+  save.recordWin(near, 9, false);
+  expect([save.starsOf(near), save.flawless('near'), save.optimal('near')]).toEqual([3, true, false]);
+  save.recordWin(near, 6, false);
+  expect(save.optimal('near')).toBe(true);
+  await open(near);
   fireEvent.click(button('More'));
-  at += 60000;
-  fireEvent.click(button('More'));
-  at += 16000;
-  keys('e', 'Enter');
-  await waitFor(() => expect(save.isDone(slow)).toBe(true));
-  expect([save.starsOf(slow), save.flawless('slow'), save.optimal('slow')]).toEqual([3, true, false]);
-  await screen.findByText('0:16 / 0:15', {}, { timeout: 3000 });
-  clock.mockRestore();
+  await screen.findByText('up to 9 marbles');
+  screen.getByText('up to 6 marbles');
 });
