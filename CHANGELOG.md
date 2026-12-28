@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.13.0 (2026-12-28)
+
+### ✨ New features
+
+- Hive: you can swap the left and right mouse button, in the settings or in Hive's help under Controls ([`8200b2b`](https://github.com/MaSch0212/games/commit/8200b2ba5acb93c84fd99a8b39a365f7fdd916d4)) by @claude
+- Hive: on a device with a touch screen and a mouse or keyboard, such as a Surface, the Honey/Empty switch is shown too; it can be turned off in the settings ([`a324ef9`](https://github.com/MaSch0212/games/commit/a324ef9e8da541d8ed53b0a13701629b23d41bf2)) by @claude
+
+### 💎 Improvements
+
+- Hive: the campaign's levels come in a more varied order; before, difficulty, size and kind of cells came round again every 30 levels. Your results stay, but some levels have another number, and a few unsolved ones may turn up before the last one you solved ([`82530bb`](https://github.com/MaSch0212/games/commit/82530bb11782a78c3b402fef4db622a18e92211b)) by @claude
+- Settings for a single game, such as the arrow buttons in Crates, have a section of their own, with a card for each game ([`8200b2b`](https://github.com/MaSch0212/games/commit/8200b2ba5acb93c84fd99a8b39a365f7fdd916d4), [`204ed45`](https://github.com/MaSch0212/games/commit/204ed45a7461ab930fc75422689faaf605d293ee)) by @claude
+
+### 🐛 Bug fixes
+
+- Hive: a daily challenge solved on its day with a tip no longer turns into solved later, ending your days in a row, on another device or with a second tab open. With an account, marks lost this way come back with the next sync ([`f9f83eb`](https://github.com/MaSch0212/games/commit/f9f83eb35e9b5cb44f514ac15f576775a07c9d1a)) by @claude
+- The app closed on a level you have just won and opened again goes on to the next level instead of starting the won one anew, in every game ([`255851b`](https://github.com/MaSch0212/games/commit/255851bbfe7267ee4bed1a8d4de4431cc95552e4)) by @claude
+
 ## v1.12.3 (2026-12-26)
 
 ### 💎 Improvements
