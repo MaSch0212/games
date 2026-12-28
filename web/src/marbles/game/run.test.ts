@@ -59,6 +59,18 @@ test('tapped as fast as one can, it ends the same way', () => {
   }
 }, 30000);
 
+test('after the last tap all of it is seen to the end, soon enough also when tapped fast', () => {
+  let longest = 0;
+  for (const l of some) {
+    const s = stage(l);
+    for (const b of solve(s.B, undefined, { beam: 200, ms: 3000 }).taps ?? []) { s.tap(b); for (let i = 0; i < 15; i++) s.run.step(1 / 60); }
+    s.run.end();
+    longest = Math.max(longest, s.rest());
+    expect([s.run.shown, s.run.going, s.run.hops], l.id).toEqual([lanesOf(s.B, s.state()), [], []]);
+  }
+  expect(longest).toBeLessThan(14); // far from the renderer's limit, which would cut it off
+}, 30000);
+
 test('too many marbles: the belt is full and the rest runs over', () => {
   let seen = 0;
   for (const l of LEVELS.filter((_, i) => i % 60 === 40)) {

@@ -20,6 +20,8 @@ import { createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
 
 type Ctx = CanvasRenderingContext2D;
+/** A run that has not come to rest this many of its own seconds after the last tap is stuck (none is known to: run.test.ts). */
+const STUCK_S = 40;
 const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, HISS_MS = 620, PET_MS = 900, HEART_MS = 1100, MAX_FPS = 60, SHAKE_MS = 320, GATE_MS = 340;
 const TAU = 2 * Math.PI, MOST_ROWS = 6, LEAST_ROWS = 2;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -369,10 +371,16 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     },
     /** An undo or a restart: shows a state through the tape's rewind (`quiet`: without). */
     rewind(state: State, quiet = false) { still(state); if (!calm() && !quiet) rewindT0 = performance.now(); wake(); },
-    /** Calls `f` once the marbles have come to rest, after `most` ms at the latest (they are where they belong then). */
-    settled(f: () => void, most = 9000) {
+    /** Calls `f` once the marbles have come to rest, which they do faster and faster from now on. They are put there at once only when no frames come any more or the run got stuck: it cuts off what is still on its way. */
+    settled(f: () => void) {
       if (!run || run.resting) { f(); return; }
-      waiting.push({ f, timer: setTimeout(() => { run.finish(); wake(); }, most) });
+      run.end();
+      const w = { f, timer: setTimeout(look, 2000) };
+      function look() {
+        if (performance.now() - last < 1500 && run.ended < STUCK_S) { w.timer = setTimeout(look, 2000); return; }
+        run.finish(); wake();
+      }
+      waiting.push(w);
     },
     refuse(cell: number) { if (cell >= 0) pim?.refused(middle(cell)); if (!calm() && cell >= 0) shake = { cell, t0: performance.now() }; wake(); },
     /** The cat hisses at a tap. */

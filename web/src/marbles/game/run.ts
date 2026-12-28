@@ -21,6 +21,9 @@ const PACE = 7.5, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
 const upTo = (most: number, x: number) => Math.min(most, Math.max(0, x));
 export const hurry = (waiting: number, since: number) => (1 + upTo(0.35, (waiting - 9) / 75) + upTo(4, (waiting - 36) / 15)) * (1 + upTo(0.6, (since - 5) / 6));
 
+/** How many times as fast all of it goes `s` seconds after the last tap of a level: at its own pace first, then faster and faster, so the end is seen in full without a long wait. */
+export const outro = (s: number) => 1 + upTo(2, (s - 3) / 2.5);
+
 export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () => {}, random: () => number = Math.random) {
   const n = g.n, L = B.L;
   let ring: number[] = Array(n).fill(0), phase = 0, loose: Loose[] = [], hops: Hop[] = [], spilt: Loose[] = [], entering = new Map<number, { from: Point; q: number }>();
@@ -30,7 +33,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   let more: Uint8Array[] = [], half: number[] = [], cracks = new Map<string, { had: number; to: [number, number][] }>();
   /** All the moons are there, or on their way, and go together; those that fly off. */
   let due = false, flying: { from: Point; q: number }[] = [];
-  let S: State, still = 0, since = 0, resting = true, over = false;
+  let S: State, still = 0, since = 0, resting = true, over = false, ending = false, ended = 0;
 
   const iceOn = (l: number, i: number) => { const t = B.lanes[l]![i], c = cracks.get(`${l} ${i}`); return !t?.ice ? 0 : Math.max(0, ICE - (c ? c.had + c.to.filter(([a, b]) => (shown[l - 1] ?? 0) >= a && (shown[l + 1] ?? 0) >= b).length : 0)); };
   /** The colours the front tray of a lane still takes, as far as the rules say (`now`: those it can take already). */
@@ -65,7 +68,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     goal.forEach((i, l) => { if (half[l]! & 2) has[l]![i] = 3; if (half[l]! & 4) more[l]![i] = 3; cracks.set(`${l} ${i}`, { had: at.a[B.open + l]! >> 3, to: [] }); });
     loose = []; hops = []; going = []; spilt = []; due = false; flying = []; entering.clear();
     lay(at);
-    still = 0; resting = true; over = load(B, at) > B.room;
+    ending = false; ended = 0; still = 0; resting = true; over = load(B, at) > B.room;
   }
 
   /** How wide the way is at a height, from the middle. */
@@ -103,7 +106,11 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   }
 
   /** Everything goes on by `dt` seconds; several times as fast with half a level in the funnel, for a player who taps as fast as they can. */
-  function step(dt: number) { for (let k = Math.min(4, 1 + Math.floor(loose.length / 60)); k > 0; k--) move(dt); }
+  function step(dt: number) {
+    if (ending) ended += dt;
+    const times = Math.min(4, 1 + Math.floor(loose.length / 60)) * outro(ended), n = Math.ceil(times);
+    for (let k = 0; k < n; k++) move((dt * times) / n);
+  }
   function move(dt: number) {
     if (resting && !spilt.length) return;
     const rolling = loose.filter((m) => !m.way), pace = PACE * hurry(loose.length, since), moving = loose.length > 0 || due || behind();
@@ -209,6 +216,10 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
       resting = false; still = 0;
     },
     step,
+    /** No tap comes after this: what is left goes on faster and faster (`outro`). */
+    end() { ending = true; },
+    /** Seconds since then. */
+    get ended() { return ended; },
     /** Skips to the end. */
     finish() { if (!resting) { const spill = load(B, S) > B.room; snap(S); if (spill) hear({ kind: 'over' }); hear({ kind: 'rest' }); } },
     get resting() { return resting; }, get over() { return over; }, get moving() { return !resting && (loose.length > 0 || due || behind()); }, get lively() { return !resting || spilt.length > 0; },
