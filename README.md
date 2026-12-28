@@ -571,7 +571,7 @@ Jewels dresses up only the board's frame and Pim's ledge, never a jewel), the pa
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
-What only one game has stands in the settings' card "Game settings" (`web/src/settings/General.tsx`): Crates' arrow buttons,
+What only one game has stands in the settings under "Game settings", a card for each game (`web/src/settings/General.tsx`): Crates' arrow buttons,
 Hive's swapped mouse buttons (`clicksSwapped` in `web/src/shared/prefs.ts`; also in Hive's help, with a mouse) and Hive's
 Honey/Empty switch beside a mouse where the screen can be touched too (`touchSwitch`, on at first).
 

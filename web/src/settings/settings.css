@@ -35,6 +35,8 @@ html:not([data-layout="phone"]) .set-sides > .set-right:empty { display: none; }
 .set-select { max-width: 100%; min-height: var(--ui-tap); padding: 0 var(--ui-s3); border: 1px solid var(--ui-raised-line); border-radius: var(--ui-r-tile); background: var(--ui-sunken); color: var(--ui-text); font: inherit; }
 
 /* ---- general ---- */
+.set-games { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; box-sizing: border-box; width: 100%; max-width: 904px; margin: 28px auto 0; }
+.set-games > h2 { margin: 0; padding: 0 4px; font-size: var(--ui-f-dialog); font-weight: 700; line-height: 1.2; }
 .set-card .ui-choice { max-width: 360px; }
 .set-card .ui-choice-one { flex: 1 1 auto; padding: 0 var(--ui-s2); font-size: 15px; }
 .set-hands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 360px; }

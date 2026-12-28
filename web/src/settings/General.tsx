@@ -29,7 +29,7 @@ const previewName = (p: Preview) => (p === 'christmas' ? t('previewAdvent') : p 
 /** `sure`: asked before the language changes, which loads the app again. */
 export function General(props: { sure: () => Promise<boolean> }) {
   const language = async (id: string) => { if (await props.sure()) setLang(id === 'device' ? null : id); };
-  return (
+  return (<>
     <Sides
       left={<>
         <Part icon="volume-2" title={t('sound')}>
@@ -40,11 +40,6 @@ export function General(props: { sure: () => Promise<boolean> }) {
           <strong>{t('hand')}</strong>
           <div class="set-hands" role="radiogroup" aria-label={t('hand')} onKeyDown={pickByKey}><Hand side="left" /><Hand side="right" /></div>
           <p>{t('handText')}</p>
-        </Part>
-        <Part icon="layout-grid" title={t('games')}>
-          <Row title={t('arrows')} text={t('arrowsText')}><Toggle label={t('arrows')} on={dpadShown()} onChange={setDpadShown} /></Row>
-          <Row title={t('clicks')} text={t(clicksSwapped() ? 'clicksOn' : 'clicksOff')}><Toggle label={t('clicks')} on={clicksSwapped()} onChange={setClicksSwapped} /></Row>
-          <Row title={t('touchSwitch')} text={t('touchSwitchText')}><Toggle label={t('touchSwitch')} on={touchSwitch()} onChange={setTouchSwitch} /></Row>
         </Part>
       </>}
       right={<>
@@ -68,5 +63,18 @@ export function General(props: { sure: () => Promise<boolean> }) {
         </Part>
       </>}
     />
-  );
+    {/* what only one game has: a card for each game */}
+    <section class="set-games" aria-labelledby="set-games">
+      <h2 id="set-games">{t('games')}</h2>
+      <Sides
+        left={<Part icon="package" title="Crates">
+          <Row title={t('arrows')} text={t('arrowsText')}><Toggle label={t('arrows')} on={dpadShown()} onChange={setDpadShown} /></Row>
+        </Part>}
+        right={<Part icon="hexagon" title="Hive">
+          <Row title={t('clicks')} text={t(clicksSwapped() ? 'clicksOn' : 'clicksOff')}><Toggle label={t('clicks')} on={clicksSwapped()} onChange={setClicksSwapped} /></Row>
+          <Row title={t('touchSwitch')} text={t('touchSwitchText')}><Toggle label={t('touchSwitch')} on={touchSwitch()} onChange={setTouchSwitch} /></Row>
+        </Part>}
+      />
+    </section>
+  </>);
 }

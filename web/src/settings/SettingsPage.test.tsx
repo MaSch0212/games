@@ -89,17 +89,19 @@ test('the hand, also by the arrow keys', () => {
   setLeftHanded(false);
 });
 
-test('what only one game has is in a card of its own: Crates\' arrow buttons and Hive\'s mouse buttons', () => {
+test('what only one game has is in a card for that game: Crates\' arrow buttons, Hive\'s mouse buttons and its switch', () => {
   open();
-  const games = within(screen.getByRole('heading', { name: 'Game settings' }).closest<HTMLElement>('.set-card')!);
-  fireEvent.click(games.getByRole('switch', { name: 'Crates: arrow buttons' }));
+  const section = within(screen.getByRole('region', { name: 'Game settings' }));
+  const card = (name: string) => within(section.getByRole('heading', { name }).closest<HTMLElement>('.set-card')!);
+  const crates = card('Crates'), hive = card('Hive');
+  fireEvent.click(crates.getByRole('switch', { name: 'Arrow buttons' }));
   expect(dpadShown()).toBe(true);
-  games.getByText('Now: left click for honey, right click for empty.');
-  fireEvent.click(games.getByRole('switch', { name: 'Hive: swap mouse buttons' }));
+  hive.getByText('Now: left click for honey, right click for empty.');
+  fireEvent.click(hive.getByRole('switch', { name: 'Swap mouse buttons' }));
   expect(clicksSwapped()).toBe(true);
-  games.getByText('Now: left click for empty, right click for honey.');
+  hive.getByText('Now: left click for empty, right click for honey.');
   expect(JSON.parse(localStorage.getItem('games.crates.prefs')!)).toMatchObject({ dpad: true, swapClicks: true });
-  const finger = games.getByRole('switch', { name: 'Hive: switch for your finger' });
+  const finger = hive.getByRole('switch', { name: 'Switch for your finger' });
   expect(finger.getAttribute('aria-checked')).toBe('true'); // on until it is turned off
   fireEvent.click(finger);
   expect(touchSwitch()).toBe(false);
