@@ -81,6 +81,32 @@ function playedBubbles(): boolean {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-marbles',
+    after: '1.13.0',
+    icon: 'circle-dot',
+    image: '/covers/marbles.webp',
+    link: { href: '/marbles', label: { en: 'Play Marbles', de: 'Marbles spielen' } },
+    title: { en: 'A new game: Marbles', de: 'Ein neues Spiel: Marbles' },
+    text: {
+      en: 'Open the boxes in the right order, so every marble finds its tray and the belt never runs over. It is in beta: levels may still change.',
+      de: 'Öffne die Kisten in der richtigen Reihenfolge, damit jede Murmel ihre Schale findet und das Band nie überläuft. Es ist in der Beta: Level können sich noch ändern.',
+    },
+    points: {
+      en: [
+        '710 levels, and 28 extras that join one by one: mystery boxes, locks, gates, frozen trays, a sleeping cat and more',
+        'No clock: take your time, and undo as often as you like',
+        'Daily challenges and holiday levels, with their own leaderboard',
+        'Endless, and a workshop to build your own levels and share them',
+      ],
+      de: [
+        '710 Level, und 28 Extras, die nach und nach dazukommen: Kisten mit geheimer Farbe, Schlösser, Tore, gefrorene Schalen, eine schlafende Katze und mehr',
+        'Keine Uhr: Lass dir Zeit, und nimm Züge zurück, so oft du willst',
+        'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
+        'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',
+      ],
+    },
+  },
+  {
     id: '2026-12-hive-order',
     after: '1.12.3',
     icon: 'hexagon',
