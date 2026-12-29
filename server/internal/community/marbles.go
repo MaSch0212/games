@@ -196,12 +196,19 @@ func (l MarblesLevel) playable() bool {
 		}
 		return l.Rows[y][x]
 	}
+	// how many times the marbles of a box there come out: twice for every doubler below it (as `times` in core/board.js)
+	times := func(x, y int) int {
+		n := 1
+		for y++; y < h && n < 16; y++ {
+			if at(x, y) == '=' {
+				n *= 2
+			}
+		}
+		return n
+	}
 	boxes, need := 0, [10]int{} // per colour the trays its boxes fill
 	fill := func(color byte, sets, x, y int) {
-		if at(x, y+1) == '=' { // through a doubler
-			sets *= 2
-		}
-		need[color-'0'] += sets
+		need[color-'0'] += sets * times(x, y)
 	}
 	put := func(color byte, x, y int) {
 		boxes++
@@ -218,14 +225,14 @@ func (l MarblesLevel) playable() bool {
 			switch {
 			case c == '#' || c == '.':
 			case c == '-' || c == '|': // the other half of a big box: as many marbles again
-				of := at(x-1, y)
+				of, first := at(x-1, y), times(x-1, y)
 				if c == '|' {
-					of = at(x, y-1)
+					of, first = at(x, y-1), times(x, y-1)
 				}
 				if p := l.part(of); p != "" && p[1] != 'F' && !strings.ContainsAny(p[1:], "+o") {
 					of = p[1]
 				}
-				if of < '1' || of > '9' || at(x, y+1) == '=' {
+				if of < '1' || of > '9' || times(x, y) > 1 || first > 1 {
 					return false
 				}
 				need[of-'0'] += marblesSets

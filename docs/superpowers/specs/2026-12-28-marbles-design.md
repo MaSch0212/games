@@ -34,7 +34,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Tied boxes | `tied` | Two boxes that open together; one of them free is enough |
 | Arrow | `arrow` | The box is only free when the cell its arrow points at is |
 | Plate (n) | `plate` | Covers boxes until n trays have been filled |
-| Doubler | `tube` | A pipe two cells wide. A box right above it pours through it, and twice as many marbles come out |
+| Doubler | `tube` | A pipe two cells wide. Every box above it in its two columns, however high, pours straight down through it, past walls and boxes, and twice as many marbles come out; it is a way for what lies above it. No big box above it. (Until 2026-12-29 only the box right above it counted twice and could use it; levels whose trays fit only that rule are still played by it, `legacy` in `core/board.js`) |
 | Chain and key | `chain` | A chained row opens with the box that has the key of its colour |
 | Coupled trays | `coupled` | Two trays in neighbouring lanes take marbles only once both are at the front |
 | Chest (n) | `chest` | Once it is free and there is room, it throws n boxes onto the nearest empty cells |
@@ -46,7 +46,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Glass | `glass` | A box behind glass: two boxes beside it have to be opened first |
 | Geode | `geode` | Bursts by itself as soon as it is free: nine more marbles, asked for or not |
 | Gate | `gate` | Bars over cells, down or up at the start, that turn with every box opened. When nothing at all can be opened, the shut ones open by themselves, so nobody is stuck behind one |
-| Chameleons | `chameleon` | Two boxes or more; after every box opened, each that still stands gets the colour of the one before it (the first that of the last). A marble in the corner shows the next colour. None above a doubler: the trays needed would depend on the order |
+| Chameleons | `chameleon` | Two boxes or more; after every box opened, each that still stands gets the colour of the one before it (the first that of the last). A marble in the corner shows the next colour. None anywhere above a doubler: the trays needed would depend on the order |
 | Big box | `big` | Two cells, eighteen marbles in one tap; free when one of its halves is |
 | Parcel (n) | `parcel` | Covers cells until n boxes of its colour were opened, wherever they stand |
 | Mixed box | `mixed` | Three marbles each of three colours |

@@ -90,6 +90,43 @@ test('a doubler: twice the marbles for the boxes above it', () => {
   expect(errs({ rows: ['1.='] })).toContain('tube');
 });
 
+test('a doubler counts for every box above it, however high and past walls, and is a way for them', () => {
+  const B = board({ rows: ['1.', '2.', '=='], lanes: ['222222111111'] });
+  let S = start(B);
+  expect(cells(B, S)).toEqual([0, 2]); // (the empty cells beside them lead through it, too)
+  const C = board({ rows: ['1#', '2#', '=='], lanes: ['222222111111'] });
+  S = start(C);
+  expect(cells(C, S)).toEqual([2]);
+  S = tap(C, S, 2);
+  expect(cells(C, S)).toEqual([0]); // (it does not stay shut)
+  expect(isWon(C, tap(C, S, 0))).toBe(true);
+  expect(board({ rows: ['12', '#.', '=='], lanes: ['111111222222'] }).times[0]).toBe(2);
+  // not what stands beside it; and two of them make four
+  expect(board({ rows: ['1#3', '==2'], lanes: ['111111222333'] }).times[2]).toBe(1);
+  expect(board({ rows: ['1#', '==', '=='], lanes: ['111111111111'] }).times[0]).toBe(4);
+});
+
+test('a doubler with something in its way below lets nothing through', () => {
+  const B = board({ rows: ['1#', '==', '23'], lanes: ['222333111111'] });
+  expect(cells(B, start(B))).toEqual([4, 5]);
+  expect(cells(B, tap(B, start(B), 4))).toEqual([0, 5]);
+});
+
+test('no chameleon and no big box above a doubler, and a turntable keeps off', () => {
+  expect(errs({ rows: ['AB', '11', '=='], parts: ['A1~', 'B2~'], lanes: ['1'] })).toEqual(['swap']);
+  expect(errs({ rows: ['1-', '22', '=='], lanes: ['1'] })).toEqual(['big']);
+  const B = board({ rows: ['.G', '..', '=='].map((r) => r + '.'), parts: ['GF+123'], lanes: ['111222333'] });
+  expect(B.near[1]!.map((o) => o >= 0 && start(B).a[B.cells + o]! > 1)).toEqual([false, true, false, false]);
+});
+
+test('a level from before, whose trays fit only the old rule, is played by it: the box right above counts twice, one higher does not', () => {
+  const old = { rows: ['1.', '2.', '=='], lanes: ['222222111'] }, B = board(old);
+  expect([B.legacy, B.times[0], B.times[2]]).toEqual([true, 1, 2]);
+  expect(cells(B, start(B))).toEqual([2]);
+  expect((compile(lv(old), { now: true }) as { errors?: string[] }).errors).toEqual(['trays']);
+  expect(board({ rows: ['12', '=='], lanes: ['111111222222'] }).legacy).toBe(false);
+});
+
 test('a silver key opens the first lock that comes to the front, whenever it was found', () => {
   const B = board({ rows: ['A2'], parts: ['A1ks'], lanes: ['222!111'] }), S = tap(B, start(B), 0);
   expect(load(B, S)).toBe(3);

@@ -231,3 +231,33 @@ func TestADatabaseIsBackedUpBeforeItIsMigrated(t *testing.T) {
 		t.Fatalf("backups: %v", backups)
 	}
 }
+
+func TestMarblesLevelsWithADoublerAreMadeAnewUnlessSomebodyHasAResult(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "games.db")
+	d, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO users (id, created_at) VALUES (1, 't')`,
+		`INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES
+			('daily', 'marbles-daily', '12' || char(10) || '==', '{}', 'a'), ('holiday', 'marbles-holiday', '1.' || char(10) || '==', '{}', 'b'),
+			('played', 'marbles-holiday', '12' || char(10) || '==', '{}', 'c'), ('plain', 'marbles-daily', '12', '{}', 'd'),
+			('campaign', 'marbles-campaign', '==', '{}', 'e'), ('other', 'daily', '==', '{}', 'f')`,
+		`INSERT INTO progress (user_id, level_id, best, flawless, updated_at) VALUES (1, 'played', 6, 0, 't')`,
+		`PRAGMA user_version = 21`,
+	} {
+		if _, err := d.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	d.Close()
+	if d, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var left string
+	if err := d.QueryRow(`SELECT group_concat(id, ' ') FROM (SELECT id FROM levels ORDER BY id)`).Scan(&left); err != nil || left != "campaign other plain played" {
+		t.Fatalf("left: %s %v", left, err)
+	}
+}

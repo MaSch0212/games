@@ -196,6 +196,8 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
       }
     }
   }
+  /** The doublers a box in this cell pours through, as places on its way (way.ts: a cell for each row below it). */
+  const pipesBelow = (cell: number) => { const out: number[] = []; if (!B.legacy) for (let c = cell + B.W, k = 0; c < B.n; c += B.W, k++) if (B.tube[c]) out.push(k); return out; };
   function rest() { resting = true; hear({ kind: 'rest' }); }
 
   return {
@@ -208,10 +210,15 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
       half = B.lanes.map((_, l) => next.a[B.open + l]! & 6);
       for (const c of ev?.iced ?? []) { const id = `${c.lane} ${c.tray}`; if (!cracks.has(id)) cracks.set(id, { had: 0, to: [] }); cracks.get(id)!.to.push(c.beside); }
       if (ev?.collected) due = true;
-      for (const p of pours) for (let i = 0; i < p.n; i++) {
+      for (const p of pours) { const out = pipesBelow(p.cell); for (let i = 0; i < p.n; i++) {
         const [dx, dy] = NINE[8 - (i % 9)]!, jitter = (random() - 0.5) * 0.3, cell = i >= 9 && p.half !== undefined ? p.half : p.cell;
         loose.push({ color: p.nine[8 - (i % 9)]!, x: (cell % B.W) + dx, y: Math.floor(cell / B.W) + dy, vx: 0, vy: 3, wait: p.wait + i * 0.02, r: IN_BOX, way: p.way.map(([x, y]): Point => [x + jitter, y]), turn: 0 });
-      }
+        if (i < 9 || !out.length) continue;
+        // what a doubler adds comes out of it, as the marble it is made from falls through: the second nine in the first one, the third and the fourth in the next
+        const m = loose.at(-1)!, turn = out[Math.min(out.length - 1, Math.floor(Math.log2(Math.floor(i / 9))))]!, [x, y] = m.way![turn]!;
+        m.wait = p.wait + (i % 9) * 0.02 + (Math.sqrt(9 + 52 * (y - m.y)) - 3) / 26;
+        Object.assign(m, { x, y, vy: 6, turn: turn + 1 });
+      } }
       if (resting) since = 0;
       resting = false; still = 0;
     },

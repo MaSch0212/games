@@ -39,15 +39,15 @@ export const placeOn = (n, gone) => { const k = gone % roundOf(n); return k < n 
 /** The cell the cat sleeps in, or -1. */
 export function catCell(B, S) { if (B.cat < 0) return -1; const { cells } = B.covers[B.cat]; return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)]; }
 
-/** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
+/** The empty cells that lead down to the funnel, through a doubler too: 1 in the result (one array for all calls: copy it to keep it). */
 export function ways(B, S) {
-  const { W, n, near } = B, a = S.a, at = B.cells;
+  const { W, n, near, past } = B, a = S.a, at = B.cells;
   let head = 0, tail = 0;
   free.fill(0, 0, n);
-  for (let c = n - W; c < n; c++) if (a[at + c] === 0 && !covered(B, S, c)) { free[c] = 1; queue[tail++] = c; }
+  for (let k = n - W; k < n; k++) { const c = past && B.tube[k] ? past[k] : k; if (c >= 0 && a[at + c] === 0 && !covered(B, S, c)) { free[c] = 1; queue[tail++] = c; } }
   while (head < tail) {
     const list = near[queue[head++]];
-    for (let d = 0; d < 4; d++) { const o = list[d]; if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) { free[o] = 1; queue[tail++] = o; } }
+    for (let d = 0; d < 4; d++) { let o = list[d]; if (past && d === 0 && o >= 0 && B.tube[o]) o = past[o]; if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) { free[o] = 1; queue[tail++] = o; } }
   }
   return free;
 }
@@ -55,8 +55,11 @@ export function ways(B, S) {
 function leads(B, way, c, d) {
   if (d === 2) {
     if (c >= B.n - B.W) return true;
-    const o = c + B.W;
-    if (B.tube[o]) return o >= B.n - B.W || way[o + B.W] === 1; // (straight through: the cell below it)
+    let o = c + B.W;
+    if (B.tube[o]) { // straight through: the cell below it, or below the last of several
+      do o += B.W; while (!B.legacy && B.tube[o]);
+      return o >= B.n || way[o] === 1;
+    }
     return way[o] === 1;
   }
   const o = B.near[c][d];
@@ -82,7 +85,7 @@ export const cellOf = (B, S, b) => S.a.indexOf(b + FIRST, B.cells) - B.cells;
 
 /** Box b in cell c is opened: its marbles on the belt, its key used, a hit on what lies beside it. */
 function open(B, S, b, c, ev) {
-  const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), times = B.twice[c] || box.half >= 0 ? 2 : 1, pours = poursOf(box, color).map(([k, n]) => [k, n * times]);
+  const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), times = box.half >= 0 ? 2 : B.times[c], pours = poursOf(box, color).map(([k, n]) => [k, n * times]);
   a[B.cells + c] = 0;
   if (box.half >= 0) a[B.cells + box.half] = 0;
   if (box.swap >= 0) a[B.hue + box.swap] = 0;
@@ -171,7 +174,7 @@ function settle(B, S, ev) {
         if (![0, 1, 2, 3].some((d) => list[d] >= 0 && way[list[d]])) continue;
         // the nearest empty cells, those above a doubler left out (their marbles would count twice)
         const found = [], seen = new Set([g.cell]), todo = [g.cell];
-        for (const c of todo) for (const d of [2, 3, 1, 0]) { const o = near[c][d]; if (o >= 0 && way[o] && !seen.has(o)) { seen.add(o); todo.push(o); if (!B.twice[o]) found.push(o); } }
+        for (const c of todo) for (const d of [2, 3, 1, 0]) { const o = near[c][d]; if (o >= 0 && way[o] && !seen.has(o)) { seen.add(o); todo.push(o); if (B.times[o] === 1) found.push(o); } }
         if (found.length < g.colors.length) continue;
         g.colors.forEach((_, j) => { a[at + found[j]] = FIRST + g.first + j; ev?.given.push({ box: g.first + j, from: g.cell, cell: found[j] }); });
         a[at + g.cell] = 0;
@@ -181,7 +184,7 @@ function settle(B, S, ev) {
       }
       for (const d of g.kind === 'feeder' ? [g.dir] : [2, 3, 1, 0]) {
         const o = near[g.cell][d];
-        if (o < 0 || a[at + o] !== 0 || covered(B, S, o) || a[s] >= g.colors.length) continue;
+        if (o < 0 || (g.kind === 'gear' && B.times[o] > 1) || a[at + o] !== 0 || covered(B, S, o) || a[s] >= g.colors.length) continue;
         a[at + o] = FIRST + g.first + a[s];
         ev?.given.push({ box: g.first + a[s], from: g.cell, cell: o });
         a[s]++;

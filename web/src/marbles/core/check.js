@@ -12,7 +12,7 @@ import { solve } from './solver.js';
  * @param {import('./types').Layout} level
  */
 export function checkLevel(level, { beam = 2000, ms = 20000 } = {}) {
-  const B = compile(level);
+  const B = compile(level, { now: true });
   if (B.errors) return { status: 'invalid', errors: B.errors };
   const r = solve(B, undefined, { beam, ms });
   if (r.status !== 'solved') return { status: r.status === 'stuck' ? 'unsolvable' : 'unknown' };

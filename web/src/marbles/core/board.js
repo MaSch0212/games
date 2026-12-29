@@ -7,7 +7,8 @@
 //             .        an empty cell
 //             1 to 9   a box of that colour: nine marbles
 //             - |      the other half of a big box: of the box to the left of it, or above it (eighteen marbles)
-//             =        a doubler, two cells side by side: a box right above pours through it, twice the marbles
+//             =        a doubler, two cells side by side: every box above it in its two columns, however high, pours through it, twice the
+//                      marbles (through two of them four times). It is a way for what lies above it
 //             A to z   a cell with an entry in `parts`
 //   parts   what each letter is: the letter, then either a box: its colour and in this order
 //             +23      a mixed box: three marbles each of its colour and these two
@@ -110,9 +111,11 @@ export const writeLane = (trays) => trays.map((t) => (t.hidden ? '?' : t.lock ? 
 /**
  * A level made ready for play and search, or { errors } when it is none (their names: strings.ts `err.*`).
  * `free`: without its lanes, as if every tray were there when it is needed (the generator tries out boards that way).
+ * `now`: only by today's rules. Else a level made before 2026-12-29 whose trays fit only the doubler of that time is played by it
+ * (`legacy`: it doubled the box right above it alone, and was a way for no other).
  * @param {import('./types').Layout} level @returns {import('./types').Board}
  */
-export function compile(level, { free = false } = {}) {
+export function compile(level, { free = false, now = free } = {}) {
   const errors = new Set(), H = level.rows.length, W = level.rows[0]?.length ?? 0, n = W * H;
   if (!W || !H || W > MAX_SIDE || H > MAX_SIDE || level.rows.some((r) => r.length !== W)) return /** @type {any} */ ({ errors: ['size'] });
   const text = level.rows.join(''), solid = new Uint8Array(n), wall = new Uint8Array(n), tube = new Uint8Array(n), at0 = new Uint8Array(n);
@@ -141,10 +144,10 @@ export function compile(level, { free = false } = {}) {
   if (byLetter.size !== parts.size) errors.add('parts');
   for (const c of halves) {
     const o = text[c] === '-' ? (c % W ? c - 1 : -1) : c - W, b = o >= 0 && at0[o] >= 2 ? boxes[at0[o] - 2] : null;
-    if (!b || b.half >= 0 || b.geode || b.mix || b.moon || b.swap >= 0 || parts.get(text[o])?.tie || tube[c + W] || tube[o + W]) errors.add('big'); else b.half = c;
+    if (!b || b.half >= 0 || b.geode || b.mix || b.moon || b.swap >= 0 || parts.get(text[o])?.tie ) errors.add('big'); else b.half = c;
   }
-  // (a single one would never change; above a doubler nobody could say how many trays of which colour are needed)
-  if (swaps.length === 1 || swaps.some((b) => boxes[b].geode || tube[boxes[b].cell + W])) errors.add('swap');
+  // (a single one would never change)
+  if (swaps.length === 1 || swaps.some((b) => boxes[b].geode)) errors.add('swap');
   // three colours, and nothing that shows or changes one of them; moons of a single box would never wait
   if (boxes.some((b) => b.mix && (new Set([b.color, ...b.mix]).size < 3 || b.geode || b.swap >= 0))) errors.add('mixed');
   const moons = boxes.filter((b) => b.moon);
@@ -189,8 +192,13 @@ export function compile(level, { free = false } = {}) {
   if (boxes.length > MAX_BOXES) errors.add('many');
   if (!boxes.length) errors.add('none');
 
-  const lanes = [], twice = new Uint8Array(n);
-  for (let c = 0; c + W < n; c++) twice[c] = tube[c + W];
+  const lanes = [];
+  // how many times the marbles of a box in each cell come out: twice for every doubler below it (more than four of them count as four)
+  let times = new Uint8Array(n).fill(1), legacy = false;
+  for (let c = n - W - 1; c >= 0; c--) times[c] = Math.min(16, times[c + W] * (tube[c + W] ? 2 : 1));
+  const before = Uint8Array.from(times, (_, c) => (tube[c + W] ? 2 : 1));
+  // above a doubler nobody could say how many trays of which colour chameleons need, and a big box would be half above it
+  const above = (by) => [...(boxes.some((b) => b.half >= 0 && (by[b.cell] > 1 || by[b.half] > 1)) ? ['big'] : []), ...(swaps.some((b) => by[boxes[b].cell] > 1) ? ['swap'] : [])];
   if (!free) {
     if (!level.lanes.length || level.lanes.length > MAX_LANES) errors.add('lanes');
     for (const l of level.lanes) { const r = readLane(l); if (!r) errors.add('lanes'); lanes.push((r ?? []).map((t) => ({ color: t.color, two: t.two, hidden: t.hidden, lock: t.lock, ice: t.ice, wool: t.wool, tag: t.link, lane: -1, other: -1 }))); }
@@ -205,20 +213,28 @@ export function compile(level, { free = false } = {}) {
     if (!(level.room >= ROOM[0] && level.room <= ROOM[1])) errors.add('room');
     if (boxes.filter((b) => b.key === 3).length !== lanes.flat().filter((t) => t.lock).length) errors.add('locks');
     for (const w of [1, 2, 3]) if (boxes.some((b) => b.key === w + 3) !== lanes.some((l) => l.some((t) => t.wool === w))) errors.add('wool');
-    // as many trays as marbles of every colour (a doubler's boxes can only be those right above it)
-    if (!errors.size) {
-      const need = supply({ W, H, n, boxes, twice, givers, covers });
+  }
+  if (!errors.size) {
+    // as many trays as marbles of every colour
+    const wrong = (by) => {
+      const out = above(by);
+      if (free || out.length) return out;
+      const need = supply({ W, H, n, boxes, times: by, givers, covers });
       for (const l of lanes) for (const t of l) { need[t.color]--; if (t.two) need[t.two]--; }
-      if (need.some((k) => k)) errors.add('trays');
-    }
+      return need.some((k) => k) ? ['trays'] : out;
+    };
+    const bad = wrong(times);
+    if (bad.length && !now && !wrong(before).length) { times = before; legacy = true; } else for (const e of bad) errors.add(e);
   }
   if (errors.size) return /** @type {any} */ ({ errors: [...errors] });
+  // for a doubler's cells: the first one above them that is none, or -1
+  const past = legacy || !tube.some(Boolean) ? null : Int8Array.from(tube, (t, c) => { while (c >= 0 && tube[c]) c -= W; return t && c >= 0 ? c : -1; });
   const L = lanes.length, belt = 5, pos = belt + MOON + 1, open = pos + L, cov = open + L, giv = cov + covers.length, hue = giv + givers.length, cells = hue + swaps.length;
   return /** @type {any} */ ({
-    W, H, n, rows: level.rows, wall, solid, tube, twice, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
+    W, H, n, rows: level.rows, wall, solid, tube, times, legacy, past, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
     silver: 0, keys: 1, count: 2, out: 4, belt, pos, open, cov, giv, hue, swaps, cells, size: cells + n,
     geodes: boxes.some((b) => b.geode), chests: givers.some((g) => g.kind === 'chest'), gates: covers.some((k) => k.kind === 'd'), cat: covers.findIndex((k) => k.kind === 'n'),
-    moons: boxes.reduce((s, b) => s + (b.moon ? (twice[b.cell] ? 2 : 1) : 0), 0), icy: lanes.some((l) => l.some((t) => t.ice)),
+    moons: boxes.reduce((s, b) => s + (b.moon ? (b.cell < 0 ? 1 : times[b.cell]) : 0), 0), icy: lanes.some((l) => l.some((t) => t.ice)),
     near: Array.from({ length: n }, (_, c) => [0, 1, 2, 3].map((d) => step(c, d, W, H))),
   });
 }
@@ -229,10 +245,10 @@ export function step(c, d, W, H) {
   return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
 }
 
-/** How many trays each colour needs. Boxes that come up right above a doubler count twice too: only where none can lie there or elsewhere by chance (chests keep off, play.js). */
+/** How many trays each colour needs. Boxes that come up above a doubler count twice too: only where none can lie there or elsewhere by chance (chests and turntables keep off, play.js). */
 export function supply(B) {
   const need = new Array(COLORS + 1).fill(0);
-  const put = (color, c, sets = SETS) => { need[color] += sets * (c >= 0 && B.twice[c] ? 2 : 1); };
+  const put = (color, c, sets = SETS) => { need[color] += sets * (c >= 0 ? B.times[c] : 1); };
   for (const b of B.boxes) if (b.cell >= 0) { for (const [color, sets] of poursOf(b)) if (color !== MOON) put(color, b.cell, sets); if (b.half >= 0) put(b.color, -1); }
   for (const g of B.givers) g.colors.forEach((color) => put(color, g.kind === 'feeder' ? step(g.cell, g.dir, B.W, B.H) : -1));
   for (const k of B.covers) if (k.kind === 's') for (const l of k.layers) [...l].forEach((ch, i) => put(+ch, k.cells[i]));

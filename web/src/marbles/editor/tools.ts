@@ -276,13 +276,13 @@ export const boxCount = (l: Layout) => { const parts = new Map(l.parts.map((p) =
 /** The sheet with trays that fit its boxes: those it has while they do (`anew`: others); none where the boxes cannot all be opened. */
 export function dealt(sheet: Layout, d: Dealing, anew = false): Layout {
   const l = cropped(sheet);
-  if (!anew && l.lanes.length && !compile(l).errors) return sheet;
+  if (!anew && l.lanes.length && !compile(l, { now: true }).errors) return sheet;
   const r = boxCount(l) ? dealTo(l, { lanes: d.lanes, shake: SHAKE[d.mix], veiled: d.trays === 'veiled' || d.trays === 'both', coupled: d.trays === 'coupled' || d.trays === 'both' ? 2 : 0, seed: d.seed }) : { errors: ['none'] };
   return { ...sheet, lanes: r.lanes ?? [] };
 }
 /** What is wrong with a level; why there are no trays, where there are none. */
 export function faults(l: Layout): string[] {
-  if (l.lanes.length) return (compile(l).errors as string[] | undefined) ?? [];
+  if (l.lanes.length) return (compile(l, { now: true }).errors as string[] | undefined) ?? [];
   if (!boxCount(l)) return ['none'];
   return (compile(l, { free: true }).errors as string[] | undefined) ?? ['closed'];
 }

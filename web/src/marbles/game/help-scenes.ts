@@ -30,7 +30,7 @@ export const SCENES: Record<string, Scene> = {
   tied: { level: level(['A3', 'B.'], ['1133', '1223', '2'], { parts: ['A2=B', 'B1=A'] }), steps: [{ cells: [[0, 0], [0, 1]] }, { cells: [[0, 0]] }, { open: [[0, 1]] }] },
   arrow: { level: level(['A1'], ['12', '1122'], { parts: ['A2>'] }), steps: [{ cells: [[0, 0]] }, { arrows: [[[0, 0], [1, 0]]], miss: [0, 0] }, { open: [[1, 0]] }, { arrows: [[[0, 0], [1, 0]]], open: [[0, 0]], end: true }] },
   plate: { level: level(['12'], ['112', '122'], { covers: ['p1011:3'] }), steps: [{ cells: [[1, 0]], miss: [1, 0] }, { cells: [[1, 0]], trays: [[0, 0], [1, 0]] }, { open: [[0, 0]] }] },
-  tube: { level: level(['13', '=='], ['1113', '1113', '3333'], { room: 8 }), steps: [{ cells: [[0, 1], [1, 1]] }, { arrows: [[[0, 0], [0, 1]]] }, { open: [[0, 0]] }] },
+  tube: { level: level(['1.', '.3', '=='], ['1113', '1113', '3333'], { room: 8 }), steps: [{ cells: [[0, 2], [1, 2]] }, { arrows: [[[0, 0], [0, 2]]] }, { open: [[0, 0]] }] },
   chain: { level: level(['23', 'A.'], ['1123', '12233'], { parts: ['A1k1'], covers: ['l0021:1'] }), steps: [{ cells: [[0, 0], [1, 0]] }, { cells: [[0, 1]] }, { open: [[0, 1]] }] },
   coupled: { level: level(['12'], ['1a1', '12a22']), steps: [{ trays: [[0, 0], [1, 1]] }, { trays: [[1, 0]] }, { open: [[0, 0]] }] },
   chest: { level: level(['C', '1', '.'], ['112', '1223', '33'], { parts: ['CF!23'] }), steps: [{ cells: [[0, 0]] }, { cells: [[0, 1], [0, 2]] }, { open: [[0, 1]] }] },

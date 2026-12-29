@@ -21,7 +21,7 @@ export type Tray = { color: number; two: number; hidden: boolean; lock: boolean;
 export type Board = {
   /** what is wrong with the level (then there is nothing else) */
   errors?: string[];
-  W: number; H: number; n: number; rows: string[]; wall: Uint8Array; solid: Uint8Array; tube: Uint8Array; twice: Uint8Array; at0: Uint8Array;
+  W: number; H: number; n: number; rows: string[]; wall: Uint8Array; solid: Uint8Array; tube: Uint8Array; /** how many times the marbles of a box in each cell come out (1, above a doubler 2) */ times: Uint8Array; /** played by the doubler's rule of before 2026-12-29 */ legacy: boolean; past: Int8Array | null; at0: Uint8Array;
   boxes: Box[]; givers: Giver[]; covers: Cover[]; over: Uint8Array; lanes: Tray[][]; L: number; free: boolean; room: number;
   silver: number; keys: number; count: number; out: number; belt: number; pos: number; open: number; cov: number; giv: number; hue: number; swaps: number[]; cells: number; size: number;
   geodes: boolean; chests: boolean; gates: boolean; /** the number of the cat's cover, or -1 */ cat: number; /** all the moons there are, in threes */ moons: number; icy: boolean; near: number[][];

@@ -448,9 +448,11 @@ var gen = (function(exports) {
 	/**
 	* A level made ready for play and search, or { errors } when it is none (their names: strings.ts `err.*`).
 	* `free`: without its lanes, as if every tray were there when it is needed (the generator tries out boards that way).
+	* `now`: only by today's rules. Else a level made before 2026-12-29 whose trays fit only the doubler of that time is played by it
+	* (`legacy`: it doubled the box right above it alone, and was a way for no other).
 	* @param {import('./types').Layout} level @returns {import('./types').Board}
 	*/
-	function compile(level, { free = false } = {}) {
+	function compile(level, { free = false, now = free } = {}) {
 		const errors = /* @__PURE__ */ new Set(), H = level.rows.length, W = level.rows[0]?.length ?? 0, n = W * H;
 		if (!W || !H || W > 8 || H > 8 || level.rows.some((r) => r.length !== W)) return { errors: ["size"] };
 		const text = level.rows.join(""), solid = new Uint8Array(n), wall = new Uint8Array(n), tube = new Uint8Array(n), at0 = new Uint8Array(n);
@@ -535,10 +537,10 @@ var gen = (function(exports) {
 		if (byLetter.size !== parts.size) errors.add("parts");
 		for (const c of halves) {
 			const o = text[c] === "-" ? c % W ? c - 1 : -1 : c - W, b = o >= 0 && at0[o] >= 2 ? boxes[at0[o] - 2] : null;
-			if (!b || b.half >= 0 || b.geode || b.mix || b.moon || b.swap >= 0 || parts.get(text[o])?.tie || tube[c + W] || tube[o + W]) errors.add("big");
+			if (!b || b.half >= 0 || b.geode || b.mix || b.moon || b.swap >= 0 || parts.get(text[o])?.tie) errors.add("big");
 			else b.half = c;
 		}
-		if (swaps.length === 1 || swaps.some((b) => boxes[b].geode || tube[boxes[b].cell + W])) errors.add("swap");
+		if (swaps.length === 1 || swaps.some((b) => boxes[b].geode)) errors.add("swap");
 		if (boxes.some((b) => b.mix && ((/* @__PURE__ */ new Set([b.color, ...b.mix])).size < 3 || b.geode || b.swap >= 0))) errors.add("mixed");
 		const moons = boxes.filter((b) => b.moon);
 		if (moons.length === 1 || moons.some((b) => b.geode || b.swap >= 0)) errors.add("moon");
@@ -605,8 +607,11 @@ var gen = (function(exports) {
 		for (const key of [1, 2]) if (covers.some((k) => k.key === key) !== boxes.some((b) => b.key === key)) errors.add("keys");
 		if (boxes.length > 120) errors.add("many");
 		if (!boxes.length) errors.add("none");
-		const lanes = [], twice = new Uint8Array(n);
-		for (let c = 0; c + W < n; c++) twice[c] = tube[c + W];
+		const lanes = [];
+		let times = new Uint8Array(n).fill(1), legacy = false;
+		for (let c = n - W - 1; c >= 0; c--) times[c] = Math.min(16, times[c + W] * (tube[c + W] ? 2 : 1));
+		const before = Uint8Array.from(times, (_, c) => tube[c + W] ? 2 : 1);
+		const above = (by) => [...boxes.some((b) => b.half >= 0 && (by[b.cell] > 1 || by[b.half] > 1)) ? ["big"] : [], ...swaps.some((b) => by[boxes[b].cell] > 1) ? ["swap"] : []];
 		if (!free) {
 			if (!level.lanes.length || level.lanes.length > 5) errors.add("lanes");
 			for (const l of level.lanes) {
@@ -651,13 +656,17 @@ var gen = (function(exports) {
 				2,
 				3
 			]) if (boxes.some((b) => b.key === w + 3) !== lanes.some((l) => l.some((t) => t.wool === w))) errors.add("wool");
-			if (!errors.size) {
+		}
+		if (!errors.size) {
+			const wrong = (by) => {
+				const out = above(by);
+				if (free || out.length) return out;
 				const need = supply({
 					W,
 					H,
 					n,
 					boxes,
-					twice,
+					times: by,
 					givers,
 					covers
 				});
@@ -665,10 +674,19 @@ var gen = (function(exports) {
 					need[t.color]--;
 					if (t.two) need[t.two]--;
 				}
-				if (need.some((k) => k)) errors.add("trays");
-			}
+				return need.some((k) => k) ? ["trays"] : out;
+			};
+			const bad = wrong(times);
+			if (bad.length && !now && !wrong(before).length) {
+				times = before;
+				legacy = true;
+			} else for (const e of bad) errors.add(e);
 		}
 		if (errors.size) return { errors: [...errors] };
+		const past = legacy || !tube.some(Boolean) ? null : Int8Array.from(tube, (t, c) => {
+			while (c >= 0 && tube[c]) c -= W;
+			return t && c >= 0 ? c : -1;
+		});
 		const L = lanes.length, belt = 5, pos = 16, open = pos + L, cov = open + L, giv = cov + covers.length, hue = giv + givers.length, cells = hue + swaps.length;
 		return {
 			W,
@@ -678,7 +696,9 @@ var gen = (function(exports) {
 			wall,
 			solid,
 			tube,
-			twice,
+			times,
+			legacy,
+			past,
 			at0,
 			boxes,
 			givers,
@@ -705,7 +725,7 @@ var gen = (function(exports) {
 			chests: givers.some((g) => g.kind === "chest"),
 			gates: covers.some((k) => k.kind === "d"),
 			cat: covers.findIndex((k) => k.kind === "n"),
-			moons: boxes.reduce((s, b) => s + (b.moon ? twice[b.cell] ? 2 : 1 : 0), 0),
+			moons: boxes.reduce((s, b) => s + (b.moon ? b.cell < 0 ? 1 : times[b.cell] : 0), 0),
 			icy: lanes.some((l) => l.some((t) => t.ice)),
 			near: Array.from({ length: n }, (_, c) => [
 				0,
@@ -720,11 +740,11 @@ var gen = (function(exports) {
 		const x = c % W + DX[d], y = Math.floor(c / W) + DY[d];
 		return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x;
 	}
-	/** How many trays each colour needs. Boxes that come up right above a doubler count twice too: only where none can lie there or elsewhere by chance (chests keep off, play.js). */
+	/** How many trays each colour needs. Boxes that come up above a doubler count twice too: only where none can lie there or elsewhere by chance (chests and turntables keep off, play.js). */
 	function supply(B) {
 		const need = new Array(10).fill(0);
 		const put = (color, c, sets = 3) => {
-			need[color] += sets * (c >= 0 && B.twice[c] ? 2 : 1);
+			need[color] += sets * (c >= 0 ? B.times[c] : 1);
 		};
 		for (const b of B.boxes) if (b.cell >= 0) {
 			for (const [color, sets] of poursOf(b)) if (color !== 10) put(color, b.cell, sets);
@@ -807,19 +827,23 @@ var gen = (function(exports) {
 		const { cells } = B.covers[B.cat];
 		return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)];
 	}
-	/** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
+	/** The empty cells that lead down to the funnel, through a doubler too: 1 in the result (one array for all calls: copy it to keep it). */
 	function ways(B, S) {
-		const { W, n, near } = B, a = S.a, at = B.cells;
+		const { W, n, near, past } = B, a = S.a, at = B.cells;
 		let head = 0, tail = 0;
 		free.fill(0, 0, n);
-		for (let c = n - W; c < n; c++) if (a[at + c] === 0 && !covered(B, S, c)) {
-			free[c] = 1;
-			queue[tail++] = c;
+		for (let k = n - W; k < n; k++) {
+			const c = past && B.tube[k] ? past[k] : k;
+			if (c >= 0 && a[at + c] === 0 && !covered(B, S, c)) {
+				free[c] = 1;
+				queue[tail++] = c;
+			}
 		}
 		while (head < tail) {
 			const list = near[queue[head++]];
 			for (let d = 0; d < 4; d++) {
-				const o = list[d];
+				let o = list[d];
+				if (past && d === 0 && o >= 0 && B.tube[o]) o = past[o];
 				if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) {
 					free[o] = 1;
 					queue[tail++] = o;
@@ -832,8 +856,13 @@ var gen = (function(exports) {
 	function leads(B, way, c, d) {
 		if (d === 2) {
 			if (c >= B.n - B.W) return true;
-			const o = c + B.W;
-			if (B.tube[o]) return o >= B.n - B.W || way[o + B.W] === 1;
+			let o = c + B.W;
+			if (B.tube[o]) {
+				do
+					o += B.W;
+				while (!B.legacy && B.tube[o]);
+				return o >= B.n || way[o] === 1;
+			}
 			return way[o] === 1;
 		}
 		const o = B.near[c][d];
@@ -873,7 +902,7 @@ var gen = (function(exports) {
 	var cellOf = (B, S, b) => S.a.indexOf(b + FIRST, B.cells) - B.cells;
 	/** Box b in cell c is opened: its marbles on the belt, its key used, a hit on what lies beside it. */
 	function open(B, S, b, c, ev) {
-		const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), times = B.twice[c] || box.half >= 0 ? 2 : 1, pours = poursOf(box, color).map(([k, n]) => [k, n * times]);
+		const a = S.a, box = B.boxes[b], color = colorOf(B, S, b), times = box.half >= 0 ? 2 : B.times[c], pours = poursOf(box, color).map(([k, n]) => [k, n * times]);
 		a[B.cells + c] = 0;
 		if (box.half >= 0) a[B.cells + box.half] = 0;
 		if (box.swap >= 0) a[B.hue + box.swap] = 0;
@@ -1028,7 +1057,7 @@ var gen = (function(exports) {
 						if (o >= 0 && way[o] && !seen.has(o)) {
 							seen.add(o);
 							todo.push(o);
-							if (!B.twice[o]) found.push(o);
+							if (B.times[o] === 1) found.push(o);
 						}
 					}
 					if (found.length < g.colors.length) continue;
@@ -1052,7 +1081,7 @@ var gen = (function(exports) {
 					0
 				]) {
 					const o = near[g.cell][d];
-					if (o < 0 || a[at + o] !== 0 || covered(B, S, o) || a[s] >= g.colors.length) continue;
+					if (o < 0 || g.kind === "gear" && B.times[o] > 1 || a[at + o] !== 0 || covered(B, S, o) || a[s] >= g.colors.length) continue;
 					a[at + o] = FIRST + g.first + a[s];
 					ev?.given.push({
 						box: g.first + a[s],
@@ -1451,6 +1480,11 @@ var gen = (function(exports) {
 		2,
 		3
 	].map((d) => step(c, d, D.W, D.H));
+	/** Whether a doubler lies somewhere below: what stands there counts twice. */
+	var piped = (D, c) => {
+		for (let o = c + D.W; o < D.at.length; o += D.W) if (D.at[o].kind === "tube") return true;
+		return false;
+	};
 	var total = (D) => D.at.reduce((n, a) => n + (a.kind === "box" ? 1 : a.colors?.length ?? 0), 0) + D.covers.reduce((n, k) => n + (k.layers?.join("").length ?? 0), 0);
 	var colorsFor = (D, rng, n) => Array.from({ length: n }, () => pick(rng, D.colors));
 	/** Free from the start or soon: in the last row. */
@@ -1686,7 +1720,7 @@ var gen = (function(exports) {
 			return k > 0;
 		},
 		chameleon(D, rng, n) {
-			const l = shuffle(rng, plains(D).filter((c) => D.at[c + D.W]?.kind !== "tube")).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
+			const l = shuffle(rng, plains(D).filter((c) => !piped(D, c))).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
 			if (l.length < 2 || new Set(l.map((c) => D.at[c].color)).size < 2) return false;
 			l.forEach((c) => {
 				D.at[c].swap = true;
@@ -1694,7 +1728,7 @@ var gen = (function(exports) {
 			return true;
 		},
 		big(D, rng, n) {
-			const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && D.at[c + D.W]?.kind !== "tube";
+			const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && !piped(D, c);
 			let k = 0;
 			for (const c of shuffle(rng, plains(D))) {
 				if (k >= n + Math.floor(D.n / 20)) break;
@@ -2042,7 +2076,7 @@ var gen = (function(exports) {
 			x,
 			y,
 			ch
-		])).filter(([x, y, ch]) => ch >= "1" && ch <= "9" && level.rows[y + 1]?.[x] !== "=" && level.rows[y][x + 1] !== "-" && level.rows[y + 1]?.[x] !== "|");
+		])).filter(([x, y, ch]) => ch >= "1" && ch <= "9" && !level.rows.some((r, k) => k > y && r[x] === "=") && level.rows[y][x + 1] !== "-" && level.rows[y + 1]?.[x] !== "|");
 		if (spots.length < 2) return null;
 		const [p, q] = shuffle(rng, spots);
 		if (p[2] === q[2]) return null;
@@ -2071,7 +2105,7 @@ var gen = (function(exports) {
 			const B = compile({
 				...level,
 				room: ROOM[1]
-			});
+			}, { now: true });
 			if (B.errors) return null;
 			const peaks = think(B), have = featuresOf(B);
 			if (features.some((f) => !have.includes(f))) return null;
@@ -2132,7 +2166,7 @@ var gen = (function(exports) {
 				} else bad++;
 			}
 			if (best && best.off <= cur.off) continue;
-			const { room } = cur.level, r = solve(compile(cur.level), void 0, { beam });
+			const { room } = cur.level, r = solve(compile(cur.level, { now: true }), void 0, { beam });
 			if (r.status !== "solved" || r.peak > Math.max(1, room - (tier > 1 ? SPARE : 1)) || r.peak < (plan.full ?? FULL[tier]) || tier > 1 && room - r.peak > WIDE) continue;
 			best = {
 				...cur,

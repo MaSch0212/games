@@ -57,6 +57,8 @@ const cellsOf = (D, k) => { const out = []; for (let y = k.y; y < k.y + k.h; y++
 /** Plain boxes under nothing. */
 const plains = (D) => [...D.at.keys()].filter((c) => plain(D.at[c]) && !coverAt(D, c));
 const beside = (D, c) => [0, 1, 2, 3].map((d) => step(c, d, D.W, D.H));
+/** Whether a doubler lies somewhere below: what stands there counts twice. */
+const piped = (D, c) => { for (let o = c + D.W; o < D.at.length; o += D.W) if (D.at[o].kind === 'tube') return true; return false; };
 const total = (D) => D.at.reduce((n, a) => n + (a.kind === 'box' ? 1 : a.colors?.length ?? 0), 0) + D.covers.reduce((n, k) => n + (k.layers?.join('').length ?? 0), 0);
 const colorsFor = (D, rng, n) => Array.from({ length: n }, () => pick(rng, D.colors));
 /** Free from the start or soon: in the last row. */
@@ -189,13 +191,13 @@ const PUT = {
     return k > 0;
   },
   chameleon(D, rng, n) {
-    const l = shuffle(rng, plains(D).filter((c) => D.at[c + D.W]?.kind !== 'tube')).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
+    const l = shuffle(rng, plains(D).filter((c) => !piped(D, c))).slice(0, Math.min(5, n + 1 + (D.n > 20 ? 1 : 0)));
     if (l.length < 2 || new Set(l.map((c) => D.at[c].color)).size < 2) return false;
     l.forEach((c) => { D.at[c].swap = true; });
     return true;
   },
   big(D, rng, n) {
-    const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && D.at[c + D.W]?.kind !== 'tube';
+    const ok = (c) => c < D.at.length && plain(D.at[c]) && !coverAt(D, c) && !piped(D, c);
     let k = 0;
     for (const c of shuffle(rng, plains(D))) {
       if (k >= n + Math.floor(D.n / 20)) break;
@@ -369,7 +371,7 @@ export function dealTo(level, { lanes = 4, shake = 4, veiled = false, coupled = 
   if (B.errors) return { errors: B.errors };
   for (let i = 0; i < 20; i++) {
     const order = rollout(B, rng, true), list = order && deal(rng, order, { lanes, shake, veiled, coupled });
-    if (list && !compile({ ...level, lanes: list, room: ROOM[1] }).errors) return { lanes: list };
+    if (list && !compile({ ...level, lanes: list, room: ROOM[1] }, { now: true }).errors) return { lanes: list };
     if (!order) break;
   }
   return { errors: ['closed'] };
@@ -396,7 +398,7 @@ function change(level, rng) {
     p.color = q.color; q.color = c;
     return { ...level, lanes: lanes.map(writeLane) };
   }
-  const spots = level.rows.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch])).filter(([x, y, ch]) => ch >= '1' && ch <= '9' && level.rows[y + 1]?.[x] !== '=' && level.rows[y][x + 1] !== '-' && level.rows[y + 1]?.[x] !== '|');
+  const spots = level.rows.flatMap((r, y) => [...r].map((ch, x) => [x, y, ch])).filter(([x, y, ch]) => ch >= '1' && ch <= '9' && !level.rows.some((r, k) => k > y && r[x] === '=') && level.rows[y][x + 1] !== '-' && level.rows[y + 1]?.[x] !== '|');
   if (spots.length < 2) return null;
   const [p, q] = shuffle(rng, spots);
   if (p[2] === q[2]) return null;
@@ -420,7 +422,7 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, aim = 
   let best = null;
   /** The level with the belt that comes nearest to the aim. */
   const look = (level, only = 0) => {
-    const B = compile({ ...level, room: ROOM[1] });
+    const B = compile({ ...level, room: ROOM[1] }, { now: true });
     if (B.errors) return null;
     const peaks = think(B), have = featuresOf(B);
     if (features.some((f) => !have.includes(f))) return null;
@@ -449,7 +451,7 @@ export function generate({ tier, features = [], seed = 1, timeMs = 10000, aim = 
       if (n && n.off <= cur.off) { if (n.off < cur.off - 0.05) bad = 0; cur = n; } else bad++;
     }
     if (best && best.off <= cur.off) continue;
-    const { room } = cur.level, B = compile(cur.level), r = solve(B, undefined, { beam });
+    const { room } = cur.level, B = compile(cur.level, { now: true }), r = solve(B, undefined, { beam });
     // (a level so small that its belt never fills cannot leave more)
     if (r.status !== 'solved' || r.peak > Math.max(1, room - (tier > 1 ? SPARE : 1)) || r.peak < (plan.full ?? FULL[tier]) || (tier > 1 && room - r.peak > WIDE)) continue;
     best = { ...cur, par: Math.max(1, r.peak * 3), solution: r.taps, exact: cur.rating.tier === tier };

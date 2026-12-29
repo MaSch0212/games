@@ -71,6 +71,19 @@ test('after the last tap all of it is seen to the end, soon enough also when tap
   expect(longest).toBeLessThan(14); // far from the renderer's limit, which would cut it off
 }, 30000);
 
+test('above a doubler the marbles fall straight through it, and what it adds comes out of it', () => {
+  const s = stage({ rows: ['1#', '2#', '==', '..'], parts: [], covers: [], lanes: ['222222111111'], room: 14 });
+  s.tap(s.B.boxes.findIndex((b) => b.color === 2));
+  expect(s.run.loose.length).toBe(18);
+  expect(s.run.loose.filter((m) => m.y === 2.5).length).toBe(9);
+  expect(Math.min(...s.run.loose.filter((m) => m.y === 2.5).map((m) => m.wait))).toBeGreaterThan(0.1);
+  s.rest();
+  s.tap(s.B.boxes.findIndex((b) => b.color === 1));
+  expect(s.run.loose.every((m) => m.way!.every(([x]) => x < 1))).toBe(true);
+  s.rest();
+  expect(s.run.shown).toEqual([12]);
+});
+
 test('too many marbles: the belt is full and the rest runs over', () => {
   let seen = 0;
   for (const l of LEVELS.filter((_, i) => i % 60 === 40)) {

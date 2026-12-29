@@ -208,3 +208,22 @@ func TestMarblesSharesOnlyWhatCanBePlayed(t *testing.T) {
 		}
 	}
 }
+
+// Trays are counted as in core/board.js: a doubler counts for every box above it, however high, and no big box is above one.
+func TestMarblesCountsBoxesAboveADoublerTwice(t *testing.T) {
+	for _, c := range []struct {
+		rows  []string
+		lanes string
+		ok    bool
+	}{
+		{[]string{"1#", "2#", "=="}, "111111222222", true},
+		{[]string{"1#", "2#", "=="}, "111222222", false}, // the rule until 1.14.0
+		{[]string{"12", "#.", "=="}, "111111222222", true},
+		{[]string{"1#", "==", "=="}, "111111111111", true},
+		{[]string{"1-", "22", "=="}, "111111222222222222", false},
+	} {
+		if got := (MarblesLevel{Rows: c.rows, Lanes: []string{c.lanes}}).playable(); got != c.ok {
+			t.Errorf("%v with %s: %v", c.rows, c.lanes, got)
+		}
+	}
+}

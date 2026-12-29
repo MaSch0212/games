@@ -99,7 +99,7 @@ function join(l: Layout, lanes: Tray[][], t: Tray, at: Spot): Layout | Refused {
  */
 export function mended(sheet: Layout): Layout {
   const l = cropped(sheet), B = compile(l, { free: true });
-  if (B.errors || !compile(l).errors) return sheet;
+  if (B.errors || !compile(l, { now: true }).errors) return sheet;
   const lanes = lanesOf(sheet), need: number[] = supply(B), keys = B.boxes.filter((b) => b.key === 3).length;
   for (const t of lanes.flat()) { need[t.color]!--; if (t.two) need[t.two]!--; }
   need.forEach((n, color) => {
