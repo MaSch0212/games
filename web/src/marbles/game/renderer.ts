@@ -17,7 +17,7 @@ import { drawOrnament } from './festive';
 import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawDrain, drawFoot, drawGauge, drawHousing, drawKey, drawMarble, drawPieces, drawTrail, drawTray, geometryOf, GOLD, LANE, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
 import { MOON_WAIT, createRun, type Heard, type Run } from './run';
-import { pathOf } from './way';
+import { couplings, pathOf } from './way';
 
 type Ctx = CanvasRenderingContext2D;
 /** A run that has not come to rest this many of its own seconds after the last tap is stuck (none is known to: run.test.ts). */
@@ -181,7 +181,6 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     }
     if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars);
     c.save(); c.beginPath(); c.rect(g.box.x * t, (g.trays - 0.5) * t, g.box.w * t, (g.foot + 0.02 - g.trays + 0.5) * t); c.clip();
-    const seen: [number, number, number][] = [];
     B.lanes.forEach((lane, l) => {
       const at = run.shown[l]!, up = run.slide[l]!;
       for (let i = g.rows; i >= 0; i--) {
@@ -190,10 +189,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
         const y = g.trays + (i + up * up) * STEP, open = at + i <= run.pos[l]! && i < 2 && (i === 0 || run.pos[l]! > at), [has, more] = run.lying(l, at + i), lock = tr.lock && locked(l, at + i), ice = run.iceOn(l, at + i), wool = woolOn(tr.wool, now), on = !!wool && lane[at + i + 1]?.wool === wool;
         const id = `t${tr.color}/${tr.two}${tr.hidden && !open ? '?' : ''}${lock ? '!' : ''}*${ice}w${wool}${on}${open ? `o${has} ${more}` : ''}`;
         stamp(c, id, g.laneX(l), y, 1.04, on ? 1 : 0.8, 0.52, 0.32, (to) => drawTray(to, { ...tr, lock, ice, wool }, t, open, has, false, more, on));
-        if (tr.lane > l) seen.push([l, at + i, y]);
       }
     });
-    for (const [l, i, y] of seen) { const { lane, other } = B.lanes[l]![i]!, j = other - run.shown[lane]!; if (j >= 0) drawCoupling(c, (g.laneX(l) + 0.33) * t, (y + 0.02) * t, (g.laneX(lane) - 0.33) * t, (g.trays + (j + run.slide[lane]! ** 2) * STEP + 0.02) * t, t); }
+    const yOf = (l: number, i: number) => (g.trays + (i - run.shown[l]! + run.slide[l]! ** 2) * STEP + 0.02) * t;
+    for (const k of couplings(B, run.shown, g.rows)) drawCoupling(c, (g.laneX(k.lane) + 0.33) * t, yOf(k.lane, k.tray), (g.laneX(k.to) - 0.33) * t, yOf(k.to, k.other), t);
     c.restore();
     drawFoot(c, g, t, B.lanes.map((l, i) => l.length - run.shown[i]! - g.rows));
 

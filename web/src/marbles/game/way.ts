@@ -24,3 +24,11 @@ export function pathOf(B: Board, S: State, cell: number): [number, number][] {
   for (let c = end; c >= 0 && c !== cell && c !== half; c = from.get(c)!) out.unshift(middle(c));
   return [...out, [(end % W) + 0.5, B.H + 0.02]];
 }
+
+/** The bars between joined trays that are seen, each once and from the left, `shown` being the front tray of each lane and `rows` how many are seen behind it. One of the two may still be out of sight: what the other waits for has to show. */
+export function couplings(B: Board, shown: number[], rows: number) {
+  return B.lanes.flatMap((lane, l) => lane.flatMap((tr, i) => {
+    const a = i - shown[l]!, b = tr.other - shown[tr.lane]!;
+    return tr.lane > l && a >= 0 && b >= 0 && Math.min(a, b) <= rows ? [{ lane: l, tray: i, to: tr.lane, other: tr.other }] : [];
+  }));
+}
