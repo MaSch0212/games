@@ -87,7 +87,14 @@ test('a doubler: twice the marbles for the boxes above it', () => {
   const B = board({ rows: ['12', '=='], lanes: ['111111222222'] });
   expect(load(B, tap(B, start(B), 1))).toBe(6);
   expect(errs({ rows: ['12', '=='], lanes: ['111222'] })).toEqual(['trays']);
-  expect(errs({ rows: ['1.='] })).toContain('tube');
+});
+
+test('a doubler is as wide as its cells: one, or the whole row', () => {
+  const B = board({ rows: ['123', '#=#'], lanes: ['111222222333'] });
+  expect([...B.times.slice(0, 3)]).toEqual([1, 2, 1]);
+  expect(cells(B, start(B))).toEqual([1]);
+  const C = board({ rows: ['123', '==='], lanes: ['111111222222333333'] });
+  expect(cells(C, start(C))).toEqual([0, 1, 2]);
 });
 
 test('a doubler counts for every box above it, however high and past walls, and is a way for them', () => {

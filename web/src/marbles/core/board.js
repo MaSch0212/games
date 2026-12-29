@@ -7,7 +7,7 @@
 //             .        an empty cell
 //             1 to 9   a box of that colour: nine marbles
 //             - |      the other half of a big box: of the box to the left of it, or above it (eighteen marbles)
-//             =        a doubler, two cells side by side: every box above it in its two columns, however high, pours through it, twice the
+//             =        a doubler, as wide as such cells lie side by side: every box above it in its columns, however high, pours through it, twice the
 //                      marbles (through two of them four times). It is a way for what lies above it
 //             A to z   a cell with an entry in `parts`
 //   parts   what each letter is: the letter, then either a box: its colour and in this order
@@ -158,10 +158,6 @@ export function compile(level, { free = false, now = free } = {}) {
     else boxes[b].tie = o;
   }
   if (ties.some(([b]) => boxes[b].tie >= 0 && boxes[boxes[b].tie].tie !== b)) errors.add('tied');
-  for (let c = 0; c < n; c++) if (tube[c]) { // in pairs from the left
-    if ((c + 1) % W === 0 || !tube[c + 1]) { errors.add('tube'); break; }
-    c++;
-  }
   // the boxes given out later, after those that stand there
   for (const g of givers) { g.first = boxes.length; for (const color of g.colors) add(plain(color, -1)); }
   const covers = [], over = new Uint8Array(n);

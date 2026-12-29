@@ -89,18 +89,11 @@ export const cellCount = (l: Layout) => [...l.rows.join('')].filter((ch) => ch !
 export type Stroke = { tool: FieldTool | CoverTool; color: number; from?: number; base?: Layout; erases?: 'cover' | 'box' | 'cell'; done?: boolean; /** a cat's */ trail?: number[] };
 export type Drawn = { level: Layout; stroke: Stroke; full?: boolean };
 
-/** Takes a cell's doubler or big box away whole. */
+/** Puts something else into a cell; a big box goes whole. */
 function clearCell(l: Layout, c: number, ch: string): Layout {
   let next = wholeOf(l, c) === c ? l : put(l, wholeOf(l, c), '.');
   const half = halfOf(l, c);
   if (half >= 0) next = put(next, half, '.');
-  if (at(l, c) === '=') {
-    // which one is its other half: counted from the left end of the row's run
-    let left = xOf(c);
-    while (left > 0 && l.rows[yOf(c)]![left - 1] === '=') left--;
-    const mate = (xOf(c) - left) % 2 ? c - 1 : c + 1;
-    next = put(next, mate, '.');
-  }
   return tidy(put(next, c, ch));
 }
 function drawBox(l: Layout, s: Stroke, c: number): Drawn {
@@ -187,9 +180,11 @@ export function draw(l: Layout, s: Stroke, c: number, first: boolean, down = fal
     case 'box': return drawBox(l, s, c);
     case 'erase': return erase(l, s, c);
     case 'tube': {
-      const x = Math.min(xOf(c), N - 2), a = yOf(c) * N + x;
-      if (!first || at(l, a) === '=' || at(l, a + 1) === '=') return { level: l, stroke: s };
-      return { level: tidy(put(put(l, a, '='), a + 1, '=')), stroke: s };
+      // as wide as the drag, in the row it began in
+      const from = s.from ?? c, base = s.base ?? l, x = Math.min(xOf(from), xOf(c)), end = Math.max(xOf(from), xOf(c));
+      let next = base;
+      for (let o = yOf(from) * N + x; o <= yOf(from) * N + end; o++) if (at(next, o) !== '=') next = clearCell(next, o, '=');
+      return { level: next, stroke: { ...s, from, base } };
     }
     default: return { level: at(l, c) === '.' ? l : at(l, c) === '#' ? tidy(put(l, c, '.')) : l, stroke: s };
   }

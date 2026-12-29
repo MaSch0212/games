@@ -186,8 +186,8 @@ func (l MarblesLevel) part(letter byte) string {
 	return ""
 }
 
-// playable tells what a draft may still lack: a box, every entry of parts on the board once, doublers two cells wide,
-// covers side by side on the board, and as many trays of each colour as its boxes fill. l is valid.
+// playable tells what a draft may still lack: a box, every entry of parts on the board once, covers
+// side by side on the board, and as many trays of each colour as its boxes fill. l is valid.
 func (l MarblesLevel) playable() bool {
 	w, h := len(l.Rows[0]), len(l.Rows)
 	at := func(x, y int) byte {
@@ -223,7 +223,7 @@ func (l MarblesLevel) playable() bool {
 		for x := 0; x < w; x++ {
 			c := row[x]
 			switch {
-			case c == '#' || c == '.':
+			case c == '#' || c == '.' || c == '=':
 			case c == '-' || c == '|': // the other half of a big box: as many marbles again
 				of, first := at(x-1, y), times(x-1, y)
 				if c == '|' {
@@ -236,10 +236,6 @@ func (l MarblesLevel) playable() bool {
 					return false
 				}
 				need[of-'0'] += marblesSets
-			case c == '=':
-				if x++; at(x, y) != '=' {
-					return false
-				}
 			case c <= '9':
 				put(c, x, y)
 			default:

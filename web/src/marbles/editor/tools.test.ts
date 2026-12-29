@@ -43,10 +43,13 @@ describe('drawing', () => {
     l = stroke(l, 'erase', 1, [at(0, 3)]);
     expect(cropped(l).rows[3]).toBe('#...');
   });
-  it('a doubler goes whole, also in a row of two', () => {
-    const l = stroke(stroke(blank(), 'tube', 1, [at(0, 3)]), 'tube', 1, [at(2, 3)]);
+  it('a doubler gets as wide as the drag, in one row, and gives up single cells', () => {
+    expect(cropped(stroke(blank(), 'tube', 1, [at(1, 3)])).rows[3]).toBe('.=..');
+    expect(cropped(stroke(blank(), 'tube', 1, [at(0, 3), at(3, 3), at(2, 2)])).rows.slice(2)).toEqual(['....', '===.']);
+    const l = stroke(blank(), 'tube', 1, [at(3, 3), at(0, 3)]);
     expect(cropped(l).rows[3]).toBe('====');
-    expect(cropped(stroke(l, 'box', 1, [at(2, 3)])).rows[3]).toBe('==1.');
+    expect(cropped(stroke(l, 'box', 1, [at(2, 3)])).rows[3]).toBe('==1=');
+    expect(cropped(stroke(l, 'erase', 1, [at(3, 3)])).rows[3]).toBe('===.');
   });
   it('a cover grows with the drag; a tap on it raises its number, the right button lowers it', () => {
     let l = stroke(blank(), 'crate', 1, [at(0, 2), at(1, 2), at(1, 3)]);

@@ -189,7 +189,6 @@ func TestMarblesSharesOnlyWhatCanBePlayed(t *testing.T) {
 		"trays of others":     func(l *MarblesLevel) { l.Lanes[1] = "11333" },
 		"a part nowhere":      func(l *MarblesLevel) { l.Parts = append(l.Parts, "B1") },
 		"a part twice":        func(l *MarblesLevel) { l.Rows[0] = "#AA" },
-		"half a doubler":      func(l *MarblesLevel) { l.Rows[1] = "12=" },
 		"a cover off the end": func(l *MarblesLevel) { l.Covers = []string{"p1131:3"} },
 		"a cover over a wall": func(l *MarblesLevel) { l.Covers = []string{"p0021:3"} },
 		"half a box of none":  func(l *MarblesLevel) { l.Rows[1] = "-21" },
@@ -220,6 +219,8 @@ func TestMarblesCountsBoxesAboveADoublerTwice(t *testing.T) {
 		{[]string{"1#", "2#", "=="}, "111222222", false}, // the rule until 1.14.0
 		{[]string{"12", "#.", "=="}, "111111222222", true},
 		{[]string{"1#", "==", "=="}, "111111111111", true},
+		{[]string{"123", "#=#"}, "111222222333", true}, // as wide as one likes
+		{[]string{"123", "==="}, "111111222222333333", true},
 		{[]string{"1-", "22", "=="}, "111111222222222222", false},
 	} {
 		if got := (MarblesLevel{Rows: c.rows, Lanes: []string{c.lanes}}).playable(); got != c.ok {

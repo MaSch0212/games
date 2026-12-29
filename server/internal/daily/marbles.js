@@ -550,13 +550,6 @@ var gen = (function(exports) {
 			else boxes[b].tie = o;
 		}
 		if (ties.some(([b]) => boxes[b].tie >= 0 && boxes[boxes[b].tie].tie !== b)) errors.add("tied");
-		for (let c = 0; c < n; c++) if (tube[c]) {
-			if ((c + 1) % W === 0 || !tube[c + 1]) {
-				errors.add("tube");
-				break;
-			}
-			c++;
-		}
 		for (const g of givers) {
 			g.first = boxes.length;
 			for (const color of g.colors) add(plain(color, -1));
@@ -1635,12 +1628,28 @@ var gen = (function(exports) {
 			return k > 0;
 		},
 		tube(D, rng) {
-			const ok = (c) => plain(D.at[c]) && !coverAt(D, c), l = [...D.at.keys()].filter((c) => c % D.W < D.W - 1 && c >= D.W && ok(c) && ok(c + 1) && ok(c - D.W) && D.at[c - D.W + 1].kind !== "feeder" && (low(D, c) || ok(c + D.W) && ok(c + D.W + 1)));
-			if (!l.length) return false;
-			const c = pick(rng, l);
-			D.at[c] = { kind: "tube" };
-			D.at[c + 1] = { kind: "tube" };
-			return true;
+			const ok = (c) => plain(D.at[c]) && !coverAt(D, c), wide = Math.min(D.W, pick(rng, [
+				1,
+				1,
+				2,
+				2,
+				2,
+				3,
+				3,
+				4
+			]));
+			for (let w = wide; w > 0; w--) {
+				const l = [...D.at.keys()].filter((c) => {
+					if (c < D.W || c % D.W + w > D.W) return false;
+					const cells = Array.from({ length: w }, (_, i) => c + i);
+					return cells.every((o) => ok(o) && D.at[o - D.W].kind !== "feeder" && (low(D, c) || ok(o + D.W))) && cells.some((o) => ok(o - D.W));
+				});
+				if (!l.length) continue;
+				const c = pick(rng, l);
+				for (let o = c; o < c + w; o++) D.at[o] = { kind: "tube" };
+				return true;
+			}
+			return false;
 		},
 		chain(D, rng, n) {
 			let k = 0;
