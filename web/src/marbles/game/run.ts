@@ -10,6 +10,8 @@ import { IN_BOX, NINE, type Geometry } from './paint';
 export type Point = [number, number];
 type Loose = { color: number; x: number; y: number; vx: number; vy: number; wait: number; r: number; way: Point[] | null; turn: number };
 type Hop = { color: number; lane: number; tray: number; hole: number; from: Point; q: number };
+/** How long the moons wait for the lid of their drain, in the time one leaps. */
+export const MOON_WAIT = 0.4;
 export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number } | { kind: 'crack'; lane: number; left: number } | { kind: 'moons' } | { kind: 'over' } | { kind: 'rest' };
 /** A box whose marbles run: `nine` their colours as they lie in it (paint.ts nineOf), where from (`half`: the second nine of a big one), `ways` how they get to the funnel, `n` how many, `wait` seconds until they go. */
 export type Pour = { nine: number[]; cell: number; half?: number; n: number; way: Point[]; wait: number };
@@ -31,7 +33,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
   let shown: number[] = [], pos: number[] = [], has: Uint8Array[] = [], goal: number[] = [], slide: number[] = [], going: { lane: number; tray: number; q: number }[] = [];
   /** What lies in the second half of a tray for two colours, which halves of the last tray the rules have full (bits 2 and 4), the ice: cracks that were there and those that come once the lanes beside are so far. */
   let more: Uint8Array[] = [], half: number[] = [], cracks = new Map<string, { had: number; to: [number, number][] }>();
-  /** All the moons are there, or on their way, and go together; those that fly off. */
+  /** All the moons are there, or on their way, and go together; those that leap into the drain (`q` below 0: not yet). */
   let due = false, flying: { from: Point; q: number }[] = [];
   let S: State, still = 0, since = 0, resting = true, over = false, ending = false, ended = 0;
 
@@ -152,6 +154,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     if (due && !entering.size && !loose.some((m) => m.color === MOON && (m.way || m.wait > 0)) && (!loose.some((m) => m.color === MOON) || ring.every(Boolean) || still > 0.8)) { // all of them are there: off they go
       ring.forEach((c, i) => { if (c === MOON) { flying.push({ from: g.at(i + phase), q: 0 }); ring[i] = 0; } });
       for (const m of loose) if (m.color === MOON) flying.push({ from: [m.x, m.y], q: 0 });
+      flying.forEach((f, i) => { f.q = -MOON_WAIT - Math.min(0.12, 1.2 / flying.length) * i; }); // the lid first, then one by one
       loose = loose.filter((m) => m.color !== MOON);
       due = false; still = 0;
       hear({ kind: 'moons' });

@@ -50,7 +50,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Big box | `big` | Two cells, eighteen marbles in one tap; free when one of its halves is |
 | Parcel (n) | `parcel` | Covers cells until n boxes of its colour were opened, wherever they stand |
 | Mixed box | `mixed` | Three marbles each of three colours |
-| Moons | `moon` | Two boxes or more with six marbles of their colour and three moons. No tray takes a moon: they lie on the belt until all of the level are there, then all go at once. The belt's middle counts them |
+| Moons | `moon` | Two boxes or more with six marbles of their colour and three moons. No tray takes a moon: they lie on the belt until all of the level are there, then all go at once, into the moon drain left of the funnel (where a holiday's ornament stands on other levels): it has a light for each, lit when it is on the belt, and its lid opens for all of them |
 | Roller | `roller` | A cloth along a line; wound up by one cell from its far end with every box opened beside what is left of it |
 | Wool | `wool` | Lies over trays, which take nothing until the box with its ball was opened. Three wools at most |
 | Frozen tray | `icy` | Thaws once two trays were filled in the lanes beside it while it is at the front; by itself when nothing is left there, or every box is open |

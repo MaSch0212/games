@@ -22,14 +22,14 @@ export const EVENT_SOUNDS: Record<keyof Happened, Rule> = {
   walked: { silent: 'heard as `cat`' },
   unwound: { silent: 'heard as `wool`' },
   iced: { silent: 'heard when it is seen to crack (HEARD_SOUNDS.crack)' },
-  collected: { silent: 'heard when they fly off (HEARD_SOUNDS.moons)' },
+  collected: { silent: 'heard when they go (HEARD_SOUNDS.moons)' },
 };
 export const POUR: Sound = { id: 'marble-pour', delay: 0.06 };
 export const HEARD_SOUNDS: Record<Heard['kind'], Rule> = {
   in: { id: 'marble-tick' }, // a marble drops into its tray
   full: { id: 'tray-full' }, // a note higher with every tray in a row
   crack: { id: 'crumble', rate: 1.6, gain: 0.55 }, // the ice of a tray
-  moons: { id: 'tray-full', rate: 1.5, gain: 0.9 }, // all are there, and rise
+  moons: { id: 'tray-full', rate: 1.5, gain: 0.9 }, // all are there, and the drain opens
   over: { id: 'belt-over' },
   rest: { silent: 'the belt just stops' },
 };

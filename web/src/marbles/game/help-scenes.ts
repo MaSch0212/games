@@ -2,13 +2,13 @@
 // one short thing (`scene.<id>.<n>` in strings.ts), marks on the board what it speaks of, and then does it. help-scenes.test.ts
 // checks that every step does what it says and that an extra's board has that extra.
 //
-// A step: cells (washed: what the sentence speaks of), trays ([lane, how far behind the front]), belt (the belt lit), arrows (from
+// A step: cells (washed: what the sentence speaks of), trays ([lane, how far behind the front]), belt (the belt lit), drain (the moon drain lit), arrows (from
 // one spot to another: a cell, or ['tray', lane]), open (boxes opened, by the cell they stand in then), wrong (boxes opened that
 // lead nowhere: shown, then taken back), miss (a box tapped that cannot be opened: red), end (a win: Pim cheers).
 import type { Layout } from '../core/types';
 
 export type Cell = [number, number];
-export type Step = { cells?: Cell[]; trays?: [number, number][]; belt?: true; arrows?: [Cell, Cell | ['tray', number]][]; open?: Cell[]; wrong?: Cell[]; miss?: Cell; end?: true };
+export type Step = { cells?: Cell[]; trays?: [number, number][]; belt?: true; drain?: true; arrows?: [Cell, Cell | ['tray', number]][]; open?: Cell[]; wrong?: Cell[]; miss?: Cell; end?: true };
 export type Scene = { level: Layout; steps: Step[]; /** the trays seen of each lane */ rows?: number; /** the star marks on the belt */ stars?: { three: number; two: number } };
 
 const level = (rows: string[], lanes: string[], more: Partial<Layout> = {}): Layout => ({ rows, lanes, parts: [], covers: [], room: 6, ...more });
@@ -45,7 +45,7 @@ export const SCENES: Record<string, Scene> = {
   big: { level: level(['2-', '#1'], ['1222', '11222'], { room: 8 }), steps: [{ cells: [[0, 0], [1, 0]] }, { open: [[1, 1]] }, { open: [[0, 0]], end: true }] },
   parcel: { level: level(['1232'], ['222111', '222333'], { covers: ['k0011:22'] }), steps: [{ cells: [[0, 0]], miss: [0, 0] }, { cells: [[1, 0], [3, 0]] }, { open: [[1, 0]] }, { open: [[3, 0]] }] },
   mixed: { level: level(['A4'], ['144', '24', '3'], { parts: ['A1+23'] }), steps: [{ cells: [[0, 0]] }, { trays: [[0, 0], [1, 0], [2, 0]] }, { open: [[0, 0]] }] },
-  moon: { level: level(['A2B'], ['112', '22', '33'], { parts: ['A1o', 'B3o'] }), steps: [{ cells: [[0, 0], [2, 0]] }, { open: [[0, 0]], belt: true }, { open: [[2, 0]] }, { cells: [[1, 0]] }] },
+  moon: { level: level(['A2B'], ['112', '22', '33'], { parts: ['A1o', 'B3o'] }), steps: [{ cells: [[0, 0], [2, 0]] }, { open: [[0, 0]], belt: true }, { drain: true }, { open: [[2, 0]] }, { cells: [[1, 0]] }] },
   roller: { level: level(['12', '3.'], ['3331', '122', '12'], { covers: ['r0021:<'] }), steps: [{ cells: [[0, 0], [1, 0]], miss: [1, 0] }, { cells: [[0, 1]] }, { open: [[0, 1]] }, { open: [[1, 0]] }] },
   wool: { level: level(['1A'], ['A1A12', '221'], { parts: ['A2ka'] }), steps: [{ trays: [[0, 0], [0, 1]] }, { cells: [[1, 0]] }, { open: [[1, 0]] }, { open: [[0, 0]], end: true }] },
   icy: { level: level(['123'], ['12', '*311', '2233']), steps: [{ trays: [[1, 0]] }, { trays: [[0, 0], [2, 0]] }, { open: [[0, 0]] }, { open: [[1, 0]] }, { open: [[2, 0]], end: true }] },

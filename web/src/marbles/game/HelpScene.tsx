@@ -28,7 +28,7 @@ export function HelpScene(props: { id: string; step?: () => number; hand?: 'touc
     const wait = (ms: number, my: number) => new Promise<boolean>((ok) => setTimeout(() => ok(my === run), ms));
     const rest = (my: number) => new Promise<boolean>((ok) => r.settled(() => ok(my === run)));
     const cell = ([x, y]: Cell) => y * B.W + x, boxAt = (S: State, c: Cell) => S.a[B.cells + cell(c)]! - 2, middle = ([x, y]: Cell): [number, number] => [x + 0.5, y + 0.47];
-    const marksOf = (k: number): Marks => { const s = scene.steps[k]!; return { cells: (s.cells ?? []).map(cell), trays: s.trays, belt: s.belt, arrows: (s.arrows ?? []).map(([a, b]) => [middle(a), b[0] === 'tray' ? r.spots().tray(b[1] as number) : middle(b as Cell)]) }; };
+    const marksOf = (k: number): Marks => { const s = scene.steps[k]!; return { cells: (s.cells ?? []).map(cell), trays: s.trays, belt: s.belt, drain: s.drain, arrows: (s.arrows ?? []).map(([a, b]) => [middle(a), b[0] === 'tray' ? r.spots().tray(b[1] as number) : middle(b as Cell)]) }; };
     /** Opens boxes one after the other. */
     async function open(from: State, list: Cell[], my: number, wrong = false): Promise<State | null> {
       let S = from;

@@ -124,6 +124,8 @@ export function geometryOf(v: Pick<View, 'W' | 'H' | 'room'> & { lanes: unknown[
     /** The whole machine with its shadow. */
     box: { x: cx - half, y: -RIM, w: 2 * half, h: foot + 0.4 + LIP + RIM + 0.08 },
     pim: { x: cx + Math.min(inner / 2 - 0.42, Math.max(1.5, W / 2 - 0.62)), y: top - 0.72 }, half,
+    /** The middle of the moon drain and its size (only on levels with moons). */
+    drain: { x: Math.min(cx - 1.5, 0.05), y: H + 0.86, r: 0.41 },
     /** Where place s of the belt is (0: under the funnel; then to the left, round, and back along the bottom to the right). */
     at(s: number): [number, number] {
       let d = (((s % n) + n) % n) * pitch;
@@ -629,14 +631,26 @@ function knit(ctx: Ctx, wool: number, t: number, y: number, h: number) {
   }
   ctx.restore();
 }
-/** How many of the moons lie on the belt already: a place for each on the island in its middle. */
-export function drawMoons(ctx: Ctx, g: Geometry, t: number, n: number, all: number, up = 0) {
-  const y = ((g.top + g.low) / 2 - up) * t, gap = Math.min(0.27, (g.straight + 0.1) / all) * t, r = Math.min(0.115 * t, gap * 0.46);
-  for (let i = 0; i < all; i++) {
-    const x = g.cx * t + (i - (all - 1) / 2) * gap;
-    if (i < n) { drawMarble(ctx, MOON, x, y, r); continue; }
-    ctx.fillStyle = 'rgba(10,14,30,.55)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.4; crescent(ctx, x, y, r * 0.62); ctx.globalAlpha = 1;
+/**
+ * The moon drain, let into the housing across the funnel from Pim: a light for each moon (of many, one for three), lit when it lies on the
+ * belt (`n` of `all`), round a lid that slides away once all are there (`open`: 0 shut to 1).
+ */
+export function drawDrain(ctx: Ctx, g: Geometry, t: number, n: number, all: number, open: number) {
+  const x = g.drain.x * t, y = g.drain.y * t, R = g.drain.r * t, disc = (r: number, fill: string | CanvasGradient, dy = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y + dy, r, 0, TAU); ctx.fill(); };
+  disc(R, 'rgba(0,0,0,.35)', 0.05 * t);
+  disc(R, STEEL[3], 0.02 * t); disc(R, down(ctx, y - R, y + R, STEEL[1], STEEL[2])); disc(R * 0.92, '#232a45');
+  const each = all > 12 ? 3 : 1, lights = Math.ceil(all / each), r = Math.min(R * 0.15, (Math.PI * R * 0.73) / lights - 0.008 * t);
+  for (let i = 0; i < lights; i++) {
+    const a = -Math.PI / 2 + (i * TAU) / lights, lx = x + Math.cos(a) * R * 0.74, ly = y + Math.sin(a) * R * 0.74, on = n >= Math.min(all, (i + 1) * each);
+    if (on) { ctx.fillStyle = 'rgba(255,216,94,.3)'; ctx.beginPath(); ctx.arc(lx, ly, r * 1.5, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = on ? '#ffd85e' : '#0b0e20'; ctx.beginPath(); ctx.arc(lx, ly, r, 0, TAU); ctx.fill();
+  }
+  const k = R * 0.52;
+  disc(k, '#05070f');
+  if (open < 1) { // the lid, sliding aside into the housing
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, k, 0, TAU); ctx.clip(); ctx.translate(-2 * k * open, 0);
+    disc(k, down(ctx, y - k, y + k, '#4a548a', '#2a3260')); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 0.02 * t; ctx.beginPath(); ctx.arc(x, y, k * 0.93, 0, TAU); ctx.stroke();
+    crescent(ctx, x, y, k * 0.62); ctx.restore();
   }
 }
 /** The bar between two trays that go together, from the middle of one to that of the other. */
@@ -731,9 +745,9 @@ export function gaugeOf(n: number, peak: number, stars: { three: number; two: nu
   const left = Math.min(n, Math.max(0, n - peak)), i = Math.max(1, points.findIndex(([x]) => left <= x)), [a, from] = points[i - 1]!, [b, to] = points[i]!;
   return { lit: [peak <= n, peak <= stars.two, peak <= stars.three], reach: from + ((to - from) * (left - a)) / (b - a) };
 }
-/** That bar. `shown`: the most marbles as they are drawn, on their way to `peak`; `low`: it gives way to the moons above it. */
-export function drawGauge(ctx: Ctx, g: Geometry, t: number, shown: number, peak: number, stars: { three: number; two: number }, low: boolean) {
-  const x = (g.x0 + 0.02) * t, w = (g.straight - 0.04) * t, h = (low ? 0.1 : 0.15) * t, y = ((g.top + g.low) / 2 + (low ? 0.13 : 0)) * t - h / 2, r = (low ? 0.12 : 0.17) * t;
+/** That bar. `shown`: the most marbles as they are drawn, on their way to `peak`. */
+export function drawGauge(ctx: Ctx, g: Geometry, t: number, shown: number, peak: number, stars: { three: number; two: number }) {
+  const x = (g.x0 + 0.02) * t, w = (g.straight - 0.04) * t, h = 0.15 * t, y = ((g.top + g.low) / 2) * t - h / 2, r = 0.17 * t;
   const { lit } = gaugeOf(g.n, peak, stars), { reach } = gaugeOf(g.n, shown, stars);
   ctx.fillStyle = 'rgba(10,14,30,.6)'; rounded(ctx, x, y, w, h, h / 2); ctx.fill();
   if (peak <= g.n) { ctx.fillStyle = down(ctx, y, y + h, '#ffe07a', '#e0a020'); rounded(ctx, x, y, Math.min(w, reach * (w - 2 * r) + 2 * r), h, h / 2); ctx.fill(); }

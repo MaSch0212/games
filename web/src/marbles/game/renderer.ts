@@ -14,9 +14,9 @@ import { MOON } from '../core/board.js';
 import { catCell } from '../core/play.js';
 import type { Board, Happened, State } from '../core/types';
 import { drawOrnament } from './festive';
-import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawFoot, drawGauge, drawHousing, drawKey, drawMarble, drawMoons, drawPieces, drawTrail, drawTray, geometryOf, GOLD, LANE, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
+import { bigOf, DEPTH, drawBelt, drawBox, drawCarried, drawCat, drawHeart, drawCoupling, drawCover, drawDrain, drawFoot, drawGauge, drawHousing, drawKey, drawMarble, drawPieces, drawTrail, drawTray, geometryOf, GOLD, LANE, nineOf, STEEL, STEP, TONES, viewOf, WOOD, WOOL, type Geometry, type View, type ViewCover } from './paint';
 import { ARM, createPim, CRANK, type PimMood } from './pim';
-import { createRun, type Heard, type Run } from './run';
+import { MOON_WAIT, createRun, type Heard, type Run } from './run';
 import { pathOf } from './way';
 
 type Ctx = CanvasRenderingContext2D;
@@ -35,7 +35,7 @@ type Bit = { x: number; y: number; vx: number; vy: number; fill: string; t0: num
 type Coming = { cell: number; from: number | null; t0: number; ms: number; arc: number };
 
 /** What the help points at (help-scenes.ts), in cells: `wrong`: in red. */
-export type Marks = { cells?: number[]; trays?: [number, number][]; belt?: boolean; arrows?: [[number, number], [number, number]][]; ring?: number[]; wrong?: boolean };
+export type Marks = { cells?: number[]; trays?: [number, number][]; belt?: boolean; /** the moon drain */ drain?: boolean; arrows?: [[number, number], [number, number]][]; ring?: number[]; wrong?: boolean };
 
 /** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there); `festive`: the board shows the holiday; `rows`: trays seen of each lane, when it is not for the room to say; `hear`: what the marbles do. */
 export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas, festive = false, rows: fixed, hear = () => {} }: { max?: number; pim?: HTMLCanvasElement; festive?: boolean; rows?: number; hear?: (h: Heard) => void } = {}) {
@@ -96,7 +96,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   function draw(now = performance.now()) {
     if (!ctx || !view || !g) return;
     const t = tile, still = calm(), pulse = still ? 0.6 : 0.5 + 0.5 * Math.sin((now / PULSE_MS) * TAU);
-    housing ??= layer((c) => { drawHousing(c, view, t, g); if (festive) drawOrnament(c, holiday(), (g.cx - (g.pim.x - g.cx)) * t, (g.pim.y + 0.24) * t, t); });
+    housing ??= layer((c) => { drawHousing(c, view, t, g); if (festive && !B.moons) drawOrnament(c, holiday(), (g.cx - (g.pim.x - g.cx)) * t, (g.pim.y + 0.24) * t, t); });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(housing, 0, 0);
@@ -157,6 +157,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     for (const k of m.ring ?? []) frame((k % B.W) - 0.02, Math.floor(k / B.W) - 0.02, 1.04, 1.04, 0.2);
     for (const [l, i] of m.trays ?? []) frame(g.laneX(l) - 0.52, g.trays + i * STEP - 0.3, 1.04, 0.7, 0.14);
     if (m.belt) { const q = 0.4 + g.r + 0.05; frame(g.x0 - q, (g.top + g.low) / 2 - q, g.straight + 2 * q, 2 * q, q); }
+    if (m.drain && B.moons) { const q = g.drain.r + 0.06; frame(g.drain.x - q, g.drain.y - q, 2 * q, 2 * q, q); }
     for (const [[ax, ay], [bx, by]] of m.arrows ?? []) {
       const a = Math.atan2(by - ay, bx - ax), sx = ax + Math.cos(a) * 0.18, sy = ay + Math.sin(a) * 0.18, ex = bx - Math.cos(a) * 0.1, ey = by - Math.sin(a) * 0.1, hx = ex - Math.cos(a) * 0.24, hy = ey - Math.sin(a) * 0.24;
       for (const [w, color] of [[0.2, 'rgba(20,16,30,.7)'], [0.11, `rgb(${tone})`]] as const) {
@@ -172,8 +173,13 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const full = run.over || (run.resting && run.ring.every(Boolean));
     if (full) { c.strokeStyle = `rgba(${run.over || mood === 'worried' ? '255,86,86' : '255,201,60'},${run.over ? 0.95 : 0.55 + 0.25 * Math.sin(now / 200)})`; c.lineWidth = 0.05 * t; const q = 0.4 + g.r + 0.05; c.beginPath(); c.roundRect((g.x0 - q) * t, ((g.top + g.low) / 2 - q) * t, (g.straight + 2 * q) * t, 2 * q * t, q * t); c.stroke(); }
     // the lanes, the trays behind the foot out of sight
-    if (B.moons && (run.moons() || run.flying.length || B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0))) drawMoons(c, g, t, run.flying.length ? B.moons * 3 : run.moons(), B.moons * 3, stars ? 0.11 : 0);
-    if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars, !!B.moons);
+    if (B.moons) {
+      const all = B.moons * 3, first = run.flying[0]?.q, last = run.flying.at(-1)?.q ?? 1;
+      // all of them are gone: no box holds one any more, and none is on its way
+      const gone = !run.moons() && !run.loose.some((m) => m.color === MOON) && !B.boxes.some((b, i) => b.moon && S.a.indexOf(i + 2, B.cells) >= 0);
+      drawDrain(c, g, t, first !== undefined || gone ? all : run.moons(), all, first === undefined ? 0 : ease(Math.min(1, Math.max(0, first + MOON_WAIT) / MOON_WAIT)) * (1 - ease(Math.min(1, Math.max(0, (last - 0.85) / 0.15)))));
+    }
+    if (stars) drawGauge(c, g, t, gauge, S.peak * 3, stars);
     c.save(); c.beginPath(); c.rect(g.box.x * t, (g.trays - 0.5) * t, g.box.w * t, (g.foot + 0.02 - g.trays + 0.5) * t); c.clip();
     const seen: [number, number, number][] = [];
     B.lanes.forEach((lane, l) => {
@@ -205,9 +211,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       const q = f.q, tr = B.lanes[f.lane]![f.tray]!, k = 1 + 0.22 * Math.sin(Math.PI * Math.min(1, q * 1.2));
       c.save(); c.globalAlpha = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45; c.translate(g.laneX(f.lane) * t, (g.trays - 0.34 * ease(q)) * t); c.scale(k * (1 - 0.35 * q * q), k * (1 - 0.35 * q * q)); drawTray(c, { ...tr, hidden: false, lock: false, ice: 0, wool: 0 }, t, true, 3, false, 3); c.restore();
     }
-    for (const f of run.flying) { // the moons rise from the belt, one after the other, and fade
-      const q = Math.max(0, f.q), x = f.from[0] + (g.cx - f.from[0]) * 0.55 * q, y = f.from[1] - 1.5 * q * q - 0.25 * Math.sin(Math.PI * q);
-      c.save(); c.globalAlpha = q < 0.6 ? 1 : (1 - q) / 0.4; marble(c, MOON, x, y, g.r * (1 + 0.5 * q)); c.restore();
+    for (const f of run.flying) { // the moons leap from the belt into their drain, one after the other
+      const q = Math.max(0, f.q), k = ease(q), x = f.from[0] + (g.drain.x - f.from[0]) * k, y = f.from[1] + (g.drain.y - f.from[1]) * k - 0.7 * Math.sin(Math.PI * k);
+      marble(c, MOON, x, y, g.r * (q < 0.8 ? 1 + 0.25 * Math.sin((Math.PI * q) / 0.8) : 1 - 0.6 * ((q - 0.8) / 0.2)));
     }
     for (const m of run.spilt) if (m.wait <= 0) marble(c, m.color, m.x, m.y, m.r);
 
@@ -300,7 +306,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       done = run.done();
       if (view.covers.some((k) => k.kind === 'p')) { const was = view; view = viewOf(B, S, done); uncover(was); }
     } else if (h.kind === 'crack') burst(g.laneX(h.lane) - 0.4, g.trays - 0.25, 0.8, 0.4, ['#ffffff', '#cfeeff', '#9ed2f0'], h.left ? 8 : 18);
-    else if (h.kind === 'moons') { pim?.glad(); burst(g.cx - g.straight / 2, (g.top + g.low) / 2 - 0.1, g.straight, 0.2, ['#ffd85e', '#fff6c8', '#8b97cf'], 16); }
+    else if (h.kind === 'moons') { pim?.glad(); burst(g.drain.x - 0.3, g.drain.y - 0.3, 0.6, 0.6, ['#ffd85e', '#fff6c8', '#8b97cf'], 16); }
     else if (h.kind === 'over') pim?.startle();
     else if (h.kind === 'rest') { const all = waiting; waiting = []; for (const w of all) { clearTimeout(w.timer); w.f(); } }
     hear(h);
