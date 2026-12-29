@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.14.2 (2026-12-29)
+
+### 🐛 Bug fixes
+
+- Marbles: the bar between two joined trays also shows while one of them is still out of sight, so you can see why the other one takes no marbles ([`abdaf08`](https://github.com/MaSch0212/games/commit/abdaf08aab35e3e99777645dbc8e73f9675937e1)) by @MaSch0212
+
 ## v1.14.1 (2026-12-29)
 
 ### 💎 Improvements
