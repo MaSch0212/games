@@ -199,12 +199,12 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     run.ring.forEach((color, i) => {
       if (!color) return;
       const e = run.entering.get(i), [x, y] = g.at(i + run.phase), q = e ? ease(Math.min(1, e.q)) : 1;
-      marble(c, color, e ? e.from[0] + (x - e.from[0]) * q : x, e ? e.from[1] + (y - e.from[1]) * q : y, g.r);
+      marble(c, color, e ? e.from[0] + (x - e.from[0]) * q : x, e ? e.from[1] + (y - e.from[1]) * q : y, e ? e.r + (g.r - e.r) * q : g.r);
     });
     for (const m of run.loose) if (m.wait <= 0) marble(c, m.color, m.x, m.y, m.r);
     for (const h of run.hops) {
       const j = h.tray - run.shown[h.lane]!, two = !!B.lanes[h.lane]![h.tray]!.two, tx = g.laneX(h.lane) + ((h.hole % 3) - 1) * (two ? 0.28 : 0.3), ty = g.trays + Math.max(0, j) * STEP + (two ? (h.hole > 2 ? 0.115 : -0.135) : -0.015), q = h.q;
-      marble(c, h.color, h.from[0] + (tx - h.from[0]) * q, h.from[1] + (ty - h.from[1]) * q - Math.sin(Math.PI * q) * 0.2, g.r + ((two ? 0.1 : 0.13) - g.r) * q);
+      marble(c, h.color, h.from[0] + (tx - h.from[0]) * q, h.from[1] + (ty - h.from[1]) * q - Math.sin(Math.PI * q) * 0.2, h.r + ((two ? 0.1 : 0.13) - h.r) * q);
     }
     for (const f of run.going) { // a full tray jumps up and is gone
       const q = f.q, tr = B.lanes[f.lane]![f.tray]!, k = 1 + 0.22 * Math.sin(Math.PI * Math.min(1, q * 1.2));

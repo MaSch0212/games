@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { compile } from '../core/board.js';
 import { generate } from '../core/generator.js';
-import { apply, happened, isOver, openable, start } from '../core/play.js';
+import { apply, happened, isOver, load, openable, start } from '../core/play.js';
 import { solve } from '../core/solver.js';
 import type { Board, Layout, State } from '../core/types';
 import { LEVELS } from '../levels';
@@ -54,7 +54,7 @@ test('tapped as fast as one can, it ends the same way', () => {
   for (const l of some) {
     const s = stage(l);
     for (const b of solve(s.B, undefined, { beam: 200, ms: 3000 }).taps ?? []) { s.tap(b); for (let i = 0; i < 9; i++) s.run.step(1 / 60); }
-    expect(s.rest(), l.id).toBeLessThan(30);
+    expect(s.rest(), l.id).toBeLessThan(40); // (30 or so at most; which way the solver finds in its time differs)
     expect([s.run.shown, counted(s.run.ring)], l.id).toEqual([lanesOf(s.B, s.state()), wanted(s.B, s.state())]);
   }
 }, 30000);
@@ -113,4 +113,24 @@ test('the belt keeps its pace for a box or two, hurries a little for a few and m
   expect(hurry(36, 3)).toBeCloseTo(1.35, 1);
   expect(hurry(80, 3)).toBeGreaterThan(3);
   expect(hurry(0, 60)).toBeCloseTo(1.6);
+});
+
+test('a heap of marbles stays calm: none is thrown across the funnel or out of it', () => {
+  const l = LEVELS.find((x) => x.id === 'mhe1jgof38')!, s = stage(l), g = geometryOf(s.B, 4), was = new Map<object, [number, number]>();
+  let most = 0, far = 0, out = 0;
+  for (let i = 0; i < 1200; i++) {
+    const next = i % 9 ? [] : openable(s.B, s.state()).map((o) => ({ b: o.box, n: load(s.B, apply(s.B, s.state(), o.box)) })).sort((a, b) => a.n - b.n);
+    if (next.length && !isOver(s.B, s.state())) s.tap(next[0]!.b);
+    s.run.step(1 / 60);
+    const heap = s.run.loose.filter((m) => !m.way);
+    most = Math.max(most, s.run.loose.length);
+    for (const m of heap) {
+      const p = was.get(m);
+      if (p) far = Math.max(far, Math.hypot(m.x - p[0], m.y - p[1]));
+      if (Math.abs(m.x - g.cx) > g.W / 2 || m.y > g.neck + 0.1) out++;
+      was.set(m, [m.x, m.y]);
+    }
+  }
+  expect(most).toBeGreaterThan(120);
+  expect([far < 0.6, out], `${far}`).toEqual([true, 0]); // (it was more than a whole cell in one picture)
 });

@@ -9,7 +9,7 @@ import { IN_BOX, NINE, type Geometry } from './paint';
 
 export type Point = [number, number];
 type Loose = { color: number; x: number; y: number; vx: number; vy: number; wait: number; r: number; way: Point[] | null; turn: number };
-type Hop = { color: number; lane: number; tray: number; hole: number; from: Point; q: number };
+type Hop = { color: number; lane: number; tray: number; hole: number; from: Point; r: number; s: number; q: number };
 /** How long the moons wait for the lid of their drain, in the time one leaps. */
 export const MOON_WAIT = 0.4;
 export type Heard = { kind: 'in'; lane: number } | { kind: 'full'; lane: number } | { kind: 'crack'; lane: number; left: number } | { kind: 'moons' } | { kind: 'over' } | { kind: 'rest' };
@@ -18,6 +18,8 @@ export type Pour = { nine: number[]; cell: number; half?: number; n: number; way
 
 /** Places of the belt that pass the funnel in a second, slow enough to follow every marble (faster: `hurry`); how long a marble jumps into its tray; how long the next tray moves up. */
 const PACE = 7.5, HOP_S = 0.15, SLIDE_S = 0.16, GRAVITY = 30, NECK = 0.27;
+/** In a crowd: as many marbles as the funnel holds at their full size, how small they get when there are more, how often in a step they are pushed apart, and how far at most in all of it, however fast it goes (without that limit a heap throws its marbles about). */
+const FIT = 60, LEAST_R = 0.7, PUSHES = 4, MOST_PUSH = 0.5;
 
 /** How much faster the belt runs: a third at most for a few boxes at once; well more only when a heap waits (`waiting` marbles above the belt) or it has run for long (`since` seconds), so nobody has to wait for it. */
 const upTo = (most: number, x: number) => Math.min(most, Math.max(0, x));
@@ -28,7 +30,7 @@ export const outro = (s: number) => 1 + upTo(2, (s - 3) / 2.5);
 
 export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () => {}, random: () => number = Math.random) {
   const n = g.n, L = B.L;
-  let ring: number[] = Array(n).fill(0), phase = 0, loose: Loose[] = [], hops: Hop[] = [], spilt: Loose[] = [], entering = new Map<number, { from: Point; q: number }>();
+  let ring: number[] = Array(n).fill(0), phase = 0, loose: Loose[] = [], hops: Hop[] = [], spilt: Loose[] = [], entering = new Map<number, { from: Point; r: number; s: number; q: number }>();
   /** The tray of each lane that is seen at the front, the one that takes marbles, what lies in each, and where the rules say it ends. */
   let shown: number[] = [], pos: number[] = [], has: Uint8Array[] = [], goal: number[] = [], slide: number[] = [], going: { lane: number; tray: number; q: number }[] = [];
   /** What lies in the second half of a tray for two colours, which halves of the last tray the rules have full (bits 2 and 4), the ice: cracks that were there and those that come once the lanes beside are so far. */
@@ -48,9 +50,11 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     return out;
   }
   const behind = () => pos.some((p, l) => p < goal[l]! || wants(l, false).length > 0);
-  function take(l: number, color: number, from: Point) {
+  /** How long a marble flies: one from deep in a heap takes its time, so it is seen where it goes. */
+  const flight = (least: number, [ax, ay]: Point, [bx, by]: Point) => Math.max(least, Math.hypot(bx - ax, by - ay) / 9);
+  function take(l: number, color: number, from: Point, r = g.r) {
     const tray = pos[l]!, t = B.lanes[l]![tray]!, hole = t.two === color ? 3 + more[l]![tray]!++ : has[l]![tray]!++;
-    hops.push({ color, lane: l, tray, hole, from, q: 0 });
+    hops.push({ color, lane: l, tray, hole, from, r, s: flight(HOP_S, from, [g.laneX(l), g.trays]), q: 0 });
     if (has[l]![tray] === 3 && (!t.two || more[l]![tray] === 3)) pos[l]!++;
     still = 0;
   }
@@ -83,6 +87,10 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     if (m.y > g.neck - 0.55) m.vx += (g.cx - m.x) * 60 * dt;
     m.vx *= 1 - 0.6 * dt;
     m.x += m.vx * dt; m.y += m.vy * dt;
+    inside(m);
+  }
+  /** Keeps a marble between the walls. */
+  function inside(m: Loose) {
     const s = m.x < g.cx ? -1 : 1, dx = (m.x - g.cx) * s;
     if (m.y > top - m.r && m.y < end + 0.1) { // on a slope
       const depth = m.r - ((dx - g.W / 2) * nx + (m.y - top) * ny);
@@ -97,23 +105,32 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     const floor = g.neck + 0.1 - m.r;
     if (m.y > floor) { m.y = floor; m.vy *= -0.1; }
   }
-  function apart(all: Loose[]) {
+  /** Pushes marbles that lie in each other apart, from the lowest up, so a heap grows upwards; `left`: how far each may still be pushed in this step. */
+  function apart(all: Loose[], left: Map<Loose, number>) {
+    all.sort((a, b) => b.y - a.y);
+    const push = (m: Loose, x: number, y: number) => {
+      const far = Math.sqrt(x * x + y * y), may = left.get(m)!, q = far > may ? may / far : 1;
+      m.x += x * q; m.y += y * q; left.set(m, may - far * q);
+    };
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const a = all[i]!, b = all[j]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-4, gap = a.r + b.r - d;
-      if (gap <= 0) continue;
-      const ux = dx / d, uy = dy / d, v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
-      a.x -= ux * gap * 0.5; a.y -= uy * gap * 0.5; b.x += ux * gap * 0.5; b.y += uy * gap * 0.5;
-      if (v < 0) { a.vx += ux * v * 0.6; a.vy += uy * v * 0.6; b.vx -= ux * v * 0.6; b.vy -= uy * v * 0.6; }
+      const a = all[i]!, b = all[j]!, dy = b.y - a.y, reach = a.r + b.r;
+      if (dy < -2.2 * g.r) break; // none further up touches it
+      const dx = b.x - a.x, dd = dx * dx + dy * dy;
+      if (dd >= reach * reach) continue;
+      const d = Math.sqrt(dd) || 1e-4, ux = dd ? dx / d : i % 2 ? 1 : -1, uy = dy / d, gap = (reach - d) * 0.8, v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
+      push(a, -ux * gap * 0.3, -uy * gap * 0.3); push(b, ux * gap * 0.7, uy * gap * 0.7);
+      if (v < 0) { a.vx += ux * v * 0.5; a.vy += uy * v * 0.5; b.vx -= ux * v * 0.5; b.vy -= uy * v * 0.5; }
     }
+    for (const m of all) inside(m);
   }
 
   /** Everything goes on by `dt` seconds; several times as fast with half a level in the funnel, for a player who taps as fast as they can. */
   function step(dt: number) {
     if (ending) ended += dt;
     const times = Math.min(4, 1 + Math.floor(loose.length / 60)) * outro(ended), n = Math.ceil(times);
-    for (let k = 0; k < n; k++) move((dt * times) / n);
+    for (let k = 0; k < n; k++) move((dt * times) / n, MOST_PUSH / n);
   }
-  function move(dt: number) {
+  function move(dt: number, most: number) {
     if (resting && !spilt.length) return;
     const rolling = loose.filter((m) => !m.way), pace = PACE * hurry(loose.length, since), moving = loose.length > 0 || due || behind();
     since += dt;
@@ -128,7 +145,10 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
         else { m.x += ((x - m.x) / d) * far; m.y += ((y - m.y) / d) * far; far = 0; }
       }
     }
-    for (let k = 0; k < 2; k++) { for (const m of rolling) roll(m, dt / 2); apart(rolling); }
+    const size = g.r * Math.max(LEAST_R, Math.min(1, Math.sqrt(FIT / Math.max(1, rolling.length))));
+    for (const m of rolling) m.r += Math.max(-0.25 * dt, Math.min(0.25 * dt, size - m.r));
+    const left = new Map(rolling.map((m) => [m, most]));
+    for (let k = 0; k < PUSHES; k++) { for (const m of rolling) roll(m, dt / PUSHES); apart(rolling, left); }
 
     if (moving) {
       const by = Math.min(0.95, pace * dt);
@@ -139,7 +159,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
         const s = (i + phase) % n;
         if (!ring[i] && s < by) { // an empty place comes by below the funnel
           const next = rolling.filter((m) => loose.includes(m) && (m.y > g.neck - 0.4 || still > 0.25 || room < 4)).sort((a, b) => (room < 4 ? Number(wanted.includes(b.color)) - Number(wanted.includes(a.color)) : 0) || b.y - a.y)[0];
-          if (next) { ring[i] = next.color; entering.set(i, { from: [next.x, next.y], q: 0 }); loose.splice(loose.indexOf(next), 1); still = 0; }
+          if (next) { ring[i] = next.color; entering.set(i, { from: [next.x, next.y], r: next.r, s: flight(0.09, [next.x, next.y], g.at(s)), q: 0 }); loose.splice(loose.indexOf(next), 1); still = 0; }
         }
         const color = ring[i];
         if (!color || entering.has(i)) continue;
@@ -161,8 +181,8 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     }
     for (const f of flying) f.q += dt / 0.6;
     flying = flying.filter((f) => f.q < 1);
-    for (const [i, e] of entering) if ((e.q += dt / 0.09) >= 1) entering.delete(i);
-    for (const h of hops) if ((h.q += dt / HOP_S) >= 1) hear({ kind: 'in', lane: h.lane });
+    for (const [i, e] of entering) if ((e.q += dt / e.s) >= 1) entering.delete(i);
+    for (const h of hops) if ((h.q += dt / h.s) >= 1) hear({ kind: 'in', lane: h.lane });
     hops = hops.filter((h) => h.q < 1);
     for (let l = 0; l < L; l++) {
       slide[l] = Math.max(0, slide[l]! - dt / SLIDE_S);
@@ -193,7 +213,7 @@ export function createRun(B: Board, g: Geometry, hear: (h: Heard) => void = () =
     for (let l = 0; l < L; l++) {
       for (const c of wants(l)) {
         const m = rolling.find((x) => x.color === c && loose.includes(x));
-        if (m) { take(l, c, [m.x, m.y]); loose.splice(loose.indexOf(m), 1); break; }
+        if (m) { take(l, c, [m.x, m.y], m.r); loose.splice(loose.indexOf(m), 1); break; }
         const i = ring.findIndex((x, k) => x === c && !entering.has(k));
         if (i >= 0) { take(l, c, g.at(i + phase)); ring[i] = 0; break; }
       }
