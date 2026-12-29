@@ -152,6 +152,32 @@ test('the dialog shows on the home page after an update, not in a level, and doe
   expect(unseenNews()).toEqual([]);
 });
 
+test('what the server says while other announcements are open comes after them in the same dialog', async () => {
+  localStorage.setItem('games.soundSetup', 'done');
+  localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !['2026-12-feedback', '2026-12-marbles'].includes(n.id)).map((n) => n.id)));
+  const { WhatsNew } = await import('./WhatsNew');
+  const { refreshFeedback } = await import('./feedback');
+  const says = (enabled: boolean) => vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(url === '/api/feedback' ? JSON.stringify({ enabled }) : 'null')));
+  says(false);
+  await refreshFeedback();
+  window.history.replaceState(null, '', '/');
+  render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  const marbles = NEWS.find((n) => n.id === '2026-12-marbles')!.title.en;
+  screen.getByRole('heading', { name: marbles });
+  screen.getByRole('button', { name: 'Got it' });
+  says(true);
+  await refreshFeedback();
+  screen.getByRole('heading', { name: marbles }); // the card being read stays
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await screen.findByRole('button', { name: 'Give feedback' });
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
+  expect(unseenNews()).toEqual([]);
+  says(false);
+  await refreshFeedback();
+  vi.unstubAllGlobals();
+});
+
 test('feedback is announced as soon as the server says that it takes some, and the button opens it', async () => {
   localStorage.setItem('games.soundSetup', 'done');
   localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => n.id !== '2026-12-feedback').map((n) => n.id)));

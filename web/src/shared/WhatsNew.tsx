@@ -4,7 +4,7 @@
 // beta notice. Closing it marks every announcement it showed as seen and does what the
 // player left ticked on them (an announcement's option). Mounted once, in the router's root (App.tsx).
 import { useLocation, useNavigate } from '@solidjs/router';
-import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { sfx } from './audio';
 import { betaNoticeOpen } from './BetaNotice';
 import { createI18n } from './i18n';
@@ -37,10 +37,14 @@ export function WhatsNew() {
   const location = useLocation();
   const navigate = useNavigate();
   const [news, setNews] = createSignal<News[]>(unseenNews());
-  // the server may say only after the start that something an announcement waits for is there
-  createEffect(on(() => NEWS.filter((n) => n.waits?.()).length, () => { if (!news().length) setNews(unseenNews()); }, { defer: true }));
   const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
     && !soundSetupOpen() && !betaNoticeOpen();
+  // the server may say only after the start that something an announcement waits for is there: with others open already it
+  // comes after them, so the card being read stays where it is
+  createEffect(on(() => NEWS.filter((n) => n.waits?.()).length, () => {
+    const all = unseenNews(), open = shown() ? news() : [];
+    setNews([...open, ...all.filter((n) => !open.some((o) => o.id === n.id))]);
+  }, { defer: true }));
   const close = (ticked: News[]) => {
     markNewsSeen(news().map((n) => n.id));
     setNews([]);
@@ -54,18 +58,19 @@ export function WhatsNew() {
 /** The dialog itself. `onClose` gets the announcements whose option is ticked; `onGo`: a card's button, after closing. */
 export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => void; onGo: (href: string) => void }) {
   const [i, setI] = createSignal(0);
-  const list = props.news, n = list.length; // the same as long as it is open
-  const card = () => list[i()];
+  // more may come at its end while it is open; as it closes, the last ones stay
+  const list = createMemo<News[]>((last) => (props.news.length ? props.news : last), props.news), n = () => list().length;
+  const card = () => list()[i()]!;
   // what is ticked on each announcement's option (as the announcement has it until the player changes it)
   const [ticked, setTicked] = createSignal<Record<string, boolean>>({});
   const isTicked = (a: News) => ticked()[a.id] ?? !!a.option?.checked;
-  const close = () => props.onClose(list.filter((a) => a.option && isTicked(a)));
+  const close = () => props.onClose(list().filter((a) => a.option && isTicked(a)));
   let main!: HTMLElement, body!: HTMLDivElement;
   const scroller = () => body.closest<HTMLElement>('.ui-dialog-text');
   /** A card on (1) or back (-1). */
   const turn = (d: 1 | -1) => {
     const to = i() + d;
-    if (to < 0 || to >= n) return false;
+    if (to < 0 || to >= n()) return false;
     setI(to);
     if (to === 0) main.focus({ preventScroll: true }); // Back is off now and would lose the focus
     return true;
@@ -128,8 +133,8 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
   );
 
   return (
-    <Dialog class={`whats-new ${n > 1 ? 'whats-new-many' : ''}`} label={t('title')} text="start" onClose={close}
-      title={<><Icon name="sparkles" class="ui-i" /><span class="news-title">{t('title')}</span><Show when={n > 1}><span class="news-at">{t('at', { n: i() + 1, m: n })}</span></Show></>}
+    <Dialog class={`whats-new ${n() > 1 ? 'whats-new-many' : ''}`} label={t('title')} text="start" onClose={close}
+      title={<><Icon name="sparkles" class="ui-i" /><span class="news-title">{t('title')}</span><Show when={n() > 1}><span class="news-at">{t('at', { n: i() + 1, m: n() })}</span></Show></>}
       picture={(
         <>
           <Switch fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
@@ -143,20 +148,20 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
             )}</Match>
           </Switch>
           {/* unseen, all of them on top of each other: so the dialog is as high as its largest card needs, whichever is shown */}
-          <Show when={n > 1}>
-            <div class="news-room" aria-hidden="true" inert><For each={list}>{(a) => <div><Show when={a.image || a.covers || a.scene}><span class={a.scene ? 'sound-picture' : a.covers ? 'news-fan' : 'news-image'} /></Show><div class="news-card"><Words a={a} /></div></div>}</For></div>
+          <Show when={n() > 1}>
+            <div class="news-room" aria-hidden="true" inert><For each={list()}>{(a) => <div><Show when={a.image || a.covers || a.scene}><span class={a.scene ? 'sound-picture' : a.covers ? 'news-fan' : 'news-image'} /></Show><div class="news-card"><Words a={a} /></div></div>}</For></div>
           </Show>
         </>
       )}
       actions={(
         <>
-          <Show when={n > 1}>
+          <Show when={n() > 1}>
             <Button class="news-back" icon="chevron-left" label={t('back')} disabled={i() === 0} onClick={() => turn(-1)} />
-            <span class="news-dots" aria-hidden="true"><For each={list}>{(_, k) => <i classList={{ on: k() === i() }} />}</For></span>
+            <span class="news-dots" aria-hidden="true"><For each={list()}>{(_, k) => <i classList={{ on: k() === i() }} />}</For></span>
           </Show>
-          <Button class="news-next" kind="gold" ref={(el) => { main = el; el.dataset.autofocus = ''; }} sfx={i() === n - 1 ? 'close' : undefined}
+          <Button class="news-next" kind="gold" ref={(el) => { main = el; el.dataset.autofocus = ''; }} sfx={i() === n() - 1 ? 'close' : undefined}
             onClick={() => { if (!turn(1)) close(); }}>
-            <Show when={i() < n - 1} fallback={t('ok')}>{t('next')}<Icon name="chevron-right" class="ui-i" /></Show>
+            <Show when={i() < n() - 1} fallback={t('ok')}>{t('next')}<Icon name="chevron-right" class="ui-i" /></Show>
           </Button>
         </>
       )}>
