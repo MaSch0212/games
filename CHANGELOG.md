@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.14.1 (2026-12-29)
+
+### 💎 Improvements
+
+- Marbles: doublers can be any width, from one square to the whole row; in the Workshop, drag to set it ([`da477a9`](https://github.com/MaSch0212/games/commit/da477a94be96b4ec9a7357a9cffa1d21cdf581f7)) by @MaSch0212
+- Marbles: moons have a drain of their own next to the funnel, which counts them and opens once all are there; they no longer cover the star meter ([`47ebd88`](https://github.com/MaSch0212/games/commit/47ebd8892c8dc2264b767e54af735e8f39ec53b3)) by @MaSch0212
+
+### 🐛 Bug fixes
+
+- Marbles: a doubler doubles the marbles of every box above it, not only of the one right above it, and is no longer a way out, so those boxes need a free way beside it; the campaign, daily and holiday levels with a doubler are made anew ([`515cdfa`](https://github.com/MaSch0212/games/commit/515cdfade72e051f17605a7a200c7d0909bd35ab), [`d984649`](https://github.com/MaSch0212/games/commit/d984649981da4ebf0462ca086a463cd1aec428de)) by @MaSch0212
+- What's new: an announcement that has to wait for the server, such as the one for feedback, comes up right after the update together with the others, not only at the next start ([`e81fca7`](https://github.com/MaSch0212/games/commit/e81fca7eec8cf644a77cea087fc7ea3168415f49)) by @MaSch0212
+- Holidays: what moves in the background fades out when a level opens and in again after it; a firework no longer stays there in the middle of its burst ([`ef1c4ba`](https://github.com/MaSch0212/games/commit/ef1c4bad0baa44ddb93086c43ae69806cb18bcc9)) by @MaSch0212
+
 ## v1.14.0 (2026-12-28)
 
 ### ✨ New features
