@@ -2,7 +2,7 @@
 // grass at Easter, confetti at Carnival, rising hearts on Valentine's Day and bats under a moon at Halloween. The game
 // and editor pages get less (lighter snow, no fireworks, grass or visitors). It runs at 24 frames a second, as a
 // board idles, and pauses while the page is hidden; with reduced motion it draws one still picture (no fireworks, no
-// bunny, no bats). Behind a board it draws in the board's own frames (shared/frames.ts), so that the screen is not
+// bunny, no bats). Between a page and a game it fades out and in again. Behind a board it draws in the board's own frames (shared/frames.ts), so that the screen is not
 // updated more often than the board updates it anyway.
 // Also the words of the greeting on the home page (home/Today.tsx), with the countdown to midnight on New Year's Eve.
 import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
@@ -17,6 +17,8 @@ const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced
 const FPS = 24;
 // in a board's frames: at most every other one while it moves (60 a second), every one while it idles (24)
 const BOARD_GAP = 1000 / 30 - 2;
+/** How long it takes to fade out as a level opens, and in again, in seconds. */
+const FADE_S = 0.6;
 const TAU = Math.PI * 2;
 const CONFETTI = ['#ff5c8a', '#ffd23f', '#5aa9ff', '#5ed39a', '#c58bff', '#ff9f1c'];
 
@@ -117,6 +119,12 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
   let raf = 0, tick = 0, last = 0, w = 0, h = 0, shown: HolidayId | null | undefined, where = '';
   let bits: Bit[] = [], sparks: Bit[] = [];
   let nextShot = 0, nextVisit = 0, visitor: { kind: string; t0: number; y: number; dir: number; dur: number } | null = null;
+  let fade = 1; // how much of it is seen
+
+  /** Whether page `pg` gets another picture than the one that is shown, which moves: that one fades out first. */
+  const leaves = (hd: HolidayId | null, pg: string) => hd === shown && (pg === 'game') !== (where === 'game') && moves(hd, where);
+  /** Whether there are frames to draw. */
+  const lively = (hd: HolidayId | null, pg: string) => !REDUCED && !!hd && (moves(hd, pg) || fade < 1 || leaves(hd, pg));
 
   const size = () => {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -161,32 +169,38 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
     clearTimeout(tick);
     tick = window.setTimeout(() => {
       tick = 0;
-      if (boardDrawing()) schedule(performance.now()); // drawn with the board's frames
+      if (boardDrawing() && lively(holiday(), page())) schedule(performance.now()); // drawn with the board's frames
       else raf = requestAnimationFrame(frame);
     }, Math.max(0, t + 1000 / FPS - performance.now()));
   };
   const frame = (t: number) => {
     raf = 0;
-    const hd = holiday(), pg = page(), moving = !REDUCED && moves(hd, pg);
+    const hd = holiday(), pg = page(), moving = lively(hd, pg);
     if (moving && !document.hidden) schedule(t);
     paint(t, hd, pg, moving);
   };
   const stopBoard = onBoardFrame((t) => {
     if (document.hidden || t - last < BOARD_GAP) return;
-    const hd = holiday(), pg = page(), moving = !REDUCED && moves(hd, pg);
+    const hd = holiday(), pg = page(), moving = lively(hd, pg);
     if (moving && tick) paint(t, hd, pg, moving); // once its own loop runs (check starts it)
   });
 
   const paint = (t: number, hd: HolidayId | null, pg: string, moving: boolean) => {
     const dt = moving ? Math.min(0.1, (t - last) / 1000 || 0) : 0;
     last = t;
+    const leaving = moving && leaves(hd, pg);
+    fade = !moving ? 1 : Math.min(1, Math.max(0, fade + (leaving ? -dt : dt) / FADE_S));
+    if (leaving && fade > 0) pg = where; // still the old picture
     if (hd !== shown || pg !== where || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) {
       const again = hd !== shown || (pg === 'game') !== (where === 'game') || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1));
+      const flip = !!where && (pg === 'game') !== (where === 'game');
       size();
       shown = hd; where = pg;
       if (again) seed(hd, pg);
+      if (flip) fade = moving && moves(hd, pg) ? 0 : 1; // in again, if there is anything
       nextShot = t + 800; nextVisit = t + rand(3000, 8000);
     }
+    canvas.style.opacity = fade < 1 ? `${fade}` : '';
     c.clearRect(0, 0, w, h);
     if (!hd || (pg === 'game' && hd !== 'christmas')) return;
     const lt = light();
@@ -247,7 +261,7 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
         }
       }
     } else if (hd === 'newyear' && !REDUCED && pg !== 'game') {
-      if (t > nextShot) shoot(t);
+      if (t > nextShot && !leaving) shoot(t);
       c.globalCompositeOperation = 'lighter';
       sparks = sparks.filter((s) => (s.age! += dt) < s.life!);
       for (const s of sparks) {
