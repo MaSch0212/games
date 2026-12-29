@@ -79,6 +79,6 @@ describe('the help', () => {
     const duo = at('duo', 2);
     expect([duo.S.a[duo.B.pos], duo.S.a[duo.B.open], duo.load]).toEqual([0, 2, 0]);
     const gone = (id: string, k: number) => { const { B, S } = at(id, k); return S.a[B.count]; };
-    expect([gone('tube', 3), gone('coupled', 3), gone('geode', 2), gone('big', 3)]).toEqual([6, 3, 6, 9]);
+    expect([gone('tube', 5), gone('coupled', 3), gone('geode', 2), gone('big', 3)]).toEqual([9, 3, 6, 9]);
   });
 });

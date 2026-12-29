@@ -72,7 +72,7 @@ test('after the last tap all of it is seen to the end, soon enough also when tap
 }, 30000);
 
 test('above a doubler the marbles fall straight through it, and what it adds comes out of it', () => {
-  const s = stage({ rows: ['1#', '2#', '==', '..'], parts: [], covers: [], lanes: ['222222111111'], room: 14 });
+  const s = stage({ rows: ['1.', '2.', '=.', '..'], parts: [], covers: [], lanes: ['222222111111'], room: 14 });
   s.tap(s.B.boxes.findIndex((b) => b.color === 2));
   expect(s.run.loose.length).toBe(18);
   expect(s.run.loose.filter((m) => m.y === 2.5).length).toBe(9);

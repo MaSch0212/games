@@ -2,7 +2,7 @@
 import { ways } from '../core/play.js';
 import type { Board, State } from '../core/types';
 
-/** The middles of the cells from beside `cell` to below the last row, `S` being the board before the box was opened. A box that has no way of its own but over a doubler it does not stand above, or that opens with another, falls straight down past what is there, and so does one above a doubler: through it. */
+/** The middles of the cells from beside `cell` to below the last row, `S` being the board before the box was opened. A box above a doubler falls straight down through it, past what is there; so does one that has no way of its own as it opens with another. */
 export function pathOf(B: Board, S: State, cell: number): [number, number][] {
   const way = ways(B, S).slice(0, B.n), { W, n } = B, half = B.boxes[S.a[B.cells + cell]! - 2]?.half ?? -1, from = new Map([[cell, -1]]), todo = [cell];
   if (half >= 0) { from.set(half, -1); todo.push(half); } // a big box pours from the half that has a way

@@ -84,39 +84,34 @@ test('a crate and glass break by the boxes opened beside them', () => {
 });
 
 test('a doubler: twice the marbles for the boxes above it', () => {
-  const B = board({ rows: ['12', '=='], lanes: ['111111222222'] });
+  const B = board({ rows: ['12.', '==.'], lanes: ['111111222222'] });
   expect(load(B, tap(B, start(B), 1))).toBe(6);
   expect(errs({ rows: ['12', '=='], lanes: ['111222'] })).toEqual(['trays']);
 });
 
 test('a doubler is as wide as its cells: one, or the whole row', () => {
-  const B = board({ rows: ['123', '#=#'], lanes: ['111222222333'] });
-  expect([...B.times.slice(0, 3)]).toEqual([1, 2, 1]);
-  expect(cells(B, start(B))).toEqual([1]);
-  const C = board({ rows: ['123', '==='], lanes: ['111111222222333333'] });
-  expect(cells(C, start(C))).toEqual([0, 1, 2]);
+  expect([...board({ rows: ['123', '#=#'], lanes: ['111222222333'] }).times.slice(0, 3)]).toEqual([1, 2, 1]);
+  expect([...board({ rows: ['123', '==='], lanes: ['111111222222333333'] }).times.slice(0, 3)]).toEqual([2, 2, 2]);
 });
 
-test('a doubler counts for every box above it, however high and past walls, and is a way for them', () => {
-  const B = board({ rows: ['1.', '2.', '=='], lanes: ['222222111111'] });
-  let S = start(B);
-  expect(cells(B, S)).toEqual([0, 2]); // (the empty cells beside them lead through it, too)
-  const C = board({ rows: ['1#', '2#', '=='], lanes: ['222222111111'] });
-  S = start(C);
-  expect(cells(C, S)).toEqual([2]);
-  S = tap(C, S, 2);
-  expect(cells(C, S)).toEqual([0]); // (it does not stay shut)
-  expect(isWon(C, tap(C, S, 0))).toBe(true);
+test('a doubler counts for every box above it, however high and past walls', () => {
   expect(board({ rows: ['12', '#.', '=='], lanes: ['111111222222'] }).times[0]).toBe(2);
   // not what stands beside it; and two of them make four
   expect(board({ rows: ['1#3', '==2'], lanes: ['111111222333'] }).times[2]).toBe(1);
   expect(board({ rows: ['1#', '==', '=='], lanes: ['111111111111'] }).times[0]).toBe(4);
 });
 
-test('a doubler with something in its way below lets nothing through', () => {
-  const B = board({ rows: ['1#', '==', '23'], lanes: ['222333111111'] });
-  expect(cells(B, start(B))).toEqual([4, 5]);
-  expect(cells(B, tap(B, start(B), 4))).toEqual([0, 5]);
+test('a doubler is no way out: neither for the boxes above it nor, over an empty cell above it, for those beside them', () => {
+  const A = board({ rows: ['1', '='], lanes: ['111111'] });
+  expect(cells(A, start(A))).toEqual([]);
+  // (level 41, where the box in the middle could once go out over the doubler)
+  const B = board({ rows: ['.2.', '#3.', '1#='], lanes: ['111222333'] });
+  expect(cells(B, start(B))).toEqual([6]);
+  const C = board({ rows: ['1.', '.2', '=.'], lanes: ['222111111'] });
+  expect(cells(C, start(C))).toEqual([3]);
+  const S = tap(C, start(C), 3);
+  expect(cells(C, S)).toEqual([0]); // out at the side, and all of them count twice
+  expect(isWon(C, tap(C, S, 0))).toBe(true);
 });
 
 test('no chameleon and no big box above a doubler, and a turntable keeps off', () => {
@@ -241,9 +236,9 @@ test('moons lie on the belt until all of them are there, then all go at once', (
   expect([ev.collected, load(B, S), isWon(B, S)]).toEqual([2, 0, true]);
   expect(errs({ rows: ['A'], parts: ['A1o'], lanes: ['11'] })).toEqual(['moon']);
   // through a doubler they count twice, too
-  const D = board({ rows: ['AB', '=='], parts: ['A1o', 'B2o'], lanes: ['1111', '2222'] });
-  expect(load(D, tap(D, start(D), 0))).toBe(2);
-  expect(load(D, tap(D, tap(D, start(D), 0), 1))).toBe(0);
+  const D = board({ rows: ['AB.', '==.'], parts: ['A1o', 'B2o'], lanes: ['1111', '2222'] });
+  expect(load(D, tap(D, start(D), 1))).toBe(2);
+  expect(load(D, tap(D, tap(D, start(D), 1), 0))).toBe(0);
 });
 
 test('a roller is wound up from its far end by every box opened beside what is left of it', () => {

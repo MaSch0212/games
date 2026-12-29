@@ -449,7 +449,7 @@ var gen = (function(exports) {
 	* A level made ready for play and search, or { errors } when it is none (their names: strings.ts `err.*`).
 	* `free`: without its lanes, as if every tray were there when it is needed (the generator tries out boards that way).
 	* `now`: only by today's rules. Else a level made before 2026-12-29 whose trays fit only the doubler of that time is played by it
-	* (`legacy`: it doubled the box right above it alone, and was a way for no other).
+	* (`legacy`: it doubled the box right above it alone, and was a way out for that one).
 	* @param {import('./types').Layout} level @returns {import('./types').Board}
 	*/
 	function compile(level, { free = false, now = free } = {}) {
@@ -676,10 +676,6 @@ var gen = (function(exports) {
 			} else for (const e of bad) errors.add(e);
 		}
 		if (errors.size) return { errors: [...errors] };
-		const past = legacy || !tube.some(Boolean) ? null : Int8Array.from(tube, (t, c) => {
-			while (c >= 0 && tube[c]) c -= W;
-			return t && c >= 0 ? c : -1;
-		});
 		const L = lanes.length, belt = 5, pos = 16, open = pos + L, cov = open + L, giv = cov + covers.length, hue = giv + givers.length, cells = hue + swaps.length;
 		return {
 			W,
@@ -691,7 +687,6 @@ var gen = (function(exports) {
 			tube,
 			times,
 			legacy,
-			past,
 			at0,
 			boxes,
 			givers,
@@ -820,23 +815,19 @@ var gen = (function(exports) {
 		const { cells } = B.covers[B.cat];
 		return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)];
 	}
-	/** The empty cells that lead down to the funnel, through a doubler too: 1 in the result (one array for all calls: copy it to keep it). */
+	/** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
 	function ways(B, S) {
-		const { W, n, near, past } = B, a = S.a, at = B.cells;
+		const { W, n, near } = B, a = S.a, at = B.cells;
 		let head = 0, tail = 0;
 		free.fill(0, 0, n);
-		for (let k = n - W; k < n; k++) {
-			const c = past && B.tube[k] ? past[k] : k;
-			if (c >= 0 && a[at + c] === 0 && !covered(B, S, c)) {
-				free[c] = 1;
-				queue[tail++] = c;
-			}
+		for (let c = n - W; c < n; c++) if (a[at + c] === 0 && !covered(B, S, c)) {
+			free[c] = 1;
+			queue[tail++] = c;
 		}
 		while (head < tail) {
 			const list = near[queue[head++]];
 			for (let d = 0; d < 4; d++) {
-				let o = list[d];
-				if (past && d === 0 && o >= 0 && B.tube[o]) o = past[o];
+				const o = list[d];
 				if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) {
 					free[o] = 1;
 					queue[tail++] = o;
@@ -845,15 +836,14 @@ var gen = (function(exports) {
 		}
 		return free;
 	}
-	/** Whether marbles can go from cell c to side d, given the ways: onto an empty cell, into the funnel or through a doubler. */
+	/** Whether marbles can go from cell c to side d, given the ways: onto an empty cell, into the funnel; never through a doubler (but in a `legacy` level). */
 	function leads(B, way, c, d) {
 		if (d === 2) {
 			if (c >= B.n - B.W) return true;
 			let o = c + B.W;
 			if (B.tube[o]) {
-				do
-					o += B.W;
-				while (!B.legacy && B.tube[o]);
+				if (!B.legacy) return false;
+				o += B.W;
 				return o >= B.n || way[o] === 1;
 			}
 			return way[o] === 1;
@@ -1628,7 +1618,7 @@ var gen = (function(exports) {
 			return k > 0;
 		},
 		tube(D, rng) {
-			const ok = (c) => plain(D.at[c]) && !coverAt(D, c), wide = Math.min(D.W, pick(rng, [
+			const ok = (c) => plain(D.at[c]) && !coverAt(D, c), wide = Math.min(D.W - 1, pick(rng, [
 				1,
 				1,
 				2,
@@ -1640,9 +1630,10 @@ var gen = (function(exports) {
 			]));
 			for (let w = wide; w > 0; w--) {
 				const l = [...D.at.keys()].filter((c) => {
-					if (c < D.W || c % D.W + w > D.W) return false;
+					const x = c % D.W, row = c - x;
+					if (c < D.W || x + w > D.W) return false;
 					const cells = Array.from({ length: w }, (_, i) => c + i);
-					return cells.every((o) => ok(o) && D.at[o - D.W].kind !== "feeder" && (low(D, c) || ok(o + D.W))) && cells.some((o) => ok(o - D.W));
+					return cells.every((o) => ok(o) && D.at[o - D.W].kind !== "feeder" && (low(D, c) || ok(o + D.W))) && cells.some((o) => ok(o - D.W)) && Array.from({ length: D.W }, (_, i) => row + i).some((o) => !cells.includes(o) && D.at[o].kind !== "wall" && D.at[o].kind !== "tube");
 				});
 				if (!l.length) continue;
 				const c = pick(rng, l);

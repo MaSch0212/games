@@ -141,13 +141,16 @@ const PUT = {
     return k > 0;
   },
   tube(D, rng) {
-    // mostly two or three cells wide, at times one or four; something to double stands above it
-    const ok = (c) => plain(D.at[c]) && !coverAt(D, c), wide = Math.min(D.W, pick(rng, [1, 1, 2, 2, 2, 3, 3, 4]));
+    // mostly two or three cells wide, at times one or four, but never the whole row: it is no way out, so there must be one
+    // beside it; something to double stands above it
+    const ok = (c) => plain(D.at[c]) && !coverAt(D, c), wide = Math.min(D.W - 1, pick(rng, [1, 1, 2, 2, 2, 3, 3, 4]));
     for (let w = wide; w > 0; w--) {
       const l = [...D.at.keys()].filter((c) => {
-        if (c < D.W || (c % D.W) + w > D.W) return false;
+        const x = c % D.W, row = c - x;
+        if (c < D.W || x + w > D.W) return false;
         const cells = Array.from({ length: w }, (_, i) => c + i);
-        return cells.every((o) => ok(o) && D.at[o - D.W].kind !== 'feeder' && (low(D, c) || ok(o + D.W))) && cells.some((o) => ok(o - D.W));
+        return cells.every((o) => ok(o) && D.at[o - D.W].kind !== 'feeder' && (low(D, c) || ok(o + D.W))) && cells.some((o) => ok(o - D.W))
+          && Array.from({ length: D.W }, (_, i) => row + i).some((o) => !cells.includes(o) && D.at[o].kind !== 'wall' && D.at[o].kind !== 'tube');
       });
       if (!l.length) continue;
       const c = pick(rng, l);

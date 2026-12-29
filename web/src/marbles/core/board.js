@@ -8,7 +8,7 @@
 //             1 to 9   a box of that colour: nine marbles
 //             - |      the other half of a big box: of the box to the left of it, or above it (eighteen marbles)
 //             =        a doubler, as wide as such cells lie side by side: every box above it in its columns, however high, pours through it, twice the
-//                      marbles (through two of them four times). It is a way for what lies above it
+//                      marbles (through two of them four times). It is no way out: a box above it is free by another
 //             A to z   a cell with an entry in `parts`
 //   parts   what each letter is: the letter, then either a box: its colour and in this order
 //             +23      a mixed box: three marbles each of its colour and these two
@@ -112,7 +112,7 @@ export const writeLane = (trays) => trays.map((t) => (t.hidden ? '?' : t.lock ? 
  * A level made ready for play and search, or { errors } when it is none (their names: strings.ts `err.*`).
  * `free`: without its lanes, as if every tray were there when it is needed (the generator tries out boards that way).
  * `now`: only by today's rules. Else a level made before 2026-12-29 whose trays fit only the doubler of that time is played by it
- * (`legacy`: it doubled the box right above it alone, and was a way for no other).
+ * (`legacy`: it doubled the box right above it alone, and was a way out for that one).
  * @param {import('./types').Layout} level @returns {import('./types').Board}
  */
 export function compile(level, { free = false, now = free } = {}) {
@@ -223,11 +223,9 @@ export function compile(level, { free = false, now = free } = {}) {
     if (bad.length && !now && !wrong(before).length) { times = before; legacy = true; } else for (const e of bad) errors.add(e);
   }
   if (errors.size) return /** @type {any} */ ({ errors: [...errors] });
-  // for a doubler's cells: the first one above them that is none, or -1
-  const past = legacy || !tube.some(Boolean) ? null : Int8Array.from(tube, (t, c) => { while (c >= 0 && tube[c]) c -= W; return t && c >= 0 ? c : -1; });
   const L = lanes.length, belt = 5, pos = belt + MOON + 1, open = pos + L, cov = open + L, giv = cov + covers.length, hue = giv + givers.length, cells = hue + swaps.length;
   return /** @type {any} */ ({
-    W, H, n, rows: level.rows, wall, solid, tube, times, legacy, past, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
+    W, H, n, rows: level.rows, wall, solid, tube, times, legacy, at0, boxes, givers, covers, over, lanes, L, free, room: free ? 99 : level.room,
     silver: 0, keys: 1, count: 2, out: 4, belt, pos, open, cov, giv, hue, swaps, cells, size: cells + n,
     geodes: boxes.some((b) => b.geode), chests: givers.some((g) => g.kind === 'chest'), gates: covers.some((k) => k.kind === 'd'), cat: covers.findIndex((k) => k.kind === 'n'),
     moons: boxes.reduce((s, b) => s + (b.moon ? (b.cell < 0 ? 1 : times[b.cell]) : 0), 0), icy: lanes.some((l) => l.some((t) => t.ice)),

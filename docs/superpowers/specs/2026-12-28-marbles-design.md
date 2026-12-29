@@ -34,7 +34,7 @@ that is sold there.** No level is copied: all are made by our own generator. It 
 | Tied boxes | `tied` | Two boxes that open together; one of them free is enough |
 | Arrow | `arrow` | The box is only free when the cell its arrow points at is |
 | Plate (n) | `plate` | Covers boxes until n trays have been filled |
-| Doubler | `tube` | A pipe, one cell wide or more (the generator: one to four). Every box above it in its columns, however high, pours straight down through it, past walls and boxes, and twice as many marbles come out; it is a way for what lies above it. No big box above it. (Until 2026-12-29 only the box right above it counted twice and could use it; levels whose trays fit only that rule are still played by it, `legacy` in `core/board.js`) |
+| Doubler | `tube` | A pipe, one cell wide or more (the generator: one to four). Every box above it in its columns, however high, pours straight down through it, past walls and boxes, and twice as many marbles come out; it is no way out, though: a box above it is free only by a way beside it, as in the games of this kind (a way out through it would let boxes beside its columns out undoubled). No big box above it. (Until 2026-12-29 only the box right above it counted twice, and that one could go out through it; levels whose trays fit only that rule are still played by it, `legacy` in `core/board.js`) |
 | Chain and key | `chain` | A chained row opens with the box that has the key of its colour |
 | Coupled trays | `coupled` | Two trays in neighbouring lanes take marbles only once both are at the front |
 | Chest (n) | `chest` | Once it is free and there is room, it throws n boxes onto the nearest empty cells |

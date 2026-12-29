@@ -39,25 +39,26 @@ export const placeOn = (n, gone) => { const k = gone % roundOf(n); return k < n 
 /** The cell the cat sleeps in, or -1. */
 export function catCell(B, S) { if (B.cat < 0) return -1; const { cells } = B.covers[B.cat]; return cells[placeOn(cells.length, S.a[B.cov + B.cat] - 1)]; }
 
-/** The empty cells that lead down to the funnel, through a doubler too: 1 in the result (one array for all calls: copy it to keep it). */
+/** The empty cells that lead down to the funnel: 1 in the result (one array for all calls: copy it to keep it). */
 export function ways(B, S) {
-  const { W, n, near, past } = B, a = S.a, at = B.cells;
+  const { W, n, near } = B, a = S.a, at = B.cells;
   let head = 0, tail = 0;
   free.fill(0, 0, n);
-  for (let k = n - W; k < n; k++) { const c = past && B.tube[k] ? past[k] : k; if (c >= 0 && a[at + c] === 0 && !covered(B, S, c)) { free[c] = 1; queue[tail++] = c; } }
+  for (let c = n - W; c < n; c++) if (a[at + c] === 0 && !covered(B, S, c)) { free[c] = 1; queue[tail++] = c; }
   while (head < tail) {
     const list = near[queue[head++]];
-    for (let d = 0; d < 4; d++) { let o = list[d]; if (past && d === 0 && o >= 0 && B.tube[o]) o = past[o]; if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) { free[o] = 1; queue[tail++] = o; } }
+    for (let d = 0; d < 4; d++) { const o = list[d]; if (o >= 0 && !free[o] && a[at + o] === 0 && !covered(B, S, o)) { free[o] = 1; queue[tail++] = o; } }
   }
   return free;
 }
-/** Whether marbles can go from cell c to side d, given the ways: onto an empty cell, into the funnel or through a doubler. */
+/** Whether marbles can go from cell c to side d, given the ways: onto an empty cell, into the funnel; never through a doubler (but in a `legacy` level). */
 function leads(B, way, c, d) {
   if (d === 2) {
     if (c >= B.n - B.W) return true;
     let o = c + B.W;
-    if (B.tube[o]) { // straight through: the cell below it, or below the last of several
-      do o += B.W; while (!B.legacy && B.tube[o]);
+    if (B.tube[o]) {
+      if (!B.legacy) return false;
+      o += B.W;
       return o >= B.n || way[o] === 1;
     }
     return way[o] === 1;
