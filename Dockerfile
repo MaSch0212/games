@@ -18,7 +18,7 @@ COPY server/internal/catalog/data/jewels.json ./server/internal/catalog/data/jew
 COPY server/internal/catalog/data/marbles.json ./server/internal/catalog/data/marbles.json
 RUN pnpm build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS server
 WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download
