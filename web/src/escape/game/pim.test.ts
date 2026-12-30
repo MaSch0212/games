@@ -109,3 +109,16 @@ test('another size of the board leaves him where he is; a field without floor ha
   expect(Math.hypot(p.pose(performance.now()).x - at.x, p.pose(performance.now()).y - at.y)).toBeLessThan(0.4);
   expect(() => createPim().place(viewOfLayout({ rows: ['###'], blocks: ['...'], kinds: [], exits: [] }), 40, true)).not.toThrow();
 });
+
+/** Takes every drawing call and draws nothing. */
+const nothing: unknown = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), set: () => true, apply: () => nothing });
+
+test('his canvas is a square at every size, also where a new one is as wide as he needs already', () => {
+  for (let tile = 20; tile < 90; tile += 0.25) {
+    const canvas = document.createElement('canvas'), p = createPim();
+    canvas.getContext = (() => nothing) as never;
+    p.place(v, tile, true);
+    p.draw(canvas, performance.now(), 2, (x, y) => [x, y]);
+    expect([canvas.height, canvas.style.width], `${tile}`).toEqual([canvas.width, `${canvas.width / 2}px`]);
+  }
+});

@@ -186,7 +186,9 @@ export function createPim() {
       canvas.hidden = !walk;
       if (!ctx || !walk) return;
       const { x, y, hand, o } = pose(now), size = Math.ceil(r * ROOM), px = Math.round(size * dpr), [sx, sy] = toStage(x, y);
-      if (canvas.width !== px) { canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = `${size}px`; }
+      if (canvas.width !== px || canvas.height !== px) { // (a new canvas is 300 by 150: its width alone may fit already)
+        canvas.width = canvas.height = px; canvas.style.width = canvas.style.height = `${size}px`;
+      }
       canvas.style.transform = `translate(${sx - size / 2}px, ${sy - size / 2}px)`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
