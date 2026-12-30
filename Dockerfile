@@ -2,7 +2,7 @@
 # The web app and the server are built on the build machine's own platform and cross-compiled, so a multi-platform
 # build needs no emulation. Versions as in mise.toml.
 
-FROM --platform=$BUILDPLATFORM node:26.14.0-slim AS web
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim AS web
 WORKDIR /src
 RUN npm install --global pnpm@12.26.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -31,7 +31,7 @@ RUN VERSION=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' /package.json | head 
 
 # Node runs the daily-challenge generator (server/internal/daily). The server is a static binary, so Alpine's musl is no
 # matter. Runs as root (the owner's choice): any folder mounted to /data is writable without setting permissions up.
-FROM node:26.14.0-alpine
+FROM node:26.15.1-alpine
 LABEL org.opencontainers.image.source="https://github.com/MaSch0212/games"
 WORKDIR /app
 COPY --from=server /out/games-server ./
