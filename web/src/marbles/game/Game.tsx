@@ -11,6 +11,7 @@ import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import type { BackTo } from '../../shared/back';
 import { holiday, now } from '../../shared/holiday';
 import { filterQuery } from '../../shared/LevelFilters';
+import { Icon } from '../../shared/Icon';
 import { playLayout } from '../../shared/layout';
 import { calm } from '../../shared/motion';
 import { MUCH, type Much } from '../../shared/MuchNew';
@@ -75,9 +76,9 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const [trays, setTrays] = createSignal(false);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   /** which message is open, at its tool; a move closes it */
-  const [note, setNote] = createSignal<'tip' | 'stuck' | 'full' | null>(null);
-  const toggleNote = (n: 'tip' | 'stuck') => setNote((v) => (v === n ? null : n));
-  const [tipBtn, setTipBtn] = createSignal<HTMLButtonElement>(), [stuckBtn, setStuckBtn] = createSignal<HTMLButtonElement>();
+  const [note, setNote] = createSignal<'tip' | 'stuck' | 'full' | 'belt' | null>(null);
+  const toggleNote = (n: 'tip' | 'stuck' | 'belt') => setNote((v) => (v === n ? null : n));
+  const [tipBtn, setTipBtn] = createSignal<HTMLButtonElement>(), [stuckBtn, setStuckBtn] = createSignal<HTMLButtonElement>(), [beltBtn, setBeltBtn] = createSignal<HTMLButtonElement>();
   const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/marbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => marblesText(r.moves ?? 0), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pim!: HTMLCanvasElement, renderer: Renderer | undefined, input: ReturnType<typeof attachInput> | undefined;
@@ -110,7 +111,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   const [tipBusy, setTipBusy] = createSignal(false), [tipNote, setTipNote] = createSignal<string | null>(null), [tipsTaken, setTipsTaken] = createSignal(0);
   let tipRequest = 0;
   const setTip = (m: Tap) => { setTipSignal(m); renderer?.setTip(m); };
-  const noTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); setTip(-1); if (note() === 'tip' || note() === 'full') setNote(null); };
+  const noTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); setTip(-1); if (note() === 'tip' || note() === 'full' || note() === 'belt') setNote(null); };
   const tipsAllowed = () => (testing() ? Infinity : tipLimit(B.boxes.length));
   const tipsLeft = () => Math.max(0, tipsAllowed() - tipsTaken());
   const tipTitle = () => (tipsLeft() === Infinity ? t('tipUnlimited') : tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
@@ -298,7 +299,7 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={<>
-        <Value name={t('onBelt')} value={String(session.belt())} usual="99" sub={`/${def.room * 3}`} alert={nearlyFull(B, session.state())} />
+        <Value icon={<Icon name="belt" class="ui-i" />} label={t('beltSign', { n: session.belt(), room: def.room * 3 })} expanded={note() === 'belt'} ref={setBeltBtn} onClick={() => toggleNote('belt')} value={String(session.belt())} usual="99" sub={`/${def.room * 3}`} alert={nearlyFull(B, session.state())} />
         <Value icon={<Stars n={stars()} size={16} />} label={t('mostStars', { n: session.taps() ? session.made() : 0, s: stars() })} value={String(session.taps() ? session.made() : 0)} usual="99" />
       </>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
@@ -329,6 +330,9 @@ export function Game(props: { def: MarblesLevel; kind?: string; num: string; ful
       </div>
       <Show when={note() === 'tip' && tipNote()}>
         <ToolBubble anchor={tipBtn()} kind="tip" icon="lightbulb" onClose={() => setNote(null)}>{tipNote()}</ToolBubble>
+      </Show>
+      <Show when={note() === 'belt'}>
+        <ToolBubble anchor={beltBtn()} kind="help" icon="belt" onClose={() => setNote(null)}><strong>{t('onBelt')}</strong><br />{t('beltNote', { n: session.belt(), room: def.room * 3 })}</ToolBubble>
       </Show>
       <Show when={note() === 'full'}>
         <ToolBubble anchor={tipBtn()} kind="tip" icon="lightbulb" onClose={() => setNote(null)}>{t('fullNote')}</ToolBubble>

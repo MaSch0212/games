@@ -35,7 +35,7 @@ const open = async (def: MarblesLevel) => {
 };
 const keys = (...all: string[]) => { for (const key of all) fireEvent.keyDown(window, { key }); };
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
-const belt = () => document.querySelector('.ui-play')!.textContent!.match(/On the belt\s*(?:99)?(\d+)/)?.[1];
+const belt = () => screen.getByRole('button', { name: /on the belt/ }).getAttribute('aria-label')!.match(/^\d+/)?.[0];
 // E: the free box at the lower right, then on to the left
 
 test('a box chosen and opened with the keys pours its marbles; Undo takes it back', async () => {
@@ -150,4 +150,14 @@ test('feedback out of More takes the level and the boxes opened along', async ()
   expect(state.played.taps).toHaveLength(1);
   closeFeedback();
   await says(false);
+});
+
+test('the belt\'s number says what it counts when it is tapped, and a move closes that', async () => {
+  await open(two);
+  const sign = await screen.findByRole('button', { name: '0 of 12 on the belt' });
+  fireEvent.click(sign);
+  expect(sign.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByText(/0 of 12 places are taken/)).toBeTruthy();
+  keys('e', 'Enter');
+  await waitFor(() => expect(screen.queryByText(/places are taken/)).toBeNull());
 });

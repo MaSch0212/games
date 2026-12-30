@@ -393,7 +393,7 @@ A tool whose name changes gets the `other` name too, so its button keeps its wid
 `kind="red"` is a tool that says something is wrong or asks "Sure?" (`--ui-alarm-…`). A tool with `onHold` works while it is held and is larger. Numbers that
 run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything, up to
 the window's edges, and can be moved (Hive's); `onRoom` then says how much the buttons take at each edge, so the board can fit itself between them,
-and `plate` puts a plate behind the level's name while the board lies there. A `Value` with `onClick` is a button (Hive's clock pauses); `paused`
+and `plate` puts a plate behind the level's name while the board lies there. A `Value` with `onClick` is a button (Hive's clock pauses; Marbles' belt says what it counts: a long name would leave the level's no room on a phone, so it has an icon); `paused`
 lights the numbers while the clock stands, over the drawer too. Messages are a `Bubble` at their button; one about the board stands where it
 covers nothing it speaks of (`hive/game/note-place.ts`). An example: `/dev/ui?play=1` (`&pad`, `&under`, `&tools=3`, `&left`, `&name=…`).
 

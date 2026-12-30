@@ -23,7 +23,7 @@ type Ctx = CanvasRenderingContext2D;
 /** A run that has not come to rest this many of its own seconds after the last tap is stuck (none is known to: run.test.ts). */
 const STUCK_S = 40;
 const MAX_TILE = 84, PULSE_MS = 1400, IDLE_FPS = 24, HISS_MS = 620, PET_MS = 900, HEART_MS = 1100, MAX_FPS = 60, SHAKE_MS = 320, GATE_MS = 340;
-const TAU = 2 * Math.PI, MOST_ROWS = 6, LEAST_ROWS = 2;
+const TAU = 2 * Math.PI, MOST_ROWS = 6, LEAST_ROWS = 3;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const ease = (q: number) => 1 - (1 - q) ** 3;
 const back = (q: number) => 1 + 2.4 * (q - 1) ** 3 + 1.4 * (q - 1) ** 2;
@@ -72,7 +72,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (!B) return;
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    // as many trays as fit without making the board smaller, two at least
+    // as many trays as fit without making the board smaller, three at least (and the top of a fourth), also where that makes the board smaller
     let best = geometryOf(view, fixed ?? LEAST_ROWS);
     const fit = (k: Geometry) => Math.min(max, (w - 6) / k.box.w, (h - 6) / k.box.h);
     if (fixed === undefined) for (let k = LEAST_ROWS + 1; k <= MOST_ROWS; k++) { const more = geometryOf(view, k); if (fit(more) >= Math.min(fit(best), Math.max(fit(best) * 0.93, k <= 4 ? 0 : 1e9)) - 1e-6 || fit(more) >= fit(best) - 1e-6) best = more; }

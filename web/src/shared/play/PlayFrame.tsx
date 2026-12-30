@@ -97,8 +97,8 @@ export function RestartTool(props: { name: string; restart: { onRestart: () => v
   );
 }
 
-/** A number of the level in play. `usual`: the longest common one, which its box is made for; `sub`: small, beside or below it; `onClick`: it is a button (Hive's clock, which pauses). */
-export function Value(props: { name?: string; icon?: JSX.Element; value: string; usual: string; sub?: string; label?: string; alert?: boolean; onClick?: () => void }) {
+/** A number of the level in play. `usual`: the longest common one, which its box is made for; `sub`: small, beside or below it; `onClick`: it is a button (Hive's clock, which pauses; Marbles' belt, which opens a `ToolBubble` at it: `ref` and `expanded`). */
+export function Value(props: { name?: string; icon?: JSX.Element; value: string; usual: string; sub?: string; label?: string; alert?: boolean; expanded?: boolean; ref?: (el: HTMLButtonElement) => void; onClick?: () => void }) {
   const In = () => <>
     {props.icon}
     <Show when={props.name}><span class="ui-value-name">{props.name}</span></Show>
@@ -106,7 +106,7 @@ export function Value(props: { name?: string; icon?: JSX.Element; value: string;
   </>;
   return (
     <Show when={props.onClick} fallback={<span class="ui-value" classList={{ 'ui-value-alert': props.alert }} role={props.label ? 'img' : undefined} aria-label={props.label} title={props.label}><In /></span>}>
-      <button type="button" class="ui-value ui-value-button" classList={{ 'ui-value-alert': props.alert }} aria-label={props.label} title={props.label} data-sfx="open" onClick={() => props.onClick?.()}><In /></button>
+      <button ref={(el) => props.ref?.(el)} type="button" class="ui-value ui-value-button" classList={{ 'ui-value-alert': props.alert }} aria-label={props.label} title={props.label} aria-expanded={props.expanded} data-sfx={props.expanded ? 'close' : 'open'} onClick={() => props.onClick?.()}><In /></button>
     </Show>
   );
 }
