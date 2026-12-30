@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.14.3 (2026-12-30)
+
+### 💎 Improvements
+
+- Marbles: at least three full trays of each lane are always seen, and the top of the fourth ([`4c5be5f`](https://github.com/MaSch0212/games/commit/4c5be5f0649b9c8ad9df262e3cd243ffd33fc973)) by @claude
+
+### 🐛 Bug fixes
+
+- Marbles: with many marbles in the funnel they pile up calmly instead of jumping about and lying inside each other ([`6a48ee7`](https://github.com/MaSch0212/games/commit/6a48ee797ace5c694691d585c2bff76397b79d15)) by @MaSch0212
+- Hive: the board no longer flickers and the level's name stays in place when it gets its background over a moved or enlarged comb ([`26ee3b5`](https://github.com/MaSch0212/games/commit/26ee3b5a8b04264a1a99953416c2a4c7aefb8984)) by @claude
+- Marbles: on a phone the level's number has its room again, also in German: the belt's count has an icon now, and a tap on it says what it means ([`4c5be5f`](https://github.com/MaSch0212/games/commit/4c5be5f0649b9c8ad9df262e3cd243ffd33fc973)) by @claude
+
 ## v1.14.2 (2026-12-29)
 
 ### 🐛 Bug fixes
