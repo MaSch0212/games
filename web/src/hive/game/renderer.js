@@ -330,7 +330,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
     PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * PIM_OF))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
     const dpr = pixelRatio();
-    for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    // only when it changes: setting it, even to the same, empties the canvas until the next frame (a flicker when only the insets change)
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    for (const cv of [canvas, layer]) if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
     fit = fitted = Math.max(4, Math.min((W - IL - IR - 2 * edge) / BW, (H - IT - IB - 2 * edge) / BH, fitMost()));

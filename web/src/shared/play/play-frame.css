@@ -25,7 +25,10 @@
 .ui-play-name-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .ui-play-name-alone .ui-play-kind { display: none !important; }
 .ui-play-kind { color: var(--ui-muted); font-weight: 600; }
-.ui-play-plate { padding: 6px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-card-bottom); }
+/* the board has moved below it: drawn round the level and outside the layout, so nothing moves when it comes and goes (nor does the board, which fits itself round the level's box) */
+.ui-play-plate { position: relative; isolation: isolate; }
+.ui-play-plate::before { content: ''; position: absolute; z-index: -1; inset: -6px -8px; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-card-bottom); }
+:is([data-play="phone"], [data-play="phone-side"]) .ui-play-plate::before { inset: -4px -6px; } /* the way back and the numbers are close */
 .ui-play-note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--ui-help-text); border-radius: 13px; background: color-mix(in srgb, var(--ui-help-text) 16%, var(--ui-bg)); color: var(--ui-help-text); font-size: var(--ui-f-small); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ui-play-note:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 .ui-play-note .ui-i { width: 15px; height: 15px; }
