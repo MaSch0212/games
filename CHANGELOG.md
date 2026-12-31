@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.14.4 (2026-12-31)
+
+### 🐛 Bug fixes
+
+- Marbles and Escape: Pim is no longer cut off, too large and in the wrong place on some screens ([`e1b5529`](https://github.com/MaSch0212/games/commit/e1b552944c9497b05e59039fe06eeb11f8b534c5)) by @claude
+
 ## v1.14.3 (2026-12-30)
 
 ### 💎 Improvements
